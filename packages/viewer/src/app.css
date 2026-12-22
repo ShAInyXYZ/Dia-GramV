@@ -1,72 +1,46 @@
-/* Emberdeck tokens: warm charcoal, flat 3-step surface ladder, hairlines for depth,
-   ONE accent (ember) reserved for interactive / selection signal. */
+/* Dia-GramV on NeuronKit.
+   The kit's own sheets (tokens, components, flow) are loaded in main.ts; this
+   file is only what the viewer adds: the page, the canvas, and the few
+   colours that an SVG silhouette cannot take from a CSS gradient. */
+
+/* The kit's --face, split into stops. Silhouettes are SVG paths, and a path
+   fills with an SVG gradient, not with the CSS one the kit's panels use. These
+   are that gradient's colours, per theme — if the kit moves them, move them. */
 :root {
-  --bg: #1d1d1d;
-  --s1: #232323;
-  --s2: #2a2a2a;
-  --s3: #323232;
-  --hair: #363636;
-  --hair2: #444444;
-  --text: #e8e8e8;
-  --muted: #a8a8a8;
-  --dim: #7e7e7e;
-  --accent: #22a06b;
-  --ok: #4ec9a5;
-  --warn: #c9b458;
-  --err: #f93c31;
-  --sans: 'Inter', system-ui, -apple-system, sans-serif;
-  --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --card-a: #262626; --card-b: #212121;
+  --card-edge-a: #333333; --card-edge-b: #292929;
+  --shape-shadow: rgb(0 0 0 / .32);
 }
-* { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 13px; }
-#app { height: 100%; }
-button, select, input, textarea { font: inherit; color: inherit; }
-button {
-  background: var(--s2); border: 1px solid var(--hair); border-radius: 5px; padding: 5px 10px;
-  font-family: var(--mono); font-size: 11.5px; cursor: pointer; color: var(--text);
+[data-theme="light"] {
+  --card-a: #FFFFFF; --card-b: #F4F4F4;
+  --card-edge-a: #E4E4E4; --card-edge-b: #CDCDCD;
+  --shape-shadow: rgb(0 0 0 / .1);
 }
-button:hover { border-color: var(--hair2); }
-button.primary { color: var(--accent); }
-button.primary:hover, button.active { border-color: var(--accent); }
-button:disabled { opacity: .45; cursor: default; }
-input, select, textarea {
-  background: var(--s1); border: 1px solid var(--hair); border-radius: 4px; padding: 5px 7px; width: 100%;
-  font-size: 12px; outline: none;
-}
-input:focus, select:focus, textarea:focus { border-color: var(--accent); }
-textarea { resize: vertical; min-height: 56px; font-family: var(--sans); line-height: 1.4; }
-label.f { display: block; font-family: var(--mono); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); margin: 10px 0 4px; }
-.mono { font-family: var(--mono); }
-.dim { color: var(--dim); }
-.muted { color: var(--muted); }
-::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-thumb { background: var(--hair2); border-radius: 4px; }
 
-/* Svelte Flow overrides */
-.svelte-flow { background: var(--bg) !important; }
-.svelte-flow__controls { background: var(--s1); border: 1px solid var(--hair); border-radius: 6px; overflow: hidden; box-shadow: none !important; }
-.svelte-flow__controls-button { background: var(--s1) !important; border-bottom: 1px solid var(--hair) !important; fill: var(--muted); }
-.svelte-flow__controls-button:hover { background: var(--s2) !important; }
-/* Smaller than the 200x150 default: it is an orientation aid, not a second
-   view of the diagram, and at full size it covered a corner of the canvas.
-   Svelte Flow sizes it from these variables, so the width/height props alone
-   would not take. */
-.svelte-flow__minimap { background: var(--s1) !important; border: 1px solid var(--hair); border-radius: 6px;
-  --xy-minimap-background-color: var(--s1); width: 148px !important; height: 104px !important; }
-.svelte-flow__attribution { display: none; }
-.svelte-flow__edge.selected path.dgv-path { stroke: var(--accent) !important; }
-.svelte-flow__node.selected .card { outline: 1px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
-.svelte-flow__node.selected .frame { border-color: var(--accent) !important; }
+html, body, #app { height: 100%; }
+body { overflow: hidden; }
+
+/* ---- the canvas -------------------------------------------------------- */
+/* flow.css gives every Svelte Flow node the kit's face; ours draw their own
+   silhouettes, so the node box is only a place to stand. */
+.svelte-flow { --xy-node-border-radius: 0; --xy-selection-background-color: var(--accent-soft); --xy-selection-border: 1px solid var(--accent-line); }
+.svelte-flow__node-dgv, .svelte-flow__node-master, .svelte-flow__node-frame,
+.svelte-flow__node-dgv.selected, .svelte-flow__node-master.selected, .svelte-flow__node-frame.selected {
+  padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; font: inherit;
+}
+.svelte-flow__node:focus { outline: none; }
+/* focus is always visible: the kit's ring, standing off the card */
+.svelte-flow__node:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: 4px; border-radius: calc(10px * var(--corner-k, 1)); corner-shape: var(--corner, round); }
+.svelte-flow__nodesselection-rect { border-radius: var(--r); corner-shape: var(--corner, round); }
 .svelte-flow__resize-control.line { border-color: transparent !important; }
-.svelte-flow__resize-control.handle { background: var(--accent) !important; border: none !important; width: 7px !important; height: 7px !important; }
-
-/* data-tip tooltips (never title=) */
-[data-tip] { position: relative; }
-[data-tip]:hover::after {
-  content: attr(data-tip); position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%);
-  background: var(--s3); color: var(--text); border: 1px solid var(--hair2); border-radius: 4px; padding: 3px 7px;
-  font-family: var(--mono); font-size: 10px; letter-spacing: .02em; white-space: nowrap; z-index: 60; pointer-events: none;
-}
-.rail [data-tip]:hover::after { left: auto; right: calc(100% + 8px); top: 50%; transform: translateY(-50%); }
-/* Anything on the bottom edge of the canvas tips upward, or the tip falls off the screen. */
-.hist [data-tip]:hover::after, .badge[data-tip]:hover::after { top: auto; bottom: calc(100% + 6px); }
+.svelte-flow__resize-control.handle { width: 8px !important; height: 8px !important; border: 0 !important; border-radius: 2px !important; background: var(--accent) !important; }
+.svelte-flow__edge-path { transition: stroke .12s; }
+.svelte-flow__edge:focus { outline: none; }
+.svelte-flow__edge:focus-visible .svelte-flow__edge-path { stroke: var(--accent) !important; stroke-width: 2.4 !important; }
+.svelte-flow__panel { margin: 12px; }
+.svelte-flow__controls { box-shadow: var(--float-sm); }
+.svelte-flow__minimap { box-shadow: var(--float-sm); }
+.svelte-flow__minimap-mask { fill-rule: evenodd; }
+.svelte-flow__background { opacity: .9; }
+/* a wire being dragged out of a port */
+.svelte-flow__connection-path { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 6; }

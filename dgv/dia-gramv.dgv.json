@@ -16,7 +16,7 @@
       "package-lock.json",
       ".gitignore"
     ],
-    "updated": "2026-08-28"
+    "updated": "2026-10-04"
   },
   "frames": [
     {
@@ -55,7 +55,7 @@
       },
       "size": {
         "width": 356,
-        "height": 202
+        "height": 336
       }
     }
   ],
@@ -220,15 +220,40 @@
       "id": "viewer",
       "kind": "ui",
       "label": "Viewer",
-      "sublabel": "Svelte Flow canvas · flag bubbles · change history",
-      "tech": "Vite 8",
+      "sublabel": "Svelte Flow canvas · key rail · toolbar · inspect / problems / history panel · command palette · flag bubbles",
+      "tech": "Svelte 5 · Vite 8",
       "frame": "browser",
-      "path": "packages/viewer",
+      "path": [
+        "packages/viewer/src",
+        "packages/viewer/public",
+        "packages/viewer/scripts",
+        "packages/viewer/index.html",
+        "packages/viewer/package.json",
+        "packages/viewer/vite.config.ts",
+        "packages/viewer/svelte.config.js",
+        "packages/viewer/tsconfig.json"
+      ],
       "status": "done",
       "ack": "core is bundled into the viewer by Vite at build time; the import does not cross a process at runtime",
       "position": {
         "x": 2056,
         "y": 60
+      }
+    },
+    {
+      "ports": [],
+      "tags": [],
+      "id": "kit",
+      "kind": "module",
+      "label": "NeuronKit",
+      "sublabel": "tokens · components · icons · fonts, vendored with its Apache-2.0 licence",
+      "frame": "browser",
+      "tech": "plain CSS + one ES module · Svelte wrappers",
+      "status": "done",
+      "path": "packages/viewer/vendor/neuronkit",
+      "position": {
+        "x": 2056,
+        "y": 194
       }
     }
   ],
@@ -346,6 +371,66 @@
       "source": "viewer",
       "target": "core",
       "ack": "bundled by Vite at build time"
+    },
+    {
+      "kind": "import",
+      "id": "viewer-kit",
+      "source": "viewer",
+      "target": "kit",
+      "ack": "bundled by Vite at build time; vite.config.ts maps `neuronkit` onto the vendored copy (npm run kit refreshes it)"
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-10-04T16:06:55.329Z",
+      "by": "agent",
+      "type": "node",
+      "id": "kit",
+      "op": "add",
+      "kind": "module",
+      "label": "NeuronKit"
+    },
+    {
+      "at": "2026-10-04T16:06:55.329Z",
+      "by": "agent",
+      "type": "node",
+      "id": "viewer",
+      "op": "change",
+      "fields": [
+        {
+          "field": "sublabel",
+          "from": "Svelte Flow canvas · flag bubbles · change history",
+          "to": "Svelte Flow canvas · key rail · toolbar · inspect / problems / history panel …"
+        },
+        {
+          "field": "tech",
+          "from": "Vite 8",
+          "to": "Svelte 5 · Vite 8"
+        }
+      ]
+    },
+    {
+      "at": "2026-10-04T16:06:55.329Z",
+      "by": "agent",
+      "type": "edge",
+      "id": "viewer-kit",
+      "op": "add",
+      "kind": "import",
+      "label": "viewer → kit"
+    },
+    {
+      "at": "2026-10-04T16:07:00.717Z",
+      "by": "agent",
+      "type": "node",
+      "id": "viewer",
+      "op": "change",
+      "fields": [
+        {
+          "field": "path",
+          "from": "packages/viewer",
+          "to": "packages/viewer/src, packages/viewer/public, packages/viewer/scripts, packages/viewer/index.html, packages/viewer/package.json, packages/viewer/vite.config.ts, packages/viewer/svelte.config.js, packages/viewer/tsconfig.json"
+        }
+      ]
     }
   ]
 }

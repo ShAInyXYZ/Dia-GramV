@@ -6,16 +6,17 @@
   // carry that: a card with depth, rather than a card with a badge on it.
   import { Handle, Position, type NodeProps } from '@xyflow/svelte';
   import KindGlyph from '../kit/KindGlyph.svelte';
+  import Icon from '../kit/Icon.svelte';
   import FlagBadge from './FlagBadge.svelte';
   import { hl } from '../stores/hl.svelte';
   import { dg } from '../stores/diagram.svelte';
+  import { frameInk, TONE_INK } from '../look';
   import type { NodeData } from '../model/flow';
 
   let { id, data, selected }: NodeProps & { data: NodeData } = $props();
-  const tones: Record<string, string> = { neutral: '#8a8580', amber: '#e8873a', cyan: '#5ec8d8', violet: '#c98cff', green: '#4ec9a5', rose: '#e86a8f' };
 
   const m = $derived(data.master!);
-  const tone = $derived(tones[m.tone] ?? tones.neutral);
+  const tone = $derived(frameInk(m.tone));
   const dim = $derived(hl.neighbors ? !hl.neighbors.has(id) : false);
   const active = $derived(hl.activeId === id);
 
@@ -30,6 +31,7 @@
     }
     return worst;
   });
+  const ring = $derived(selected || active ? 'var(--accent)' : problem === 'error' ? TONE_INK.crit : problem ? TONE_INK.warn : undefined);
 
   // Flags inside a folded frame are still flags: the card carries them all.
   const flags = $derived(dg.flagsFor(id));
@@ -41,25 +43,21 @@
   ].filter(Boolean).join(' · ') || 'empty');
 </script>
 
-<div class="master" class:dim class:active class:selected class:flash={hl.flash === id} style="--tone:{tone}">
+<div class="master" class:dim class:flash={hl.flash === id} style:--ring={ring}>
   <i class="plate p2"></i>
   <i class="plate p1"></i>
 
   <div class="card">
-    {#if problem}<div class="probbar {problem}"></div>{/if}
+    {#if problem}<div class="probbar" data-tone={problem === 'error' ? 'crit' : 'warn'}></div>{/if}
     {#if flags.length}<div class="flagpos"><FlagBadge on={id} items={flags} /></div>{/if}
-    <Handle type="target" id="in" position={Position.Left} class="hdl" />
-    <Handle type="source" id="out" position={Position.Right} class="hdl" />
+    <Handle type="target" id="in" position={Position.Left} class="nk-socket hdl" />
+    <Handle type="source" id="out" position={Position.Right} class="nk-socket hdl" />
 
     <div class="row">
-      <span class="tag">group</span>
+      <i class="nk-led" style="background: {tone}"></i>
+      <span class="tag">Group</span>
       <span class="inside">{inside}</span>
-      <button
-        class="unfold nodrag nopan"
-        onclick={(e) => { e.stopPropagation(); dg.setCollapsed(id, false); }}
-        data-tip="unfold this group"
-        aria-label="unfold {data.label}"
-      >⤢</button>
+      <button class="unfold nk-icon-button is-ghost nodrag nopan" onclick={(e) => { e.stopPropagation(); dg.setCollapsed(id, false); }} data-tooltip="Unfold this group" aria-label="unfold {data.label}"><Icon name="unfold" size={14} /></button>
     </div>
 
     <div class="label">{data.label}</div>
@@ -76,42 +74,41 @@
 </div>
 
 <style>
-  .master { position: relative; width: 260px; cursor: grab; transition: opacity .15s ease; }
+  .master { position: relative; width: 260px; cursor: grab; color: var(--text); transition: opacity var(--t-med) var(--ease-mech); }
   .master.dim { opacity: .38; }
+  .master.flash { animation: pulse .9s ease-out; }
+  @keyframes pulse { 0% { filter: brightness(1.8); } 100% { filter: brightness(1); } }
 
   /* Two plates peeking out behind, offset down-right: the group has thickness.
      They are the only decoration here, and they are load-bearing — without
      them a folded frame is indistinguishable from an ordinary card. */
-  .plate { position: absolute; left: 0; right: 0; top: 0; bottom: 0; border-radius: 7px; border: 1px solid var(--hair2); background: var(--bg); }
-  .p1 { transform: translate(4px, 4px); }
-  .p2 { transform: translate(8px, 8px); opacity: .55; }
+  .plate { position: absolute; inset: 0; border-radius: calc(10px * var(--corner-k, 1)); corner-shape: var(--corner, round); background: var(--s1); box-shadow: inset 0 0 0 1px var(--line); }
+  .p1 { transform: translate(5px, 5px); }
+  .p2 { transform: translate(10px, 10px); opacity: .6; }
 
-  .card { position: relative; padding: 11px 12px 10px; border-radius: 7px; border: 1px solid var(--tone); background: var(--s1); }
-  .master.active .card { box-shadow: 0 0 0 1px var(--tone); }
-  .master.selected .card { border-color: var(--accent); }
-  .master.flash { animation: pulse .9s ease-out; }
-  @keyframes pulse { 0% { filter: brightness(1.8); } 100% { filter: brightness(1); } }
+  .card { position: relative; padding: 12px 14px 12px; border: 1px solid transparent; border-radius: calc(10px * var(--corner-k, 1)); corner-shape: var(--corner, round); background: var(--face); box-shadow: 0 6px 14px var(--shape-shadow), 0 0 0 1px var(--ring, transparent); }
 
-  .probbar { position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 2px; }
-  .probbar.error { background: var(--err); } .probbar.warning { background: var(--warn); }
+  .probbar { position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 0 2px 2px 0; background: var(--tone); }
   .flagpos { position: absolute; top: -9px; right: 12px; z-index: 3; }
 
-  .row { display: flex; align-items: center; gap: 7px; margin-bottom: 3px; }
-  .tag { font-family: var(--mono); font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--tone); }
-  .inside { font-family: var(--mono); font-size: 9.5px; color: var(--dim); }
+  .row { display: flex; align-items: center; gap: 7px; margin-bottom: 4px; min-height: 18px; }
+  .row .nk-led { --led: 6px; }
+  .tag { font: 500 var(--fs-micro)/1 var(--font-mono); letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+  .inside { font: 400 var(--fs-micro)/1 var(--font-mono); color: var(--dim); }
   /* Pushed to the far edge and only inked on hover: the way back out should be
      there when wanted and quiet the rest of the time. */
-  .unfold { margin-left: auto; padding: 0 4px; background: transparent; border: none; color: var(--dim); font-size: 12px; line-height: 1; opacity: 0; transition: opacity .12s, color .12s; }
-  .master:hover .unfold { opacity: 1; }
-  .unfold:hover { color: var(--text); }
+  .unfold { width: 22px; height: 22px; margin: -2px -6px -2px auto; opacity: 0; transition: opacity var(--t-fast); }
+  .master:hover .unfold, .unfold:focus-visible { opacity: 1; }
 
-  .label { font-size: 13.5px; font-weight: 650; line-height: 1.2; color: var(--text); }
+  .label { font: 600 var(--fs-body)/1.3 var(--font-sans); color: var(--text); }
 
-  .kinds { display: flex; align-items: center; gap: 6px; margin-top: 7px; }
+  .kinds { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--dim); }
   .chip { display: inline-flex; align-items: center; gap: 3px; }
-  .chip em { font-style: normal; font-family: var(--mono); font-size: 9px; color: var(--dim); }
-  .more { font-family: var(--mono); font-size: 9px; color: var(--dim); }
+  .chip em { font: 400 var(--fs-micro)/1 var(--font-mono); font-style: normal; color: var(--dim); }
+  .more { font: 400 var(--fs-micro)/1 var(--font-mono); color: var(--dim); }
 
-  :global(.svelte-flow__node-master .hdl) { width: 9px; height: 9px; background: var(--tone); border: 2px solid var(--bg); opacity: 0; transition: opacity .12s; }
-  :global(.svelte-flow__node-master:hover .hdl) { opacity: 1; }
+  :global(.svelte-flow .svelte-flow__node-master .svelte-flow__handle.nk-socket.hdl) { opacity: 0; }
+  :global(.svelte-flow .svelte-flow__node-master:hover .svelte-flow__handle.nk-socket.hdl) { opacity: 1; }
+  :global(.svelte-flow .svelte-flow__node-master .svelte-flow__handle.nk-socket.svelte-flow__handle-left) { left: -6px; }
+  :global(.svelte-flow .svelte-flow__node-master .svelte-flow__handle.nk-socket.svelte-flow__handle-right) { right: -6px; }
 </style>

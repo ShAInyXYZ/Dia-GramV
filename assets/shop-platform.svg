@@ -1,300 +1,343 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="2646" height="1010" viewBox="0 0 2646 1010" font-family="Manrope, 'Segoe UI', system-ui, -apple-system, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="2646" height="1010" viewBox="0 0 2646 1010" font-family="'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif">
 <title>Shop platform</title>
-<rect class="bg" fill="#1d1d1d" width="2646" height="1010"/>
+<rect class="bg" fill="#161616" width="2646" height="1010"/>
+<defs><linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#262626"/><stop offset="1" stop-color="#212121"/></linearGradient><linearGradient id="edge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#333333"/><stop offset="1" stop-color="#292929"/></linearGradient><filter id="lift" x="-10%" y="-10%" width="120%" height="140%"><feDropShadow dx="0" dy="5" stdDeviation="4.5" flood-color="#000" flood-opacity=".32"/></filter></defs>
 <g data-frame="clients">
-<rect x="32" y="32" width="348" height="482" rx="12" fill="#5ec8d8" fill-opacity="0.03" stroke="#2a2825" stroke-width="1" stroke-dasharray="6 5"/>
-<rect x="42" y="23" width="58.2" height="17" fill="#1d1d1d"/>
-<text x="48" y="35.5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="600" letter-spacing="1.1" fill="#5ec8d8">CLIENTS</text>
+<rect x="32.5" y="32.5" width="347" height="481" rx="14" fill="#000" fill-opacity=".22" stroke="#2E2E2E" stroke-width="1"/>
+<rect x="46" y="45" width="6" height="6" rx="1.5" fill="#52c4bf"/>
+<text x="60" y="52" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" letter-spacing="2.1" fill="#A1A1AA">CLIENTS</text>
 </g>
 <g data-frame="edge">
-<rect x="520" y="32" width="348" height="224" rx="12" fill="#8a8580" fill-opacity="0.03" stroke="#2a2825" stroke-width="1" stroke-dasharray="6 5"/>
-<rect x="530" y="23" width="38.4" height="17" fill="#1d1d1d"/>
-<text x="536" y="35.5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="600" letter-spacing="1.1" fill="#8a8580">EDGE</text>
+<rect x="520.5" y="32.5" width="347" height="223" rx="14" fill="#000" fill-opacity=".22" stroke="#2E2E2E" stroke-width="1"/>
+<rect x="534" y="45" width="6" height="6" rx="1.5" fill="#52525B"/>
+<text x="548" y="52" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" letter-spacing="2.1" fill="#A1A1AA">EDGE</text>
 </g>
 <g data-frame="services">
-<rect x="1008" y="32" width="1118" height="666" rx="12" fill="#e8873a" fill-opacity="0.03" stroke="#2a2825" stroke-width="1" stroke-dasharray="6 5"/>
-<rect x="1018" y="23" width="203.4" height="17" fill="#1d1d1d"/>
-<text x="1024" y="35.5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="600" letter-spacing="1.1" fill="#e8873a">SERVICES · K8S NAMESPACE SHOP</text>
+<rect x="1008.5" y="32.5" width="1117" height="665" rx="14" fill="#000" fill-opacity=".22" stroke="#2E2E2E" stroke-width="1"/>
+<rect x="1022" y="45" width="6" height="6" rx="1.5" fill="#d99a6c"/>
+<text x="1036" y="52" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" letter-spacing="2.1" fill="#A1A1AA">SERVICES · K8S NAMESPACE SHOP</text>
 </g>
 <g data-frame="data">
-<rect x="2266" y="32" width="348" height="728" rx="12" fill="#c98cff" fill-opacity="0.03" stroke="#2a2825" stroke-width="1" stroke-dasharray="6 5"/>
-<rect x="2276" y="23" width="38.4" height="17" fill="#1d1d1d"/>
-<text x="2282" y="35.5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="600" letter-spacing="1.1" fill="#c98cff">DATA</text>
+<rect x="2266.5" y="32.5" width="347" height="727" rx="14" fill="#000" fill-opacity=".22" stroke="#2E2E2E" stroke-width="1"/>
+<rect x="2280" y="45" width="6" height="6" rx="1.5" fill="#c58be3"/>
+<text x="2294" y="52" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" letter-spacing="2.1" fill="#A1A1AA">DATA</text>
 </g>
 <g data-frame="providers">
-<rect x="1008" y="788" width="656" height="190" rx="12" fill="#e86a8f" fill-opacity="0.03" stroke="#2a2825" stroke-width="1" stroke-dasharray="6 5"/>
-<rect x="1018" y="779" width="71.4" height="17" fill="#1d1d1d"/>
-<text x="1024" y="791.5" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="600" letter-spacing="1.1" fill="#e86a8f">PROVIDERS</text>
+<rect x="1008.5" y="788.5" width="655" height="189" rx="14" fill="#000" fill-opacity=".22" stroke="#2E2E2E" stroke-width="1"/>
+<rect x="1022" y="801" width="6" height="6" rx="1.5" fill="#e36a9e"/>
+<text x="1036" y="808" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" letter-spacing="2.1" fill="#A1A1AA">PROVIDERS</text>
 </g>
 <g data-edge="web-gateway">
-<path d="M 336,139 L 360,139 L 467.5,139 Q 474,139 474,145.5 L 474,145.5 Q 474,152 480.5,152 L 588,152 L 564,152" fill="none" stroke="#767676" stroke-width="1.5" stroke-linejoin="round"/>
-<polygon points="0,0 -9,-4 -9,4" fill="#767676" transform="translate(564 152) rotate(0)"/>
-<rect x="404.2" y="137.5" width="139.6" height="15" rx="3" fill="#1d1d1d" fill-opacity="0.92"/>
-<text x="474" y="148.5" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#6f6a62">browse, checkout · https</text>
+<path d="M 336,139.5 L 360,139.5 L 471.5,139.5 Q 474,139.5 474,142 L 474,142 Q 474,144.5 476.5,144.5 L 588,144.5 L 564,144.5" fill="none" stroke="#71717A" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="0,0 -9,-4 -9,4" fill="#71717A" transform="translate(564 144.5) rotate(0)"/>
+<rect x="398.6" y="133.5" width="150.8" height="17" rx="2" fill="#161616" stroke="#2E2E2E"/>
+<text x="474" y="145.2" text-anchor="middle" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#A1A1AA">browse, checkout · https</text>
 </g>
 <g data-edge="app-gateway">
-<path d="M 336,281 L 360,281 L 440,281 Q 474,281 474,247 L 474,186 Q 474,152 508,152 L 588,152 L 564,152" fill="none" stroke="#767676" stroke-width="1.5" stroke-linejoin="round"/>
-<polygon points="0,0 -9,-4 -9,4" fill="#767676" transform="translate(564 152) rotate(0)"/>
-<rect x="425.8" y="208.5" width="96.4" height="15" rx="3" fill="#1d1d1d" fill-opacity="0.92"/>
-<text x="474" y="219.5" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#6f6a62">same API · https</text>
+<path d="M 336,280.5 L 360,280.5 L 440,280.5 Q 474,280.5 474,246.5 L 474,178.5 Q 474,144.5 508,144.5 L 588,144.5 L 564,144.5" fill="none" stroke="#71717A" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="0,0 -9,-4 -9,4" fill="#71717A" transform="translate(564 144.5) rotate(0)"/>
+<rect x="421.4" y="204" width="105.2" height="17" rx="2" fill="#161616" stroke="#2E2E2E"/>
+<text x="474" y="215.7" text-anchor="middle" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#A1A1AA">same API · https</text>
 </g>
 <g data-edge="admin-gateway">
-<path d="M 206,376 L 206,364 Q 206,352 218,352 L 416,352 Q 450,352 450,318 L 450,222 Q 450,188 484,188 L 682,188 Q 694,188 694,200 L 694,212" fill="none" stroke="#767676" stroke-width="1.5" stroke-linejoin="round"/>
-<polygon points="0,0 -9,-4 -9,4" fill="#767676" transform="translate(694 212) rotate(-90)"/>
-<rect x="396.4" y="262" width="107.2" height="15" rx="3" fill="#1d1d1d" fill-opacity="0.92"/>
-<text x="450" y="273" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#6f6a62">staff only · https</text>
+<path d="M 206,376 L 206,364 Q 206,352 218,352 L 416,352 Q 450,352 450,318 L 450,207 Q 450,173 484,173 L 682,173 Q 694,173 694,185 L 694,197" fill="none" stroke="#71717A" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="0,0 -9,-4 -9,4" fill="#71717A" transform="translate(694 197) rotate(-90)"/>
+<rect x="391.7" y="254" width="116.6" height="17" rx="2" fill="#161616" stroke="#2E2E2E"/>
+<text x="450" y="265.7" text-anchor="middle" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#A1A1AA">staff only · https</text>
 </g>
 <g data-edge="gateway-api">
-<path d="M 824,152 L 848,152 L 1035,152 Q 1039,152 1039,156 L 1039,156 Q 1039,160 1043,160 L 1230,160 L 1206,160" fill="none" stroke="#767676" stroke-width="1.5" stroke-linejoin="round"/>
-<polygon points="0,0 -9,-4 -9,4" fill="#767676" transform="translate(1206 160) rotate(0)"/>
-<rect x="990.8" y="148" width="96.4" height="15" rx="3" fill="#1d1d1d" fill-opacity="0.92"/>
-<text x="1039" y="159" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#6f6a62">route /v1 · http</text>
+<path d="M 824,144.5 L 848,144.5 L 1230,144.5 L 1206,144.5" fill="none" stroke="#71717A" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="0,0 -9,-4 -9,4" fill="#71717A" transform="translate(1206 144.5) rotate(0)"/>
+<rect x="986.4" y="136" width="105.2" height="17" rx="2" fill="#161616" stroke="#2E2E2E"/>
+<text x="1039" y="147.7" text-anchor="middle" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#A1A1AA">route /v1 · http</text>
 </g>
 <g data-edge="api-web">
-<path d="M 1206,160 L 1182,160 L 757.5,160 Q 747,160 747,149.5 L 747,149.5 Q 747,139 736.5,139 L 312,139 L 336,139" fill="none" stroke="#767676" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="7 5"/>
-<polygon points="0,0 -9,-4 -9,4" fill="#767676" transform="translate(336 139) rotate(180)"/>
-<rect x="693.4" y="141.5" width="107.2" height="15" rx="3" fill="#1d1d1d" fill-opacity="0.92"/>
-<text x="747" y="152.5" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#6f6a62">order status · sse</text>
+<path d="M 1206,144.5 L 1182,144.5 L 749.5,144.5 Q 747,144.5 747,142 L 747,142 Q 747,139.5 744.5,139.5 L 312,139.5 L 336,139.5" fill="none" stroke="#71717A" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="7 5"/>
+<polygon points="0,0 -9,-4 -9,4" fill="#71717A" transform="translate(336 139.5) rotate(180)"/>
+<rect x="688.7" y="133.5" width="116.6" height="17" rx="2" fill="#161616" stroke="#2E2E2E"/>
+<text x="747" y="145.2" text-anchor="middle" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#A1A1AA">order status · sse</text>
 </g>
 <g data-edge="api-catalog">
-<path d="M 1466,160 L 1490,160 L 1557,160 Q 1591,160 1591,194 L 1591,318 Q 1591,352 1625,352 L 1692,352 L 1668,352" fill="none" stroke="#767676" stroke-width="1.5" stroke-linejoin="round"/>
-<polygon points="0,0 -9,-4 -9,4" fill="#767676" transform="translate(1668 352) rotate(0)"/>
-<rect x="1532" y="248" width="118" height="15" rx="3" fill="#1d1d1d" fill-opacity="0.92"/>
-<text x="1591" y="259" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#6f6a62">search, stock · grpc</text>
+<path d="M 1336,197 L 1336,209 Q 1336,221 1348,221 L 1533,221 Q 1567,221 1567,255 L 1567,282 Q 1567,316 1601,316 L 1786,316 Q 1798,316 1798,304 L 1798,292" fill="none" stroke="#71717A" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="0,0 -9,-4 -9,4" fill="#71717A" transform="translate(1798 292) rotate(90)"/>
+<rect x="1503" y="260" width="128" height="17" rx="2" fill="#161616" stroke="#2E2E2E"/>
+<text x="1567" y="271.7" text-anchor="middle" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#A1A1AA">search, stock · grpc</text>
 </g>
 <g data-edge="api-orders">
-<path d="M 1336,228 L 1336,240 Q 1336,252 1348,252 L 1381,252 Q 1413,252 1413,284 L 1413,284 Q 1413,316 1445,316 L 1478,316 Q 1490,316 1490,304 L 1490,292" fill="none" stroke="#767676" stroke-width="1.5" stroke-linejoin="round"/>
-<polygon points="0,0 -9,-4 -9,4" fill="#767676" transform="translate(1490 292) rotate(90)"/>
-<rect x="1343.2" y="276" width="139.6" height="15" rx="3" fill="#1d1d1d" fill-opacity="0.92"/>
-<text x="1413" y="287" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#6f6a62">cart, place order · grpc</text>
+<path d="M 1336,197 L 1336,209 Q 1336,221 1348,221 L 1379,221 Q 1413,221 1413,255 L 1413,282 Q 1413,316 1447,316 L 1478,316 Q 1490,316 1490,304 L 1490,292" fill="none" stroke="#71717A" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="0,0 -9,-4 -9,4" fill="#71717A" transform="translate(1490 292) rotate(90)"/>
+<rect x="1337.6" y="260" width="150.8" height="17" rx="2" fill="#161616" stroke="#2E2E2E"/>
+<text x="1413" y="271.7" text-anchor="middle" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#A1A1AA">cart, place order · grpc</text>
 </g>
 <g data-edge="api-recs">
-<path d="M 1336,228 L 1336,240 Q 1336,252 1324,252 L 1291,252 Q 1259,252 1259,284 L 1259,284 Q 1259,316 1227,316 L 1194,316 Q 1182,316 1182,304 L 1182,292" fill="none" stroke="#767676" stroke-width="1.5" stroke-linejoin="round"/>
-<polygon points="0,0 -9,-4 -9,4" fill="#767676" transform="translate(1182 292) rotate(90)"/>
-<rect x="1197.3" y="276" width="123.4" height="15" rx="3" fill="#1d1d1d" fill-opacity="0.92"/>
-<text x="1259" y="287" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#6f6a62">home page recs · http</text>
+<path d="M 1336,197 L 1336,209 Q 1336,221 1324,221 L 1293,221 Q 1259,221 1259,255 L 1259,282 Q 1259,316 1225,316 L 1194,316 Q 1182,316 1182,304 L 1182,292" fill="none" stroke="#71717A" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="0,0 -9,-4 -9,4" fill="#71717A" transform="translate(1182 292) rotate(90)"/>
+<rect x="1192.15" y="260" width="133.7" height="17" rx="2" fill="#161616" stroke="#2E2E2E"/>
+<text x="1259" y="271.7" text-anchor="middle" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#A1A1AA">home page recs · http</text>
 </g>
 <g data-edge="orders-payments">
-<path d="M 1490,412 L 1490,436 L 1490,500 L 1490,476" fill="none" stroke="#767676" stroke-width="1.5" stroke-linejoin="round"/>
-<polygon points="0,0 -9,-4 -9,4" fill="#767676" transform="translate(1490 476) rotate(90)"/>
-<rect x="1449.9" y="460" width="80.2" height="15" rx="3" fill="#1d1d1d" fill-opacity="0.92"/>
-<text x="1490" y="471" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#6f6a62">charge · grpc</text>
+<path d="M 1490,397 L 1490,421 L 1490,500 L 1490,476" fill="none" stroke="#71717A" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="0,0 -9,-4 -9,4" fill="#71717A" transform="translate(1490 476) rotate(90)"/>
+<rect x="1445.95" y="452" width="88.1" height="17" rx="2" fill="#161616" stroke="#2E2E2E"/>
+<text x="1490" y="463.7" text-anchor="middle" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#A1A1AA">charge · grpc</text>
 </g>
 <g data-edge="payments-stripe">
-<path d="M 1490,654 L 1490,666 Q 1490,678 1478,678 L 1370,678 Q 1336,678 1336,712 L 1336,838 Q 1336,872 1302,872 L 1194,872 Q 1182,872 1182,860 L 1182,848" fill="none" stroke="#767676" stroke-width="1.5" stroke-linejoin="round"/>
-<polygon points="0,0 -9,-4 -9,4" fill="#767676" transform="translate(1182 848) rotate(90)"/>
-<rect x="1274.3" y="767" width="123.4" height="15" rx="3" fill="#1d1d1d" fill-opacity="0.92"/>
-<text x="1336" y="778" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#6f6a62">PaymentIntent · https</text>
+<path d="M 1490,623 L 1490,635 Q 1490,647 1478,647 L 1370,647 Q 1336,647 1336,681 L 1336,838 Q 1336,872 1302,872 L 1194,872 Q 1182,872 1182,860 L 1182,848" fill="none" stroke="#71717A" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="0,0 -9,-4 -9,4" fill="#71717A" transform="translate(1182 848) rotate(90)"/>
+<rect x="1269.15" y="751" width="133.7" height="17" rx="2" fill="#161616" stroke="#2E2E2E"/>
+<text x="1336" y="762.7" text-anchor="middle" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#A1A1AA">PaymentIntent · https</text>
 </g>
 <g data-edge="stripe-payments">
-<path d="M 1182,848 L 1182,836 Q 1182,824 1194,824 L 1302,824 Q 1336,824 1336,790 L 1336,664 Q 1336,630 1370,630 L 1478,630 Q 1490,630 1490,642 L 1490,654" fill="none" stroke="#767676" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="7 5"/>
-<polygon points="0,0 -9,-4 -9,4" fill="#767676" transform="translate(1490 654) rotate(-90)"/>
-<rect x="1220.3" y="719" width="231.4" height="15" rx="3" fill="#1d1d1d" fill-opacity="0.92"/>
-<text x="1336" y="730" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#6f6a62">webhook: payment_intent.succeeded · https</text>
+<path d="M 1182,848 L 1182,836 Q 1182,824 1194,824 L 1302,824 Q 1336,824 1336,790 L 1336,633 Q 1336,599 1370,599 L 1478,599 Q 1490,599 1490,611 L 1490,623" fill="none" stroke="#71717A" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="7 5"/>
+<polygon points="0,0 -9,-4 -9,4" fill="#71717A" transform="translate(1490 623) rotate(-90)"/>
+<rect x="1212.15" y="703" width="247.7" height="17" rx="2" fill="#161616" stroke="#2E2E2E"/>
+<text x="1336" y="714.7" text-anchor="middle" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#A1A1AA">webhook: payment_intent.succeeded · https</text>
 </g>
 <g data-edge="orders-events">
-<path d="M 1620,352 L 1644,352 L 1955,352 Q 1989,352 1989,386 L 1989,454 Q 1989,488 2023,488 L 2334,488 L 2310,488" fill="none" stroke="#767676" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="7 5"/>
-<polygon points="0,0 -9,-4 -9,4" fill="#767676" transform="translate(2310 488) rotate(0)"/>
-<rect x="1943.5" y="412" width="91" height="15" rx="3" fill="#1d1d1d" fill-opacity="0.92"/>
-<text x="1989" y="423" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#6f6a62">publish · kafka</text>
+<path d="M 1620,344.5 L 1644,344.5 L 1955,344.5 Q 1989,344.5 1989,378.5 L 1989,446.5 Q 1989,480.5 2023,480.5 L 2334,480.5 L 2310,480.5" fill="none" stroke="#71717A" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="7 5"/>
+<polygon points="0,0 -9,-4 -9,4" fill="#71717A" transform="translate(2310 480.5) rotate(0)"/>
+<rect x="1939.25" y="404" width="99.5" height="17" rx="2" fill="#161616" stroke="#2E2E2E"/>
+<text x="1989" y="415.7" text-anchor="middle" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#A1A1AA">publish · kafka</text>
 </g>
 <g data-edge="events-notifier">
-<path d="M 2310,488 L 2286,488 L 1999,488 Q 1965,488 1965,454 L 1965,217 Q 1965,183 1931,183 L 1656,183 Q 1644,183 1644,195 L 1644,207" fill="none" stroke="#767676" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="7 5"/>
-<polygon points="0,0 -9,-4 -9,4" fill="#767676" transform="translate(1644 207) rotate(-90)"/>
-<rect x="1919.5" y="327.5" width="91" height="15" rx="3" fill="#1d1d1d" fill-opacity="0.92"/>
-<text x="1965" y="338.5" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#6f6a62">consume · kafka</text>
+<path d="M 2440,428 L 2440,416 Q 2440,404 2428,404 L 2076,404 Q 2042,404 2042,370 L 2042,202 Q 2042,168 2008,168 L 1656,168 Q 1644,168 1644,180 L 1644,192" fill="none" stroke="#71717A" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="7 5"/>
+<polygon points="0,0 -9,-4 -9,4" fill="#71717A" transform="translate(1644 192) rotate(-90)"/>
+<rect x="1992.25" y="277.5" width="99.5" height="17" rx="2" fill="#161616" stroke="#2E2E2E"/>
+<text x="2042" y="289.2" text-anchor="middle" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#A1A1AA">consume · kafka</text>
 </g>
 <g data-edge="notifier-email">
-<path d="M 1644,207 L 1644,219 Q 1644,231 1632,231 L 1597,231 Q 1563,231 1563,265 L 1563,838 Q 1563,872 1529,872 L 1494,872 Q 1482,872 1482,860 L 1482,848" fill="none" stroke="#767676" stroke-width="1.5" stroke-linejoin="round"/>
-<polygon points="0,0 -9,-4 -9,4" fill="#767676" transform="translate(1482 848) rotate(90)"/>
-<rect x="1525.6" y="543.5" width="74.8" height="15" rx="3" fill="#1d1d1d" fill-opacity="0.92"/>
-<text x="1563" y="554.5" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#6f6a62">send · https</text>
+<path d="M 1644,192 L 1644,204 Q 1644,216 1632,216 L 1597,216 Q 1563,216 1563,250 L 1563,838 Q 1563,872 1529,872 L 1494,872 Q 1482,872 1482,860 L 1482,848" fill="none" stroke="#71717A" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="0,0 -9,-4 -9,4" fill="#71717A" transform="translate(1482 848) rotate(90)"/>
+<rect x="1521.8" y="535.5" width="82.4" height="17" rx="2" fill="#161616" stroke="#2E2E2E"/>
+<text x="1563" y="547.2" text-anchor="middle" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#A1A1AA">send · https</text>
 </g>
 <g data-edge="catalog-pg">
-<path d="M 1928,352 L 1952,352 L 2109,352 Q 2143,352 2143,318 L 2143,186 Q 2143,152 2177,152 L 2334,152 L 2310,152" fill="none" stroke="#767676" stroke-width="2" stroke-linejoin="round" stroke-dasharray="2 4"/>
-<polygon points="0,0 -9,-4 -9,4" fill="#767676" transform="translate(2310 152) rotate(0)"/>
-<rect x="2129.9" y="244" width="26.2" height="15" rx="3" fill="#1d1d1d" fill-opacity="0.92"/>
-<text x="2143" y="255" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#6f6a62">sql</text>
+<path d="M 1928,344.5 L 1952,344.5 L 2109,344.5 Q 2143,344.5 2143,310.5 L 2143,183.5 Q 2143,149.5 2177,149.5 L 2334,149.5 L 2310,149.5" fill="none" stroke="#71717A" stroke-width="2" stroke-linejoin="round" stroke-dasharray="2 4"/>
+<polygon points="0,0 -9,-4 -9,4" fill="#71717A" transform="translate(2310 149.5) rotate(0)"/>
+<rect x="2127.45" y="238.5" width="31.1" height="17" rx="2" fill="#161616" stroke="#2E2E2E"/>
+<text x="2143" y="250.2" text-anchor="middle" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#A1A1AA">sql</text>
 </g>
 <g data-edge="orders-pg">
-<path d="M 1620,352 L 1644,352 L 1955,352 Q 1989,352 1989,318 L 1989,186 Q 1989,152 2023,152 L 2334,152 L 2310,152" fill="none" stroke="#767676" stroke-width="2" stroke-linejoin="round" stroke-dasharray="2 4"/>
-<polygon points="0,0 -9,-4 -9,4" fill="#767676" transform="translate(2310 152) rotate(0)"/>
-<rect x="1975.9" y="244" width="26.2" height="15" rx="3" fill="#1d1d1d" fill-opacity="0.92"/>
-<text x="1989" y="255" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#6f6a62">sql</text>
+<path d="M 1620,344.5 L 1644,344.5 L 1955,344.5 Q 1989,344.5 1989,310.5 L 1989,183.5 Q 1989,149.5 2023,149.5 L 2334,149.5 L 2310,149.5" fill="none" stroke="#71717A" stroke-width="2" stroke-linejoin="round" stroke-dasharray="2 4"/>
+<polygon points="0,0 -9,-4 -9,4" fill="#71717A" transform="translate(2310 149.5) rotate(0)"/>
+<rect x="1973.45" y="238.5" width="31.1" height="17" rx="2" fill="#161616" stroke="#2E2E2E"/>
+<text x="1989" y="250.2" text-anchor="middle" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#A1A1AA">sql</text>
 </g>
 <g data-edge="orders-redis">
-<path d="M 1620,352 L 1644,352 L 1973,352 Q 1989,352 1989,336 L 1989,336 Q 1989,320 2005,320 L 2334,320 L 2310,320" fill="none" stroke="#767676" stroke-width="2" stroke-linejoin="round" stroke-dasharray="2 4"/>
-<polygon points="0,0 -9,-4 -9,4" fill="#767676" transform="translate(2310 320) rotate(0)"/>
-<rect x="1913.8" y="328" width="150.4" height="15" rx="3" fill="#1d1d1d" fill-opacity="0.92"/>
-<text x="1989" y="339" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#6f6a62">carts, stock holds · redis</text>
+<path d="M 1620,344.5 L 1644,344.5 L 1975.5,344.5 Q 1989,344.5 1989,331 L 1989,331 Q 1989,317.5 2002.5,317.5 L 2334,317.5 L 2310,317.5" fill="none" stroke="#71717A" stroke-width="2" stroke-linejoin="round" stroke-dasharray="2 4"/>
+<polygon points="0,0 -9,-4 -9,4" fill="#71717A" transform="translate(2310 317.5) rotate(0)"/>
+<rect x="1907.9" y="322.5" width="162.2" height="17" rx="2" fill="#161616" stroke="#2E2E2E"/>
+<text x="1989" y="334.2" text-anchor="middle" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#A1A1AA">carts, stock holds · redis</text>
 </g>
 <g data-edge="api-redis">
-<path d="M 1466,160 L 1490,160 L 1878,160 Q 1912,160 1912,194 L 1912,286 Q 1912,320 1946,320 L 2334,320 L 2310,320" fill="none" stroke="#767676" stroke-width="2" stroke-linejoin="round" stroke-dasharray="2 4"/>
-<polygon points="0,0 -9,-4 -9,4" fill="#767676" transform="translate(2310 320) rotate(0)"/>
-<rect x="1863.8" y="232" width="96.4" height="15" rx="3" fill="#1d1d1d" fill-opacity="0.92"/>
-<text x="1912" y="243" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#6f6a62">sessions · redis</text>
+<path d="M 1466,144.5 L 1490,144.5 L 1878,144.5 Q 1912,144.5 1912,178.5 L 1912,283.5 Q 1912,317.5 1946,317.5 L 2334,317.5 L 2310,317.5" fill="none" stroke="#71717A" stroke-width="2" stroke-linejoin="round" stroke-dasharray="2 4"/>
+<polygon points="0,0 -9,-4 -9,4" fill="#71717A" transform="translate(2310 317.5) rotate(0)"/>
+<rect x="1859.4" y="222.5" width="105.2" height="17" rx="2" fill="#161616" stroke="#2E2E2E"/>
+<text x="1912" y="234.2" text-anchor="middle" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#A1A1AA">sessions · redis</text>
 </g>
 <g data-edge="catalog-media">
-<path d="M 1798,412 L 1798,424 Q 1798,436 1810,436 L 2085,436 Q 2119,436 2119,470 L 2119,586 Q 2119,620 2153,620 L 2428,620 Q 2440,620 2440,608 L 2440,596" fill="none" stroke="#767676" stroke-width="2" stroke-linejoin="round" stroke-dasharray="2 4"/>
-<polygon points="0,0 -9,-4 -9,4" fill="#767676" transform="translate(2440 596) rotate(90)"/>
-<rect x="2073.5" y="520" width="91" height="15" rx="3" fill="#1d1d1d" fill-opacity="0.92"/>
-<text x="2119" y="531" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#6f6a62">image URLs · s3</text>
+<path d="M 1798,397 L 1798,409 Q 1798,421 1810,421 L 2085,421 Q 2119,421 2119,455 L 2119,586 Q 2119,620 2153,620 L 2428,620 Q 2440,620 2440,608 L 2440,596" fill="none" stroke="#71717A" stroke-width="2" stroke-linejoin="round" stroke-dasharray="2 4"/>
+<polygon points="0,0 -9,-4 -9,4" fill="#71717A" transform="translate(2440 596) rotate(90)"/>
+<rect x="2069.25" y="512" width="99.5" height="17" rx="2" fill="#161616" stroke="#2E2E2E"/>
+<text x="2119" y="523.7" text-anchor="middle" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#A1A1AA">image URLs · s3</text>
 </g>
 <g data-edge="recs-pg">
-<path d="M 1312,352 L 1336,352 L 1801,352 Q 1835,352 1835,318 L 1835,186 Q 1835,152 1869,152 L 2334,152 L 2310,152" fill="none" stroke="#767676" stroke-width="2" stroke-linejoin="round" stroke-dasharray="2 4"/>
-<polygon points="0,0 -9,-4 -9,4" fill="#767676" transform="translate(2310 152) rotate(0)"/>
-<rect x="1781.4" y="244" width="107.2" height="15" rx="3" fill="#1d1d1d" fill-opacity="0.92"/>
-<text x="1835" y="255" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#6f6a62">nightly read · sql</text>
+<path d="M 1312,344.5 L 1336,344.5 L 1801,344.5 Q 1835,344.5 1835,310.5 L 1835,183.5 Q 1835,149.5 1869,149.5 L 2334,149.5 L 2310,149.5" fill="none" stroke="#71717A" stroke-width="2" stroke-linejoin="round" stroke-dasharray="2 4"/>
+<polygon points="0,0 -9,-4 -9,4" fill="#71717A" transform="translate(2310 149.5) rotate(0)"/>
+<rect x="1776.7" y="238.5" width="116.6" height="17" rx="2" fill="#161616" stroke="#2E2E2E"/>
+<text x="1835" y="250.2" text-anchor="middle" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#A1A1AA">nightly read · sql</text>
 </g>
 <g data-edge="migrate-pg">
-<path d="M 2082,160 L 2106,160 L 2216,160 Q 2220,160 2220,156 L 2220,156 Q 2220,152 2224,152 L 2334,152 L 2310,152" fill="none" stroke="#767676" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="8 4 2 4"/>
-<polygon points="0,0 -9,-4 -9,4" fill="#767676" transform="translate(2310 152) rotate(0)"/>
-<rect x="2155.6" y="148" width="128.8" height="15" rx="3" fill="#1d1d1d" fill-opacity="0.92"/>
-<text x="2220" y="159" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#6f6a62">apply migrations · sql</text>
+<path d="M 2082,152.5 L 2106,152.5 L 2218.5,152.5 Q 2220,152.5 2220,151 L 2220,151 Q 2220,149.5 2221.5,149.5 L 2334,149.5 L 2310,149.5" fill="none" stroke="#71717A" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="8 4 2 4"/>
+<polygon points="0,0 -9,-4 -9,4" fill="#71717A" transform="translate(2310 149.5) rotate(0)"/>
+<rect x="2150.3" y="142.5" width="139.4" height="17" rx="2" fill="#161616" stroke="#2E2E2E"/>
+<text x="2220" y="154.2" text-anchor="middle" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#A1A1AA">apply migrations · sql</text>
 </g>
 <g data-node="web" transform="translate(76 92)">
-<path d="M7,0 H253 Q260,0 260,7 V87 Q260,94 253,94 H7 Q0,94 0,87 V7 Q0,0 7,0 Z" fill="#161412" stroke="#6ea8fe" stroke-width="1.5"/>
-<text x="12" y="41" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" letter-spacing="1.15" fill="#6ea8fe">UI</text>
-<text x="35.2" y="41" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#6f6a62">React</text>
-<text x="248" y="41" text-anchor="end" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9" letter-spacing="0.8" fill="#4ec9a5">DONE</text>
-<text x="12" y="57" font-size="13.5" font-weight="650" fill="#efece6">Storefront</text>
-<text x="12" y="72" font-size="11.5" fill="#a8a29a">Next.js</text>
+<path d="M7,0 H253 Q260,0 260,7 V88 Q260,95 253,95 H7 Q0,95 0,88 V7 Q0,0 7,0 Z" fill="url(#face)" stroke="#418d74" stroke-width="1.6" filter="url(#lift)"/>
+<line x1="0" y1="20" x2="260" y2="20" stroke="#2E2E2E"/><circle cx="11" cy="10" r="2.5" fill="#52525B"/><circle cx="20" cy="10" r="2.5" fill="#52525B" opacity=".55"/>
+<text x="12" y="41" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" letter-spacing="1.7" fill="#71717A">UI</text>
+<text x="34.4" y="41" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#71717A">React</text>
+<rect x="212.6" y="35" width="5" height="5" rx="1" fill="#4bb894"/>
+<text x="248" y="41" text-anchor="end" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" letter-spacing="0.8" fill="#A1A1AA">DONE</text>
+<text x="12" y="58" font-family="'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" font-weight="600" fill="#FAFAFA">Storefront</text>
+<text x="12" y="74" font-family="'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#71717A">Next.js</text>
 </g>
 <g data-node="app" transform="translate(76 234)">
-<path d="M16,0 H244 Q260,0 260,16 V78 Q260,94 244,94 H16 Q0,94 0,78 V16 Q0,0 16,0 Z" fill="#161412" stroke="#6ea8fe" stroke-width="1.5"/>
-<text x="12" y="25" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" letter-spacing="1.15" fill="#6ea8fe">DEVICE</text>
-<text x="61.599999999999994" y="25" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#6f6a62">RN</text>
-<text x="248" y="25" text-anchor="end" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9" letter-spacing="0.8" fill="#e8873a">WIP</text>
-<text x="12" y="41" font-size="13.5" font-weight="650" fill="#efece6">Mobile app</text>
-<text x="12" y="56" font-size="11.5" fill="#a8a29a">React Native · WebView checkout</text>
+<path d="M16,0 H244 Q260,0 260,16 V77 Q260,93 244,93 H16 Q0,93 0,77 V16 Q0,0 16,0 Z" fill="url(#face)" stroke="#4b7ca2" stroke-width="1.6" filter="url(#lift)"/>
+<rect x="108" y="6" width="44" height="4" rx="2" fill="#52525B"/><rect x="114" y="85" width="32" height="3" rx="1.5" fill="#52525B" opacity=".7"/>
+<text x="12" y="25" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" letter-spacing="1.7" fill="#71717A">DEVICE</text>
+<text x="63.2" y="25" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#71717A">RN</text>
+<rect x="218.7" y="19" width="5" height="5" rx="1" fill="#5aa0d6"/>
+<text x="248" y="25" text-anchor="end" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" letter-spacing="0.8" fill="#A1A1AA">WIP</text>
+<text x="12" y="42" font-family="'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" font-weight="600" fill="#FAFAFA">Mobile app</text>
+<text x="12" y="58" font-family="'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#71717A">React Native · WebView checkout</text>
 </g>
 <g data-node="admin" transform="translate(76 376)">
-<path d="M7,0 H253 Q260,0 260,7 V87 Q260,94 253,94 H7 Q0,94 0,87 V7 Q0,0 7,0 Z" fill="#161412" stroke="#6ea8fe" stroke-width="1.5"/>
-<text x="12" y="41" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" letter-spacing="1.15" fill="#6ea8fe">UI</text>
-<text x="35.2" y="41" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#6f6a62">Svelte</text>
-<text x="248" y="41" text-anchor="end" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9" letter-spacing="0.8" fill="#8a8580">TODO</text>
-<text x="12" y="57" font-size="13.5" font-weight="650" fill="#efece6">Admin</text>
-<text x="12" y="72" font-size="11.5" fill="#a8a29a">orders, catalog, refunds</text>
+<path d="M7,0 H253 Q260,0 260,7 V88 Q260,95 253,95 H7 Q0,95 0,88 V7 Q0,0 7,0 Z" fill="url(#face)" stroke="url(#edge)" stroke-width="1.25" filter="url(#lift)"/>
+<line x1="0" y1="20" x2="260" y2="20" stroke="#2E2E2E"/><circle cx="11" cy="10" r="2.5" fill="#52525B"/><circle cx="20" cy="10" r="2.5" fill="#52525B" opacity=".55"/>
+<text x="12" y="41" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" letter-spacing="1.7" fill="#71717A">UI</text>
+<text x="34.4" y="41" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#71717A">Svelte</text>
+<rect x="206.5" y="35" width="5" height="5" rx="1" fill="#52525B"/>
+<text x="248" y="41" text-anchor="end" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" letter-spacing="0.8" fill="#A1A1AA">TO DO</text>
+<text x="12" y="58" font-family="'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" font-weight="600" fill="#FAFAFA">Admin</text>
+<text x="12" y="74" font-family="'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#71717A">orders, catalog, refunds</text>
 </g>
 <g data-node="gateway" transform="translate(564 92)">
-<path d="M7,0 H253 Q260,0 260,7 V113 Q260,120 253,120 H7 Q0,120 0,113 V7 Q0,0 7,0 Z" fill="#161412" stroke="#7d766c" stroke-width="1"/>
-<text x="12" y="25" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" letter-spacing="1.15" fill="#7d766c">INFRA</text>
-<text x="55" y="25" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#6f6a62">Envoy</text>
-<text x="248" y="25" text-anchor="end" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9" letter-spacing="0.8" fill="#4ec9a5">DONE</text>
-<text x="12" y="41" font-size="13.5" font-weight="650" fill="#efece6">API gateway</text>
-<text x="12" y="56" font-size="11.5" fill="#a8a29a">TLS · rate limit · auth</text>
-<text x="12" y="71" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#a8a29a">↘ https:https</text>
+<path d="M7,0 H253 Q260,0 260,7 V98 Q260,105 253,105 H7 Q0,105 0,98 V7 Q0,0 7,0 Z" fill="url(#face)" stroke="#418d74" stroke-width="1.6" filter="url(#lift)"/>
+<text x="12" y="25" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" letter-spacing="1.7" fill="#71717A">INFRA</text>
+<text x="56" y="25" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#71717A">Envoy</text>
+<rect x="212.6" y="19" width="5" height="5" rx="1" fill="#4bb894"/>
+<text x="248" y="25" text-anchor="end" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" letter-spacing="0.8" fill="#A1A1AA">DONE</text>
+<text x="12" y="42" font-family="'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" font-weight="600" fill="#FAFAFA">API gateway</text>
+<text x="12" y="58" font-family="'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#71717A">TLS · rate limit · auth</text>
+<rect x="12.5" y="68.5" width="85.7" height="17" rx="2" fill="none" stroke="#3D3D3D"/>
+<circle cx="21.5" cy="77" r="1.9" fill="none" stroke="#71717A" stroke-width="1.25"/>
+<text x="29" y="80.2" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#A1A1AA">https:https</text>
 </g>
 <g data-node="api" transform="translate(1206 92)">
-<path d="M22,0 H238 A22,22 0 0 1 238,136 H22 A22,22 0 0 1 22,0 Z" fill="#161412" stroke="#4ec9a5" stroke-width="1.5"/>
-<text x="12" y="25" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" letter-spacing="1.15" fill="#4ec9a5">API</text>
-<text x="41.8" y="25" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#6f6a62">Go</text>
-<text x="248" y="25" text-anchor="end" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9" letter-spacing="0.8" fill="#4ec9a5">DONE</text>
-<text x="12" y="41" font-size="13.5" font-weight="650" fill="#efece6">Shop API</text>
-<text x="12" y="56" font-size="11.5" fill="#a8a29a">/v1 · REST + SSE</text>
-<text x="12" y="71" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#a8a29a">↘ rest:http</text>
-<text x="12" y="86" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#a8a29a">↗ events:sse</text>
+<path d="M22,0 H238 A22,22 0 0 1 238,105 H22 A22,22 0 0 1 22,0 Z" fill="url(#face)" stroke="#418d74" stroke-width="1.6" filter="url(#lift)"/>
+<text x="12" y="25" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" letter-spacing="1.7" fill="#71717A">API</text>
+<text x="41.6" y="25" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#71717A">Go</text>
+<rect x="212.6" y="19" width="5" height="5" rx="1" fill="#4bb894"/>
+<text x="248" y="25" text-anchor="end" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" letter-spacing="0.8" fill="#A1A1AA">DONE</text>
+<text x="12" y="42" font-family="'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" font-weight="600" fill="#FAFAFA">Shop API</text>
+<text x="12" y="58" font-family="'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#71717A">/v1 · REST + SSE</text>
+<rect x="12.5" y="68.5" width="74.3" height="17" rx="2" fill="none" stroke="#3D3D3D"/>
+<circle cx="21.5" cy="77" r="1.9" fill="none" stroke="#71717A" stroke-width="1.25"/>
+<text x="29" y="80.2" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#A1A1AA">rest:http</text>
+<rect x="91.8" y="68.5" width="80" height="17" rx="2" fill="none" stroke="#3D3D3D"/>
+<circle cx="100.8" cy="77" r="2.5" fill="#71717A"/>
+<text x="108.3" y="80.2" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#A1A1AA">events:sse</text>
 </g>
 <g data-node="catalog" transform="translate(1668 292)">
-<path d="M7,0 H253 Q260,0 260,7 V113 Q260,120 253,120 H7 Q0,120 0,113 V7 Q0,0 7,0 Z" fill="#161412" stroke="#e8873a" stroke-width="1.5"/>
-<text x="12" y="25" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" letter-spacing="1.15" fill="#e8873a">SERVICE</text>
-<text x="68.19999999999999" y="25" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#6f6a62">Go</text>
-<text x="248" y="25" text-anchor="end" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9" letter-spacing="0.8" fill="#4ec9a5">DONE</text>
-<text x="12" y="41" font-size="13.5" font-weight="650" fill="#efece6">Catalog</text>
-<text x="12" y="56" font-size="11.5" fill="#a8a29a">products, stock, search</text>
-<text x="12" y="71" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#a8a29a">↘ grpc:grpc</text>
+<path d="M7,0 H253 Q260,0 260,7 V98 Q260,105 253,105 H7 Q0,105 0,98 V7 Q0,0 7,0 Z" fill="url(#face)" stroke="#418d74" stroke-width="1.6" filter="url(#lift)"/>
+<text x="12" y="25" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" letter-spacing="1.7" fill="#71717A">SERVICE</text>
+<text x="70.4" y="25" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#71717A">Go</text>
+<rect x="212.6" y="19" width="5" height="5" rx="1" fill="#4bb894"/>
+<text x="248" y="25" text-anchor="end" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" letter-spacing="0.8" fill="#A1A1AA">DONE</text>
+<text x="12" y="42" font-family="'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" font-weight="600" fill="#FAFAFA">Catalog</text>
+<text x="12" y="58" font-family="'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#71717A">products, stock, search</text>
+<rect x="12.5" y="68.5" width="74.3" height="17" rx="2" fill="none" stroke="#3D3D3D"/>
+<circle cx="21.5" cy="77" r="1.9" fill="none" stroke="#71717A" stroke-width="1.25"/>
+<text x="29" y="80.2" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#A1A1AA">grpc:grpc</text>
 </g>
 <g data-node="orders" transform="translate(1360 292)">
-<path d="M7,0 H253 Q260,0 260,7 V113 Q260,120 253,120 H7 Q0,120 0,113 V7 Q0,0 7,0 Z" fill="#161412" stroke="#e8873a" stroke-width="1.5"/>
-<text x="12" y="25" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" letter-spacing="1.15" fill="#e8873a">SERVICE</text>
-<text x="68.19999999999999" y="25" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#6f6a62">Go</text>
-<text x="248" y="25" text-anchor="end" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9" letter-spacing="0.8" fill="#e8873a">WIP</text>
-<text x="12" y="41" font-size="13.5" font-weight="650" fill="#efece6">Orders</text>
-<text x="12" y="56" font-size="11.5" fill="#a8a29a">cart → order → fulfilment</text>
-<text x="12" y="71" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#a8a29a">↘ grpc:grpc</text>
+<path d="M7,0 H253 Q260,0 260,7 V98 Q260,105 253,105 H7 Q0,105 0,98 V7 Q0,0 7,0 Z" fill="url(#face)" stroke="#4b7ca2" stroke-width="1.6" filter="url(#lift)"/>
+<text x="12" y="25" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" letter-spacing="1.7" fill="#71717A">SERVICE</text>
+<text x="70.4" y="25" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#71717A">Go</text>
+<rect x="218.7" y="19" width="5" height="5" rx="1" fill="#5aa0d6"/>
+<text x="248" y="25" text-anchor="end" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" letter-spacing="0.8" fill="#A1A1AA">WIP</text>
+<text x="12" y="42" font-family="'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" font-weight="600" fill="#FAFAFA">Orders</text>
+<text x="12" y="58" font-family="'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#71717A">cart → order → fulfilment</text>
+<rect x="12.5" y="68.5" width="74.3" height="17" rx="2" fill="none" stroke="#3D3D3D"/>
+<circle cx="21.5" cy="77" r="1.9" fill="none" stroke="#71717A" stroke-width="1.25"/>
+<text x="29" y="80.2" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#A1A1AA">grpc:grpc</text>
 </g>
 <g data-node="payments" transform="translate(1360 476)">
-<path d="M18,0 H242 L260,89 L242,178 H18 L0,89 Z" fill="#161412" stroke="#5ec8d8" stroke-width="1.5"/>
-<text x="12" y="25" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" letter-spacing="1.15" fill="#5ec8d8">BRIDGE</text>
-<text x="61.599999999999994" y="25" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#6f6a62">Go</text>
-<text x="248" y="25" text-anchor="end" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9" letter-spacing="0.8" fill="#c98cff">BLOCKED</text>
-<text x="12" y="41" font-size="13.5" font-weight="650" fill="#efece6">Payments adapter</text>
-<text x="12" y="56" font-size="11.5" fill="#a8a29a">our model ↔ Stripe's</text>
-<text x="12" y="71" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#a8a29a">↘ charge:grpc</text>
-<text x="12" y="86" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#a8a29a">↘ webhook:https</text>
+<path d="M18,0 H242 L260,73.5 L242,147 H18 L0,73.5 Z" fill="url(#face)" stroke="#9d7c2d" stroke-width="1.6" filter="url(#lift)"/>
+<text x="12" y="25" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" letter-spacing="1.7" fill="#71717A">BRIDGE</text>
+<text x="63.2" y="25" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#71717A">Go</text>
+<rect x="194.3" y="19" width="5" height="5" rx="1" fill="#cf9f2e"/>
+<text x="248" y="25" text-anchor="end" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" letter-spacing="0.8" fill="#A1A1AA">BLOCKED</text>
+<text x="12" y="42" font-family="'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" font-weight="600" fill="#FAFAFA">Payments adapter</text>
+<text x="12" y="58" font-family="'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#71717A">our model ↔ Stripe's</text>
+<rect x="12.5" y="68.5" width="85.7" height="17" rx="2" fill="none" stroke="#3D3D3D"/>
+<circle cx="21.5" cy="77" r="1.9" fill="none" stroke="#71717A" stroke-width="1.25"/>
+<text x="29" y="80.2" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#A1A1AA">charge:grpc</text>
+<rect x="103.2" y="68.5" width="97.1" height="17" rx="2" fill="none" stroke="#3D3D3D"/>
+<circle cx="112.2" cy="77" r="1.9" fill="none" stroke="#71717A" stroke-width="1.25"/>
+<text x="119.7" y="80.2" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#A1A1AA">webhook:https</text>
 </g>
 <g data-node="notifier" transform="translate(1514 113)">
-<path d="M7,0 H253 Q260,0 260,7 V87 Q260,94 253,94 H7 Q0,94 0,87 V7 Q0,0 7,0 Z" fill="#161412" stroke="#d9a75b" stroke-width="1.5"/>
-<text x="12" y="25" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" letter-spacing="1.15" fill="#d9a75b">WORKER</text>
-<text x="61.599999999999994" y="25" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#6f6a62">Go</text>
-<text x="248" y="25" text-anchor="end" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9" letter-spacing="0.8" fill="#8a8580">TODO</text>
-<text x="12" y="41" font-size="13.5" font-weight="650" fill="#efece6">Notifier</text>
-<text x="12" y="56" font-size="11.5" fill="#a8a29a">email + push on order events</text>
+<path d="M7,0 H253 Q260,0 260,7 V72 Q260,79 253,79 H7 Q0,79 0,72 V7 Q0,0 7,0 Z" fill="url(#face)" stroke="url(#edge)" stroke-width="1.25" filter="url(#lift)"/>
+<text x="12" y="25" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" letter-spacing="1.7" fill="#71717A">WORKER</text>
+<text x="63.2" y="25" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#71717A">Go</text>
+<rect x="206.5" y="19" width="5" height="5" rx="1" fill="#52525B"/>
+<text x="248" y="25" text-anchor="end" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" letter-spacing="0.8" fill="#A1A1AA">TO DO</text>
+<text x="12" y="42" font-family="'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" font-weight="600" fill="#FAFAFA">Notifier</text>
+<text x="12" y="58" font-family="'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#71717A">email + push on order events</text>
 </g>
 <g data-node="recs" transform="translate(1052 292)">
-<path d="M12,0 H248 L260,12 V108 L248,120 H12 L0,108 V12 Z" fill="#161412" stroke="#4ec9a5" stroke-width="1.5"/>
-<text x="12" y="25" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" letter-spacing="1.15" fill="#4ec9a5">MODEL</text>
-<text x="55" y="25" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#6f6a62">Python</text>
-<text x="248" y="25" text-anchor="end" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9" letter-spacing="0.8" fill="#8a8580">TODO</text>
-<text x="12" y="41" font-size="13.5" font-weight="650" fill="#efece6">Recommender</text>
-<text x="12" y="56" font-size="11.5" fill="#a8a29a">nightly-trained · served over HTTP</text>
-<text x="12" y="71" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#a8a29a">↘ predict:http</text>
+<path d="M12,0 H248 L260,12 V93 L248,105 H12 L0,93 V12 Z" fill="url(#face)" stroke="url(#edge)" stroke-width="1.25" filter="url(#lift)"/>
+<text x="12" y="25" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" letter-spacing="1.7" fill="#71717A">MODEL</text>
+<text x="56" y="25" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#71717A">Python</text>
+<rect x="206.5" y="19" width="5" height="5" rx="1" fill="#52525B"/>
+<text x="248" y="25" text-anchor="end" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" letter-spacing="0.8" fill="#A1A1AA">TO DO</text>
+<text x="12" y="42" font-family="'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" font-weight="600" fill="#FAFAFA">Recommender</text>
+<text x="12" y="58" font-family="'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#71717A">nightly-trained · served over HTTP</text>
+<rect x="12.5" y="68.5" width="91.4" height="17" rx="2" fill="none" stroke="#3D3D3D"/>
+<circle cx="21.5" cy="77" r="1.9" fill="none" stroke="#71717A" stroke-width="1.25"/>
+<text x="29" y="80.2" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#A1A1AA">predict:http</text>
 </g>
 <g data-node="migrate" transform="translate(1822 113)">
-<path d="M0,0 H242 L260,47 L242,94 H0 Z" fill="#161412" stroke="#9ab87a" stroke-width="1.5"/>
-<text x="12" y="25" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" letter-spacing="1.15" fill="#9ab87a">PROGRAM</text>
-<text x="68.19999999999999" y="25" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#6f6a62">Go</text>
-<text x="248" y="25" text-anchor="end" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9" letter-spacing="0.8" fill="#4ec9a5">DONE</text>
-<text x="12" y="41" font-size="13.5" font-weight="650" fill="#efece6">migrate</text>
-<text x="12" y="56" font-size="11.5" fill="#a8a29a">schema migrations on deploy</text>
+<path d="M0,0 H242 L260,39.5 L242,79 H0 Z" fill="url(#face)" stroke="#418d74" stroke-width="1.6" filter="url(#lift)"/>
+<text x="12" y="25" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" letter-spacing="1.7" fill="#71717A">PROGRAM</text>
+<text x="70.4" y="25" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#71717A">Go</text>
+<rect x="212.6" y="19" width="5" height="5" rx="1" fill="#4bb894"/>
+<text x="248" y="25" text-anchor="end" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" letter-spacing="0.8" fill="#A1A1AA">DONE</text>
+<text x="12" y="42" font-family="'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" font-weight="600" fill="#FAFAFA">migrate</text>
+<text x="12" y="58" font-family="'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#71717A">schema migrations on deploy</text>
 </g>
 <g data-node="pg" transform="translate(2310 92)">
-<path d="M0,9 A130,9 0 0 1 260,9 V111 A130,9 0 0 1 0,111 Z" fill="#161412" stroke="#c9b458" stroke-width="1.5"/>
-<path d="M0,9 A130,9 0 0 0 260,9" fill="none" stroke="#c9b458" stroke-width="1.5"/>
-<text x="12" y="33" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" letter-spacing="1.15" fill="#c9b458">DATABASE</text>
-<text x="74.8" y="33" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#6f6a62">Postgres 16</text>
-<text x="248" y="33" text-anchor="end" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9" letter-spacing="0.8" fill="#4ec9a5">DONE</text>
-<text x="12" y="49" font-size="13.5" font-weight="650" fill="#efece6">Postgres</text>
-<text x="12" y="64" font-size="11.5" fill="#a8a29a">orders, users, products</text>
-<text x="12" y="79" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#a8a29a">↘ sql:sql</text>
+<path d="M0,9 A130,9 0 0 1 260,9 V106 A130,9 0 0 1 0,106 Z" fill="url(#face)" stroke="#418d74" stroke-width="1.6" filter="url(#lift)"/>
+<path d="M0,9 A130,9 0 0 0 260,9" fill="none" stroke="#418d74" stroke-width="1.25"/>
+<text x="12" y="33" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" letter-spacing="1.7" fill="#71717A">DATABASE</text>
+<text x="77.6" y="33" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#71717A">Postgres 16</text>
+<rect x="212.6" y="27" width="5" height="5" rx="1" fill="#4bb894"/>
+<text x="248" y="33" text-anchor="end" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" letter-spacing="0.8" fill="#A1A1AA">DONE</text>
+<text x="12" y="50" font-family="'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" font-weight="600" fill="#FAFAFA">Postgres</text>
+<text x="12" y="66" font-family="'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#71717A">orders, users, products</text>
+<rect x="12.5" y="76.5" width="62.9" height="17" rx="2" fill="none" stroke="#3D3D3D"/>
+<circle cx="21.5" cy="85" r="1.9" fill="none" stroke="#71717A" stroke-width="1.25"/>
+<text x="29" y="88.2" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#A1A1AA">sql:sql</text>
 </g>
 <g data-node="redis" transform="translate(2310 260)">
-<path d="M0,9 A130,9 0 0 1 260,9 V111 A130,9 0 0 1 0,111 Z" fill="#161412" stroke="#8fb5c9" stroke-width="1.5"/>
-<path d="M0,9 A130,9 0 0 0 260,9" fill="none" stroke="#8fb5c9" stroke-width="1.5"/>
-<text x="12" y="33" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" letter-spacing="1.15" fill="#8fb5c9">CACHE</text>
-<text x="248" y="33" text-anchor="end" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9" letter-spacing="0.8" fill="#4ec9a5">DONE</text>
-<text x="12" y="49" font-size="13.5" font-weight="650" fill="#efece6">Redis</text>
-<text x="12" y="64" font-size="11.5" fill="#a8a29a">sessions, carts, stock counters</text>
-<text x="12" y="79" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#a8a29a">↘ kv:redis</text>
+<path d="M0,9 A130,9 0 0 1 260,9 V106 A130,9 0 0 1 0,106 Z" fill="url(#face)" stroke="#418d74" stroke-width="1.6" filter="url(#lift)"/>
+<path d="M0,9 A130,9 0 0 0 260,9" fill="none" stroke="#418d74" stroke-width="1.25"/>
+<text x="12" y="33" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" letter-spacing="1.7" fill="#71717A">CACHE</text>
+<rect x="212.6" y="27" width="5" height="5" rx="1" fill="#4bb894"/>
+<text x="248" y="33" text-anchor="end" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" letter-spacing="0.8" fill="#A1A1AA">DONE</text>
+<text x="12" y="50" font-family="'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" font-weight="600" fill="#FAFAFA">Redis</text>
+<text x="12" y="66" font-family="'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#71717A">sessions, carts, stock counters</text>
+<rect x="12.5" y="76.5" width="68.6" height="17" rx="2" fill="none" stroke="#3D3D3D"/>
+<circle cx="21.5" cy="85" r="1.9" fill="none" stroke="#71717A" stroke-width="1.25"/>
+<text x="29" y="88.2" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#A1A1AA">kv:redis</text>
 </g>
 <g data-node="events" transform="translate(2310 428)">
-<path d="M16,0 H260 L244,120 H0 Z" fill="#161412" stroke="#e86a8f" stroke-width="1.5"/>
-<text x="12" y="25" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" letter-spacing="1.15" fill="#e86a8f">QUEUE</text>
-<text x="55" y="25" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#6f6a62">Kafka</text>
-<text x="248" y="25" text-anchor="end" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9" letter-spacing="0.8" fill="#e8873a">WIP</text>
-<text x="12" y="41" font-size="13.5" font-weight="650" fill="#efece6">Order events</text>
-<text x="12" y="56" font-size="11.5" fill="#a8a29a">orders.v1 · 7-day retention</text>
-<text x="12" y="71" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#a8a29a">↘ topic:kafka</text>
+<path d="M16,0 H260 L244,105 H0 Z" fill="url(#face)" stroke="#4b7ca2" stroke-width="1.6" filter="url(#lift)"/>
+<text x="12" y="25" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" letter-spacing="1.7" fill="#71717A">QUEUE</text>
+<text x="56" y="25" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#71717A">Kafka</text>
+<rect x="218.7" y="19" width="5" height="5" rx="1" fill="#5aa0d6"/>
+<text x="248" y="25" text-anchor="end" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" letter-spacing="0.8" fill="#A1A1AA">WIP</text>
+<text x="12" y="42" font-family="'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" font-weight="600" fill="#FAFAFA">Order events</text>
+<text x="12" y="58" font-family="'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#71717A">orders.v1 · 7-day retention</text>
+<rect x="12.5" y="68.5" width="85.7" height="17" rx="2" fill="none" stroke="#3D3D3D"/>
+<circle cx="21.5" cy="77" r="1.9" fill="none" stroke="#71717A" stroke-width="1.25"/>
+<text x="29" y="80.2" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#A1A1AA">topic:kafka</text>
 </g>
 <g data-node="media" transform="translate(2310 596)">
-<path d="M0,15 Q0,8 7,8 H70 l8,-8 H253 Q260,0 260,7 V113 Q260,120 253,120 H7 Q0,120 0,113 Z" fill="#161412" stroke="#b8a27e" stroke-width="1.5"/>
-<text x="12" y="33" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" letter-spacing="1.15" fill="#b8a27e">STORAGE</text>
-<text x="68.19999999999999" y="33" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#6f6a62">S3</text>
-<text x="248" y="33" text-anchor="end" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9" letter-spacing="0.8" fill="#4ec9a5">DONE</text>
-<text x="12" y="49" font-size="13.5" font-weight="650" fill="#efece6">Media bucket</text>
-<text x="12" y="64" font-size="11.5" fill="#a8a29a">product images</text>
-<text x="12" y="79" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#a8a29a">↘ objects:s3</text>
+<path d="M0,15 Q0,8 7,8 H70 l8,-8 H253 Q260,0 260,7 V106 Q260,113 253,113 H7 Q0,113 0,106 Z" fill="url(#face)" stroke="#418d74" stroke-width="1.6" filter="url(#lift)"/>
+<text x="12" y="33" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" letter-spacing="1.7" fill="#71717A">STORAGE</text>
+<text x="70.4" y="33" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#71717A">S3</text>
+<rect x="212.6" y="27" width="5" height="5" rx="1" fill="#4bb894"/>
+<text x="248" y="33" text-anchor="end" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" letter-spacing="0.8" fill="#A1A1AA">DONE</text>
+<text x="12" y="50" font-family="'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" font-weight="600" fill="#FAFAFA">Media bucket</text>
+<text x="12" y="66" font-family="'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#71717A">product images</text>
+<rect x="12.5" y="76.5" width="80" height="17" rx="2" fill="none" stroke="#3D3D3D"/>
+<circle cx="21.5" cy="85" r="1.9" fill="none" stroke="#71717A" stroke-width="1.25"/>
+<text x="29" y="88.2" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" fill="#A1A1AA">objects:s3</text>
 </g>
 <g data-node="stripe" transform="translate(1052 848)">
-<path d="M7,0 H253 Q260,0 260,7 V69 Q260,76 253,76 H7 Q0,76 0,69 V7 Q0,0 7,0 Z" fill="#161412" stroke="#8a8580" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="12" y="25" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" letter-spacing="1.15" fill="#8a8580">EXTERNAL</text>
-<text x="12" y="41" font-size="13.5" font-weight="650" fill="#efece6">Stripe</text>
-<text x="12" y="56" font-size="11.5" fill="#a8a29a">cards · webhooks</text>
+<path d="M7,0 H253 Q260,0 260,7 V72 Q260,79 253,79 H7 Q0,79 0,72 V7 Q0,0 7,0 Z" fill="url(#face)" stroke="url(#edge)" stroke-width="1.25" stroke-dasharray="6 4" filter="url(#lift)"/>
+<text x="12" y="25" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" letter-spacing="1.7" fill="#71717A">EXTERNAL</text>
+<text x="12" y="42" font-family="'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" font-weight="600" fill="#FAFAFA">Stripe</text>
+<text x="12" y="58" font-family="'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#71717A">cards · webhooks</text>
 </g>
 <g data-node="email" transform="translate(1352 848)">
-<path d="M7,0 H253 Q260,0 260,7 V69 Q260,76 253,76 H7 Q0,76 0,69 V7 Q0,0 7,0 Z" fill="#161412" stroke="#8a8580" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="12" y="25" font-family="'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" letter-spacing="1.15" fill="#8a8580">EXTERNAL</text>
-<text x="12" y="41" font-size="13.5" font-weight="650" fill="#efece6">Email provider</text>
-<text x="12" y="56" font-size="11.5" fill="#a8a29a">transactional mail</text>
+<path d="M7,0 H253 Q260,0 260,7 V72 Q260,79 253,79 H7 Q0,79 0,72 V7 Q0,0 7,0 Z" fill="url(#face)" stroke="url(#edge)" stroke-width="1.25" stroke-dasharray="6 4" filter="url(#lift)"/>
+<text x="12" y="25" font-family="'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" letter-spacing="1.7" fill="#71717A">EXTERNAL</text>
+<text x="12" y="42" font-family="'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="13" font-weight="600" fill="#FAFAFA">Email provider</text>
+<text x="12" y="58" font-family="'Manrope', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="11.5" fill="#71717A">transactional mail</text>
 </g>
 </svg>

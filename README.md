@@ -1,14 +1,14 @@
 <div align="center">
-  <img src="assets/banner.svg?v=2" width="880" alt="Dia-GramV — plan the architecture before you write the code"/>
+  <img src="assets/banner.svg?v=3" width="880" alt="Dia-GramV — plan the architecture before you write the code"/>
 
   <p><strong>A typed, linted model of the system you are building — one file your coding agent reads and writes through MCP, and you edit on a canvas.</strong></p>
 
   <p>
-    <img src="https://img.shields.io/badge/MCP-stdio-22a06b?style=flat-square&labelColor=161513" alt="MCP over stdio"/>
-    <img src="https://img.shields.io/badge/Node-20.19%2B-22a06b?style=flat-square&labelColor=161513&logo=node.js&logoColor=e6e3de" alt="Node 20.19+"/>
-    <img src="https://img.shields.io/badge/Svelte-5-22a06b?style=flat-square&labelColor=161513&logo=svelte&logoColor=e6e3de" alt="Svelte 5"/>
-    <img src="https://img.shields.io/badge/status-early-22a06b?style=flat-square&labelColor=161513" alt="early"/>
-    <img src="https://img.shields.io/badge/license-MIT-22a06b?style=flat-square&labelColor=161513" alt="MIT"/>
+    <img src="https://img.shields.io/badge/MCP-stdio-79D7B5?style=flat-square&labelColor=161616" alt="MCP over stdio"/>
+    <img src="https://img.shields.io/badge/Node-20.19%2B-79D7B5?style=flat-square&labelColor=161616&logo=node.js&logoColor=FAFAFA" alt="Node 20.19+"/>
+    <img src="https://img.shields.io/badge/Svelte-5-79D7B5?style=flat-square&labelColor=161616&logo=svelte&logoColor=FAFAFA" alt="Svelte 5"/>
+    <img src="https://img.shields.io/badge/status-early-79D7B5?style=flat-square&labelColor=161616" alt="early"/>
+    <img src="https://img.shields.io/badge/license-MIT-79D7B5?style=flat-square&labelColor=161616" alt="MIT"/>
   </p>
 
   <p>Works with any MCP client. The skill and hooks are for Claude Code.<br/>Diagrams are JSON files in your repo. Runs on your machine — no accounts, no cloud, no telemetry.</p>
@@ -24,7 +24,7 @@
 </div>
 
 <div align="center">
-  <img src="assets/viewer.png" width="880" alt="The viewer: a shop platform — clients, edge, services, data and providers as frames; shaped nodes; wires routed around cards carrying their protocol"/>
+  <img src="assets/viewer.png" width="880" alt="The viewer: a shop platform — clients, edge, services, data and providers as frames; machined cards with their kind, tech and build status; wires routed around them carrying their protocol; a toolbar over the canvas and a search in the bar"/>
   <br/><sub><a href="examples/shop-platform.dgv.json"><code>examples/shop-platform.dgv.json</code></a> — 17 components, 21 connections, 7 kB · <a href="assets/shop-platform.svg">the same file as an SVG export</a></sub>
 </div>
 
@@ -50,9 +50,42 @@ Needs Node 20.19+ or 22.12+. `npm install` fetches everything (~100 MB, nothing 
 
 ## What's new
 
+### v0.3.0 · 2026-10-04 — a new face: NeuronKit, and a mark
+
+The viewer is rebuilt on NeuronKit ([vendored here](packages/viewer/vendor/neuronkit/VENDORED.md)), Shiny-Studio's instrument-panel UI kit, and DGV has its own mark: a **D** with the diagram cut out of it as a **V** — two cards routed, bevel and all, into one port.
+
+<div align="center">
+  <img src="assets/icon.svg" width="112" alt="The Dia-GramV icon: a mint D whose counter is a V — two node cards joined by bevelled wires into one port — on a charcoal tile"/>
+  <br/><sub><a href="assets/mark.svg"><code>assets/mark.svg</code></a> (the glyph, transparent) · <a href="assets/icon.svg"><code>assets/icon.svg</code></a> (the tile)</sub>
+</div>
+
+Nothing about the file or the tools changed — every diagram, every MCP call and every export works as before. What changed is how it looks and how it feels to work in.
+
+<details>
+<summary><b>The details</b> — what is different, what is new, how the kit is wired in</summary>
+<br/>
+
+**The look.** Charcoal faces, one accent (Mint), square lamps, machined edges and continuous corners, Manrope for names and IBM Plex Mono for every label and number. Colour is signal: a card's *kind* is told by its silhouette and its printed label (the label takes a desaturated ink by role, the way the kit tells data types apart — always with a shape); colour on the card itself only says state — a lamp for the build status, a ring when it is open, a tint when it has a problem. Light and dark come from the same tokens (**View → Appearance**).
+
+**The shape of the screen.** One header, one rail, the canvas, one panel — the kit's workbench.
+
+- **The bar** says which diagram this is, whether it is saved, and — before you open anything — what is wrong with it: `1 error · 2 warnings`, or `No problems`. Search, history and the exports (picture, file, C4) sit at its end.
+- **The key** is the rail: the kinds on this canvas with their silhouettes and counts, the link kinds, the build status. Point at an entry to spotlight it, press it to hold the spotlight. `Ctrl+B` puts the rail away.
+- **The toolbar** floats over the canvas: undo and redo, add a frame or a node, lay out, fit, fold. **View** holds the wire style, colour by kind or status, and the theme. Select two cards and a second bar offers align and spread.
+- **The panel** has three tabs — **Inspect**, **Problems**, **History** — and opens on a selection; it never opens to interrupt. Drag its edge to size it.
+- **`Ctrl+K`** opens the command palette: every action, and every card, frame and wire by name — it flies the canvas to what you pick. It also adds a node of any kind at the centre of the view.
+
+**Smaller things that came with it.** Cards snap onto a dot grid; a wire dragged from a card's socket shows where it will land; the flag note closes when the canvas is resized under it, as it does when you pan; toasts say the two things that happen without you (the file changed on disk and was reloaded; a save failed); an empty project says what to do.
+
+**Everything that is drawn is the same drawing.** The SVG snapshot, `dgv export --format svg`, the banner and the figures in this README use the viewer's faces, lamps and inks, so a picture of a diagram looks like the diagram. The card-height estimate the exports and the first layout use now matches the real card to within two pixels.
+
+**How the kit is wired in.** NeuronKit is not on npm, so `packages/viewer/vendor/neuronkit/` carries the part the viewer imports — tokens, components, icons, fonts and the Svelte wrappers — with the kit's Apache-2.0 LICENSE and NOTICE beside it; `vite.config.ts` maps `neuronkit` onto it, so the code reads as the kit's own docs do. `npm run kit -w @dgv/viewer` re-copies it from a checkout next to this repo (`NEURONKIT_DIR` points elsewhere). NeuronKit and its mark are Shiny-Studio OÜ's; DGV is *built with* it, not named after it.
+
+</details>
+
 ### v0.2.1 · 2026-09-14 — C4 / Structurizr export
 
-`dgv_export format=structurizr` (`dgv export --format structurizr` on the CLI, the **C4** button in the viewer) writes the diagram as Structurizr DSL, the source format of the C4 model. A team that documents in C4 keeps C4 as the document and generates it from the DGV working model, instead of maintaining two drawings by hand. Asked for in [#2](https://github.com/ShAInyXYZ/Dia-GramV/issues/2).
+`dgv_export format=structurizr` (`dgv export --format structurizr` on the CLI, **Export → The C4 model** in the viewer) writes the diagram as Structurizr DSL, the source format of the C4 model. A team that documents in C4 keeps C4 as the document and generates it from the DGV working model, instead of maintaining two drawings by hand. Asked for in [#2](https://github.com/ShAInyXYZ/Dia-GramV/issues/2).
 
 <details>
 <summary><b>The details</b> — the example, the mapping, import, how it was verified</summary>
@@ -62,7 +95,7 @@ The file this README opens with, `examples/shop-platform.dgv.json`, as a C4 cont
 
 <div align="center">
   <img src="assets/c4-shop-platform.svg" width="880" alt="C4 container view of the shop platform, rendered by Structurizr from the DSL that dgv export produced: five dashed group boundaries (Clients, Edge, Services, Data), each DGV node as a container with its technology, Stripe and the email provider as external systems, every wire a relationship with its label and protocol"/>
-  <br/><sub>The same seventeen components and twenty-one connections as the DGV canvas at the top of this page, in the same colours as its key. Frames became the boundaries; databases are cylinders, the queue a pipe, the bucket a folder; sync calls are solid, async dashed, data access dotted; Stripe and the email provider sit outside the system, as C4 draws them.</sub>
+  <br/><sub>The same seventeen components and twenty-one connections as the DGV canvas at the top of this page, each kind in the catalog's colour. Frames became the boundaries; databases are cylinders, the queue a pipe, the bucket a folder; sync calls are solid, async dashed, data access dotted; Stripe and the email provider sit outside the system, as C4 draws them.</sub>
 </div>
 
 ```sh
@@ -94,7 +127,7 @@ web -> gateway "browse, checkout" "https" "sync"
 |---|---|---|
 | diagram | `softwareSystem` | title and description carried over |
 | frame | `group` | a boundary holding several deployables is not a container |
-| node | `container` | `technology` = tech, `description` = sublabel, the kind as a tag — and a style per tag: the catalog's shape and colour, so a database is a yellow cylinder on both canvases |
+| node | `container` | `technology` = tech, `description` = sublabel, the kind as a tag — and a style per tag: the catalog's shape and colour, so a database is a yellow cylinder in C4 as it is a cylinder on the canvas |
 | `module` node | `component` | inside the one container that imports it — or, when several do, a synthetic container named after its frame; a component must live in a container |
 | `external` node | separate `softwareSystem` | tagged `External`, outside the system |
 | edge | relationship | description = label, technology = protocol, the kind as a tag; sync solid, async dashed, data dotted |
@@ -119,8 +152,8 @@ Lint says whether the graph is **valid**. It cannot say whether the design is **
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="assets/flags-history.png" alt="The installer card carries a ⚑; its open note says what is wrong, why, and the fix, with a resolve button. The history drop-up at the bottom lists nine changes grouped by element"/><br/><sub><b>Flags.</b> The agent pinned a judgement on <code>install.sh</code>: no dependency contract, and the fix. The ⚑ keeps pulsing until it is opened; <b>resolve</b> when it is done. <b>History.</b> The pill at the bottom centre opens into what changed, per element or as a timeline.</sub></td>
-<td width="50%" valign="top"><img src="assets/flag-raise.png" alt="The inspector on a flagged storage node: the flag with its note and fix, and the form to raise a new one — title, kind, fix. Behind it, the history with one element expanded"/><br/><sub><b>Yours too.</b> Every flag is in the inspector with its note; <code>+ flag</code> raises one by hand when you spot what the agent missed — it shows up in the agent's next <code>dgv_read</code> as <code>⚑</code>. Expand an element in the history to see each change, who made it and when.</sub></td>
+<td width="50%" valign="top"><img src="assets/flags-history.png" alt="The payments adapter carries a ⚑; its open note says what is wrong, why, and the fix, with a Resolve button. The History tab beside it lists nine changes grouped by element"/><br/><sub><b>Flags.</b> The agent pinned a judgement on <code>payments</code>: the webhook key has no home, and the fix. The ⚑ keeps pulsing until it is opened; <b>resolve</b> when it is done. <b>History.</b> The History tab (<code>H</code>) lists what changed, per element or as a timeline.</sub></td>
+<td width="50%" valign="top"><img src="assets/flag-raise.png" alt="The panel on a node, scrolled to its flags: the form to raise a new one — title, kind, fix — above a flag the agent raised, with its note and fix"/><br/><sub><b>Yours too.</b> Every flag is in the inspector with its note; <b>Raise a flag</b> adds one by hand when you spot what the agent missed — it shows up in the agent's next <code>dgv_read</code> as <code>⚑</code>. Expand an element in the History tab to see each change, who made it and when.</sub></td>
 </tr>
 </table>
 
@@ -128,9 +161,9 @@ Lint says whether the graph is **valid**. It cannot say whether the design is **
 
 > *Read the diagram, then audit the architecture for incoherences lint can't see. Verify each against the code. Pin every real one on its element with what's wrong, why, and the fix. Don't fix anything yet.*
 
-Open the viewer: every flag is a ⚑ on its card, filled and ringing until read. Click one to read the note; **resolve** the ones you disagree with (the history keeps the fact that it was raised), leave the rest. Then: *"fix the open flags on chainx, resolve each as you go"* — and the history pill turns `3 new` when the agent's writes land, with a mark on every card it touched. Layout moves are not recorded; architecture is.
+Open the viewer: every flag is a ⚑ on its card, filled and ringing until read. Click one to read the note; **resolve** the ones you disagree with (the history keeps the fact that it was raised), leave the rest. Then: *"fix the open flags on chainx, resolve each as you go"* — and the History tab shows `3` when the agent's writes land, with a mark on every card it touched. Layout moves are not recorded; architecture is.
 
-**Where it lives.** Flags sit on the element in the file (`"flags": [ { "id", "kind", "title", "note", "fix", "by", "at" } ]`) and lint reports each one — `flag/issue` counts as a warning, `flag/idea` and `flag/question` as info — so the problems panel, the rail counter and the report `dgv_apply` returns all carry them. `ack` never silences a flag; only resolving does. History is computed by the server on every save, by diffing the file on disk against the one being written, and kept in the file as `history` (the last 300 changes). Nobody has to remember to log anything, and a save from the browser records the same way as one from the agent. Existing diagrams need nothing — the fields are optional and appear on the first save.
+**Where it lives.** Flags sit on the element in the file (`"flags": [ { "id", "kind", "title", "note", "fix", "by", "at" } ]`) and lint reports each one — `flag/issue` counts as a warning, `flag/idea` and `flag/question` as info — so the Problems tab, the count in the bar and the report `dgv_apply` returns all carry them. `ack` never silences a flag; only resolving does. History is computed by the server on every save, by diffing the file on disk against the one being written, and kept in the file as `history` (the last 300 changes). Nobody has to remember to log anything, and a save from the browser records the same way as one from the agent. Existing diagrams need nothing — the fields are optional and appear on the first save.
 
 **Every new command.**
 
@@ -144,7 +177,7 @@ Open the viewer: every flag is a ⚑ on its card, filled and ringing until read.
 | CLI | `dgv history <name> [--on id] [--limit n]` | the history in the terminal |
 | viewer | `H` | open / close the history |
 | viewer | click a ⚑ | read the note; **resolve** removes the flag |
-| viewer | inspector → `+ flag` | raise a flag by hand on the selected element |
+| viewer | inspector → **Raise a flag** | raise a flag by hand on the selected element |
 
 </details>
 
@@ -152,7 +185,7 @@ Open the viewer: every flag is a ⚑ on its card, filled and ringing until read.
 
 **One file.** `dgv/<name>.dgv.json` holds frames (boundaries), nodes (components) and edges (connections). Every node has a **kind** from a fixed catalog — `ui`, `service`, `api`, `db`, `queue`, `bridge`, `external`… — and can declare **ports**. Every edge names the port it lands on and the **protocol** it speaks. Plain JSON, in your repository, next to the code it describes.
 
-**Two ways in.** The **MCP server** is the agent's: it creates, changes and reads the file, and on every write gets a lint report — a stable code, the element, and concrete fixes. The **viewer** is yours: a Svelte Flow canvas where kinds have shapes and wires carry their protocol, with an inspector for every field and the same lint live in a side panel. When the agent changes the file, the page reloads.
+**Two ways in.** The **MCP server** is the agent's: it creates, changes and reads the file, and on every write gets a lint report — a stable code, the element, and concrete fixes. The **viewer** is yours: a Svelte Flow canvas where kinds have shapes and wires carry their protocol, with an inspector for every field and the same lint live in a panel. When the agent changes the file, the page reloads.
 
 <div align="center">
   <img src="assets/how-it-fits.svg" width="760" alt="The agent reaches the file through MCP; you reach it through the viewer; nothing else holds state"/>
@@ -278,7 +311,7 @@ Lint says the plan is coherent. It cannot say the plan is *true* — that the co
 This repository keeps its own architecture that way, every node with a `path`:
 
 <div align="center">
-  <img src="assets/dia-gramv.svg" width="880" alt="DGV's own architecture, drift-checked: Claude Code and the hooks; the MCP server, CLI, HTTP/SSE server and core in one Node process; the viewer; the diagram files"/>
+  <img src="assets/dia-gramv.svg" width="880" alt="DGV's own architecture, drift-checked: Claude Code and the hooks; the MCP server, CLI, HTTP/SSE server and core in one Node process; the viewer and the NeuronKit it is built on; the diagram files"/>
 </div>
 
 The first time drift ran on it, it found something:
@@ -304,15 +337,17 @@ Two optional Claude Code hooks close the loop ([`hooks/`](hooks/README.md); `doc
 <tr>
 <td width="33%" valign="top"><img src="assets/quick-add.png" alt="Quick-add popover: type to filter the kinds, each with its shape"/><br/><sub><b>Add where you point.</b> Double-click the canvas or press <code>A</code>: pick a kind, it lands under the cursor, inside whatever frame is there.</sub></td>
 <td width="33%" valign="top"><img src="assets/edge-editor.png" alt="Inline editor on a selected wire: kind, protocol, label, from/to port"/><br/><sub><b>The wire is the contract.</b> Click one: kind, protocol, what happens, which port. Drag a new wire onto a port chip and it binds to that port.</sub></td>
-<td width="33%" valign="top"><img src="assets/key.png" alt="The key: kinds grouped by role with their shapes, link kinds, build status"/><br/><sub><b>A key that filters.</b> Hover an entry to spotlight that kind on the canvas; click to pin it.</sub></td>
+<td width="33%" valign="top"><img src="assets/key.png" alt="The key, in the rail: kinds grouped by role with their silhouettes and counts, then the link kinds"/><br/><sub><b>A key that filters.</b> It is the rail on the left. Hover an entry to spotlight that kind on the canvas; click to pin it.</sub></td>
 </tr>
 </table>
 
 **Flags.** Lint catches what a rule can catch. The agent (or you) catches the rest — a process that is a dead end for settings, plugins loaded three times across the map, a child process with no death-pact — and pins it on the element with `dgv_flag`. On the canvas it is a ⚑ bubble on the card, the frame label or the wire, filled and ringing until you open it; the note says what is wrong, why, and the concrete fix, with a **resolve** button. Open flags sit in the problems list too (`flag/issue` counts as a warning), and in the outline every session starts with.
 
-**History.** The pill at the bottom centre — `history · 3 new` — opens upward into what changed: per element (`chainx · 4 changes · 2m ago`, click to see them and jump to the card) or as a timeline. Every save that changes the *architecture* lands there, whether it came from `dgv_apply` (`agent`) or from this page (`you`): a status flipped, a port added, a node renamed, a flag raised or resolved. Dragging cards around does not count. It is computed on the server by diffing the file on every write, kept in the file (capped), and readable from the agent with `dgv_history`. Cards changed since you last looked carry a small green mark.
+**History.** The **History** tab — `H`, or the clock in the bar, which carries a dot when something new landed — shows what changed: per element (`chainx · 4 changes · 2m ago`, click to see them and jump to the card) or as a timeline. Every save that changes the *architecture* lands there, whether it came from `dgv_apply` (`agent`) or from this page (`you`): a status flipped, a port added, a node renamed, a flag raised or resolved. Dragging cards around does not count. It is computed on the server by diffing the file on every write, kept in the file (capped), and readable from the agent with `dgv_history`. Cards changed since you last looked carry a small accent mark.
 
-Drag a node into a frame and it joins it; frames grow to fit. `Ctrl+Z` undoes. `Ctrl+S` saves — and if the agent changed the file while you had unsaved edits, the page says so and lets you choose. `L` cycles the wire style: floating bezier, routed around cards, straight. `Shift+S` saves what is on screen as a self-contained SVG, which is how every diagram in this README was made. **C4** downloads the file as Structurizr DSL, the same export as `dgv_export format=structurizr`.
+Drag a node into a frame and it joins it; frames grow to fit. `Ctrl+Z` undoes. `Ctrl+S` saves — and if the agent changed the file while you had unsaved edits, the page says so and lets you choose. `L` cycles the wire style: floating bezier, routed around cards, straight. `Shift+S` saves what is on screen as a self-contained SVG, which is how every diagram in this README was made. **Export** in the bar downloads that picture, the file, or the C4 model as Structurizr DSL — the same export as `dgv_export format=structurizr`.
+
+**Find anything.** `Ctrl+K` opens the command palette: type a card's name, a kind, a technology or a protocol and it flies the canvas there and opens it; type an action (`fold`, `light`, `C4`) and it runs. The panel's **Problems** tab lists the linter's findings worst first — press one to go to the element.
 
 <details>
 <summary>Every shortcut</summary>
@@ -320,13 +355,15 @@ Drag a node into a frame and it joins it; frames grow to fit. `Ctrl+Z` undoes. `
 | | |
 |---|---|
 | `A` / double-click | add a node, choosing its kind |
-| drag from a node's right handle | connect; drop on a port chip to bind the edge to that port |
+| drag from a card's edge socket | connect; drop on a port chip to bind the edge to that port |
 | `G` | wrap the selection in a new frame |
 | `1` / `2` | colour by kind / by status |
 | `L` | wire style: floating, routed, straight |
 | `S` | fold every frame into one node; again to unfold. Hover a single frame to fold just that one |
 | `Shift+S` | save what is on screen as SVG |
 | `H` | the change history |
+| `Ctrl+K` | the command palette: find a card, add a node, run any action |
+| `Ctrl+B` | put the key away, or bring it back |
 | `F` fit · `I` inspector · `P` problems · `Esc` close · `Del` delete · `Ctrl+S` save · `Ctrl+Z` undo |
 
 The folded view keeps its own arrangement per diagram in your browser, never in the file.
@@ -452,7 +489,7 @@ node packages/mcp/bin/dgv.mjs list | catalog | doctor | open <name>
 |---|---|
 | `packages/core` | plain ESM, no DOM: catalog, schema, lint, dagre layout, orthogonal wire router, fold, exports, drift, history, file store |
 | `packages/mcp` | the `dgv` CLI, the MCP server, and the local HTTP/SSE server behind the viewer |
-| `packages/viewer` | Svelte 5 + Svelte Flow: shaped nodes, frames, folding, inspector, live problems, flag bubbles, change history |
+| `packages/viewer` | Svelte 5 + Svelte Flow on NeuronKit (vendored under `vendor/neuronkit`): shaped nodes, frames, folding, inspector, live problems, flag bubbles, change history, command palette |
 | `skill/` | a Claude Code skill (`SKILL.md`) that teaches the workflow |
 | `hooks/` | SessionStart and Stop hooks for Claude Code |
 | `dgv/` | this repository's own diagram, drift-checked |

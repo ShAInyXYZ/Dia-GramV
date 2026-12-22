@@ -36,14 +36,32 @@ function defaultEdgeKind(e) {
   return 'sync';
 }
 
-/** Rough card height before the viewer has measured it. */
+/** Padding the viewer gives a card, top + bottom, by silhouette (a dome or a header needs more). */
+const PAD_V = { cylinder: 38, hexagon: 28, skew: 28, diamond: 28, window: 44, tab: 34, folder: 36, chevron: 28, device: 42 };
+
+/**
+ * Card height before the viewer has measured it: the card's own padding, the
+ * kind row, the label, then a line of sublabel, the port tags (which wrap) and
+ * the note — each at the height the viewer's type gives it. Measured heights
+ * replace this on the canvas; it matters wherever nothing has been drawn yet
+ * (the first layout, `dgv export`, a snapshot of a file straight from the agent).
+ */
 export function estimateHeight(n) {
-  let h = 58;                                   // kind tag + label
-  if (n.sublabel) h += 18;
-  if (n.note) h += 12 + Math.ceil(String(n.note).length / 40) * 15;
-  if (n.ports?.length) h += 10 + n.ports.length * 16;
-  if (n.tech || n.status) h += 18;
-  return Math.max(NODE_H_MIN, h);
+  const shape = NODE_KINDS[n.kind]?.shape;
+  let h = (PAD_V[shape] ?? 28) + 16 + 17;       // padding · kind row · label
+  if (n.sublabel) h += 2 + 16 * Math.max(1, Math.ceil(String(n.sublabel).length / 40));
+  if (n.ports?.length) {
+    // chips are ~5.7px a character plus 24px of pin and padding, wrapped at the card's inner width
+    let rows = 1, x = 0;
+    for (const p of n.ports) {
+      const w = (String(p.id).length + (p.protocol ? String(p.protocol).length + 1 : 0)) * 5.7 + 24 + 4;
+      if (x && x + w > NODE_W - 24) { rows++; x = 0; }
+      x += w;
+    }
+    h += 8 + rows * 18 + (rows - 1) * 4;
+  }
+  if (n.note) h += 8 + 17 * Math.min(3, Math.ceil(String(n.note).length / 40));
+  return Math.max(NODE_H_MIN, Math.round(h));
 }
 
 export function indexes(doc) {

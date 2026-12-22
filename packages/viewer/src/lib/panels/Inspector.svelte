@@ -1,9 +1,12 @@
 <script lang="ts">
-  import { NODE_KINDS, EDGE_KINDS, STATUSES, PROTOCOLS, FRAME_TONES } from '@dgv/core';
+  import { NODE_KINDS, STATUSES, PROTOCOLS, FRAME_TONES } from '@dgv/core';
+  import { Select, nk } from 'neuronkit/svelte';
   import { dg } from '../stores/diagram.svelte';
   import type { NodeData, FrameData, EdgeData, Port } from '../model/flow';
   import EdgeKindPicker from '../canvas/EdgeKindPicker.svelte';
   import FlagList from './FlagList.svelte';
+  import Icon from '../kit/Icon.svelte';
+  import { frameInk } from '../look';
 
   const sel = $derived(dg.selected);
   const node = $derived(sel && sel.type !== 'edge' ? dg.node(sel.id) : undefined);
@@ -23,97 +26,146 @@
   const setPort = (i: number, patch: Partial<Port>) => nd && up({ ports: nd.ports!.map((p, j) => j === i ? { ...p, ...patch } : p) });
   const addPort = () => nd && up({ ports: [...(nd.ports ?? []), { id: `port${(nd.ports?.length ?? 0) + 1}`, dir: 'in' }] });
   const rmPort = (i: number) => nd && up({ ports: nd.ports!.filter((_, j) => j !== i) });
+  const val = (e: Event) => (e.target as HTMLInputElement).value;
+
+  const kindOptions = Object.entries(NODE_KINDS).map(([k, v]) => ({ value: k, label: v.label, desc: v.hint }));
+  const statusOptions = [{ value: '', label: 'None' }, ...Object.entries(STATUSES).map(([k, v]) => ({ value: k, label: v.label }))];
+  const toneOptions = FRAME_TONES.map((t) => ({ value: t, label: t[0].toUpperCase() + t.slice(1) }));
+  const dirOptions = [{ value: 'in', label: 'In' }, { value: 'out', label: 'Out' }, { value: 'both', label: 'Both' }];
+  const frameOptions = (none: string) => [{ value: '', label: none }, ...frames.map((f) => ({ value: f.id, label: (f.data as FrameData).label }))];
 </script>
+
+{#snippet head(kind: string, ink: string | undefined, id: string)}
+  <div class="head">
+    <span class="kind" style:color={ink}>{kind}</span>
+    <span class="id">{id}</span>
+    <button class="nk-pill-button del" data-danger data-confirm="Sure?" use:nk={{ onconfirm: () => dg.remove([id]) }}>Delete</button>
+  </div>
+{/snippet}
 
 <div class="pane">
   {#if nd && node}
-    <div class="head"><span class="k" style="color:{NODE_KINDS[nd.kind]?.color}">{NODE_KINDS[nd.kind]?.label ?? nd.kind}</span><button class="x" onclick={() => dg.remove([node.id])} title="delete (Del)">delete</button></div>
-    <label class="f">id</label><input class="mono" bind:value={idDraft} onchange={() => { if (!dg.renameId(node.id, idDraft)) idDraft = node.id; }} />
-    <label class="f">kind</label>
-    <select value={nd.kind} onchange={(e) => up({ kind: (e.target as HTMLSelectElement).value })}>{#each Object.entries(NODE_KINDS) as [k, v]}<option value={k}>{v.label} — {v.hint}</option>{/each}</select>
-    <label class="f">label</label><input value={nd.label} oninput={(e) => up({ label: (e.target as HTMLInputElement).value })} />
-    <label class="f">sublabel</label><input value={nd.sublabel ?? ''} oninput={(e) => up({ sublabel: (e.target as HTMLInputElement).value })} />
-    <label class="f">path · the code this is</label><input class="mono" value={Array.isArray(nd.path) ? nd.path.join(', ') : nd.path ?? ''} placeholder="internal/api — or a glob, or a comma list" onchange={(e) => { const v = (e.target as HTMLInputElement).value.split(',').map((s) => s.trim()).filter(Boolean); up({ path: v.length > 1 ? v : v[0] }); }} />
-    <div class="two">
-      <div><label class="f">tech</label><input value={nd.tech ?? ''} placeholder="Go, Svelte 5…" oninput={(e) => up({ tech: (e.target as HTMLInputElement).value })} /></div>
-      <div><label class="f">status</label><select value={nd.status ?? ''} onchange={(e) => up({ status: (e.target as HTMLSelectElement).value || undefined })}><option value="">—</option>{#each Object.entries(STATUSES) as [k, v]}<option value={k}>{v.label}</option>{/each}</select></div>
+    {@render head(NODE_KINDS[nd.kind]?.label ?? nd.kind, 'var(--muted)', node.id)}
+
+    <div class="nk-section"><span class="nk-section-title">Identity</span></div>
+    <div class="grid">
+      <div class="nk-field"><label class="nk-field-label" for="i-id">Id</label><label class="nk-input is-small"><input id="i-id" class="nk-mono" bind:value={idDraft} onchange={() => { if (!dg.renameId(node.id, idDraft)) idDraft = node.id; }} /></label></div>
+      <Select label="Kind" value={nd.kind} options={kindOptions} onchange={(v: string) => up({ kind: v })} />
     </div>
-    <label class="f">frame</label>
-    <select value={node.parentId ?? ''} onchange={(e) => dg.setParent(node.id, (e.target as HTMLSelectElement).value || null)}><option value="">(none)</option>{#each frames as f}<option value={f.id}>{(f.data as FrameData).label}</option>{/each}</select>
-    <label class="f">ports <button class="mini" onclick={addPort}>+ port</button></label>
+    <div class="nk-field"><label class="nk-field-label" for="i-label">Label</label><label class="nk-input is-small"><input id="i-label" value={nd.label} oninput={(e) => up({ label: val(e) })} /></label></div>
+    <div class="nk-field"><label class="nk-field-label" for="i-sub">Sublabel</label><label class="nk-input is-small"><input id="i-sub" value={nd.sublabel ?? ''} oninput={(e) => up({ sublabel: val(e) })} /></label></div>
+
+    <div class="nk-section"><span class="nk-section-title">Build</span></div>
+    <div class="grid">
+      <div class="nk-field"><label class="nk-field-label" for="i-tech">Tech</label><label class="nk-input is-small"><input id="i-tech" value={nd.tech ?? ''} placeholder="Go, Svelte 5…" oninput={(e) => up({ tech: val(e) })} /></label></div>
+      <Select label="Status" value={nd.status ?? ''} options={statusOptions} onchange={(v: string) => up({ status: v || undefined })} />
+    </div>
+    <div class="nk-field"><label class="nk-field-label" for="i-path">Path<span class="nk-field-hint">the code this is</span></label><label class="nk-input is-small"><input id="i-path" class="nk-mono" value={Array.isArray(nd.path) ? nd.path.join(', ') : nd.path ?? ''} placeholder="internal/api — or a glob, or a comma list" onchange={(e) => { const v = val(e).split(',').map((s) => s.trim()).filter(Boolean); up({ path: v.length > 1 ? v : v[0] }); }} /></label></div>
+    <Select label="Frame" value={node.parentId ?? ''} options={frameOptions('No frame')} onchange={(v: string) => dg.setParent(node.id, v || null)} />
+
+    <div class="nk-section"><span class="nk-section-title">Ports</span><button class="nk-button is-sm is-ghost" onclick={addPort}><Icon name="plus" size={13} />Port</button></div>
     {#each nd.ports ?? [] as p, i (i)}
       <div class="port">
-        <input class="mono" value={p.id} placeholder="id" oninput={(e) => setPort(i, { id: (e.target as HTMLInputElement).value })} />
-        <input class="mono" list="protocols" value={p.protocol ?? ''} placeholder="protocol" oninput={(e) => setPort(i, { protocol: (e.target as HTMLInputElement).value || undefined })} />
-        <select value={p.dir ?? 'in'} onchange={(e) => setPort(i, { dir: (e.target as HTMLSelectElement).value as any })}><option value="in">in</option><option value="out">out</option><option value="both">both</option></select>
-        <button class="mini" onclick={() => rmPort(i)}>×</button>
-        <input class="wide" value={p.shape ?? ''} placeholder="what crosses it (shape / contract)" oninput={(e) => setPort(i, { shape: (e.target as HTMLInputElement).value || undefined })} />
+        <label class="nk-input is-small"><input class="nk-mono" value={p.id} placeholder="id" aria-label="Port id" oninput={(e) => setPort(i, { id: val(e) })} /></label>
+        <label class="nk-input is-small"><input class="nk-mono" list="protocols" value={p.protocol ?? ''} placeholder="protocol" aria-label="Protocol" oninput={(e) => setPort(i, { protocol: val(e) || undefined })} /></label>
+        <Select value={p.dir ?? 'in'} options={dirOptions} onchange={(v: string) => setPort(i, { dir: v as any })} />
+        <button class="nk-icon-button is-ghost" onclick={() => rmPort(i)} aria-label="Remove port" data-tooltip="Remove this port"><Icon name="x" size={14} /></button>
+        <label class="nk-input is-small wide"><input value={p.shape ?? ''} placeholder="What crosses it — shape / contract" aria-label="What crosses it" oninput={(e) => setPort(i, { shape: val(e) || undefined })} /></label>
       </div>
+    {:else}
+      <p class="nk-note">None declared. A port names where a wire lands and what crosses it.</p>
     {/each}
-    <label class="f">note</label><textarea value={nd.note ?? ''} oninput={(e) => up({ note: (e.target as HTMLTextAreaElement).value })}></textarea>
-    <label class="f">tags</label><input class="mono" value={(nd.tags ?? []).join(', ')} onchange={(e) => up({ tags: (e.target as HTMLInputElement).value.split(',').map((s) => s.trim()).filter(Boolean) })} />
+
+    <div class="nk-section"><span class="nk-section-title">Notes</span></div>
+    <div class="nk-field"><label class="nk-field-label" for="i-note">Note</label><textarea id="i-note" value={nd.note ?? ''} oninput={(e) => up({ note: val(e) })}></textarea></div>
+    <div class="nk-field"><label class="nk-field-label" for="i-tags">Tags</label><label class="nk-input is-small"><input id="i-tags" class="nk-mono" value={(nd.tags ?? []).join(', ')} onchange={(e) => up({ tags: val(e).split(',').map((s) => s.trim()).filter(Boolean) })} /></label></div>
     {#if hasWarn(node.id) || nd.ack}
-      <label class="f">accepted warning · why</label><input value={nd.ack ?? ''} placeholder="leave empty to keep the warning" onchange={(e) => up({ ack: (e.target as HTMLInputElement).value || undefined })} />
+      <div class="nk-field"><label class="nk-field-label" for="i-ack">Accepted warning<span class="nk-field-hint">why</span></label><label class="nk-input is-small"><input id="i-ack" value={nd.ack ?? ''} placeholder="Leave empty to keep the warning" onchange={(e) => up({ ack: val(e) || undefined })} /></label></div>
     {/if}
     <FlagList on={node.id} />
 
   {:else if fd && node}
-    <div class="head"><span class="k">Frame</span><button class="x" onclick={() => dg.remove([node.id])}>delete</button></div>
-    <label class="f">id</label><input class="mono" bind:value={idDraft} onchange={() => { if (!dg.renameId(node.id, idDraft)) idDraft = node.id; }} />
-    <label class="f">label</label><input value={fd.label} oninput={(e) => up({ label: (e.target as HTMLInputElement).value })} />
-    <label class="f">tone</label><select value={fd.tone ?? 'neutral'} onchange={(e) => up({ tone: (e.target as HTMLSelectElement).value })}>{#each FRAME_TONES as t}<option value={t}>{t}</option>{/each}</select>
-    <label class="f">inside</label>
-    <select value={node.parentId ?? ''} onchange={(e) => dg.setParent(node.id, (e.target as HTMLSelectElement).value || null)}><option value="">(top level)</option>{#each frames as f}<option value={f.id}>{(f.data as FrameData).label}</option>{/each}</select>
-    <label class="f">note</label><textarea value={fd.note ?? ''} oninput={(e) => up({ note: (e.target as HTMLTextAreaElement).value })}></textarea>
+    {@render head('Frame', frameInk(fd.tone), node.id)}
+    <div class="nk-section"><span class="nk-section-title">Identity</span></div>
+    <div class="nk-field"><label class="nk-field-label" for="f-id">Id</label><label class="nk-input is-small"><input id="f-id" class="nk-mono" bind:value={idDraft} onchange={() => { if (!dg.renameId(node.id, idDraft)) idDraft = node.id; }} /></label></div>
+    <div class="nk-field"><label class="nk-field-label" for="f-label">Label</label><label class="nk-input is-small"><input id="f-label" value={fd.label} oninput={(e) => up({ label: val(e) })} /></label></div>
+    <div class="grid">
+      <Select label="Tone" value={fd.tone ?? 'neutral'} options={toneOptions} onchange={(v: string) => up({ tone: v })} />
+      <Select label="Inside" value={node.parentId ?? ''} options={frameOptions('Top level')} onchange={(v: string) => dg.setParent(node.id, v || null)} />
+    </div>
+    <div class="nk-field"><label class="nk-field-label" for="f-note">Note</label><textarea id="f-note" value={fd.note ?? ''} oninput={(e) => up({ note: val(e) })}></textarea></div>
     {#if hasWarn(node.id) || fd.ack}
-      <label class="f">accepted warning · why</label><input value={fd.ack ?? ''} placeholder="leave empty to keep the warning" onchange={(e) => up({ ack: (e.target as HTMLInputElement).value || undefined })} />
+      <div class="nk-field"><label class="nk-field-label" for="f-ack">Accepted warning<span class="nk-field-hint">why</span></label><label class="nk-input is-small"><input id="f-ack" value={fd.ack ?? ''} placeholder="Leave empty to keep the warning" onchange={(e) => up({ ack: val(e) || undefined })} /></label></div>
     {/if}
     <FlagList on={node.id} />
-    <p class="hint">Drag nodes into a frame to adopt them; frames grow to fit. Drag a corner to resize.</p>
+    <p class="nk-note">Drag nodes into a frame to adopt them; frames grow to fit. Drag a corner to resize.</p>
+
   {:else if master}
-    <div class="head"><span class="k">Folded frame</span></div>
-    <div class="ends mono">{master.id}</div>
-    <p class="hint">A folded frame stands in for its members. Their flags are on the card; unfold to edit the members.</p>
+    <div class="head"><span class="kind">Folded frame</span><span class="id">{master.id}</span></div>
+    <p class="nk-note">A folded frame stands in for its members. Their flags are on the card; unfold to edit the members.</p>
     {#if dg.flagsFor(master.id).length}
-      <label class="f">flags inside</label>
+      <div class="nk-section"><span class="nk-section-title">Flags inside</span></div>
       {#each dg.flagsFor(master.id) as { on, flag } (on + flag.id)}
-        <div class="mflag {flag.kind ?? 'issue'}"><span class="mono dim">{on}</span> {flag.title} <button class="mini" onclick={() => dg.resolveFlag(on, flag.id)}>resolve</button></div>
+        <div class="mflag" data-tone={(flag.kind ?? 'issue') === 'issue' ? 'warn' : 'idle'}><span class="mid">{on}</span><span class="mt">{flag.title}</span><button class="nk-button is-sm" onclick={() => dg.resolveFlag(on, flag.id)}>Resolve</button></div>
       {/each}
     {/if}
+
   {:else if edge}
-    <div class="head"><span class="k">Edge</span><button class="x" onclick={() => dg.remove([edge.id])}>delete</button></div>
-    <div class="ends mono">{edge.source} <span class="dim">→</span> {edge.target}</div>
-    <label class="f">kind</label>
+    {@render head('Edge', undefined, edge.id)}
+    <div class="ends"><span>{edge.source}</span><i>→</i><span>{edge.target}</span></div>
+    <div class="nk-section"><span class="nk-section-title">Contract</span></div>
     <EdgeKindPicker value={ed.kind ?? 'sync'} onchange={(k) => upE({ kind: k })} />
-    <label class="f">protocol</label><input class="mono" list="protocols" value={ed.protocol ?? ''} oninput={(e) => upE({ protocol: (e.target as HTMLInputElement).value || undefined })} />
-    <label class="f">label</label><input value={ed.label ?? ''} placeholder="what happens: send turn, stream tokens…" oninput={(e) => upE({ label: (e.target as HTMLInputElement).value || undefined })} />
-    <div class="two">
-      <div><label class="f">from port</label><select value={ed.sourcePort ?? ''} onchange={(e) => upE({ sourcePort: (e.target as HTMLSelectElement).value || undefined })}><option value="">—</option>{#each portsOf(edge.source) as p}<option value={p.id}>{p.id}{p.protocol ? ` (${p.protocol})` : ''}</option>{/each}</select></div>
-      <div><label class="f">to port</label><select value={ed.targetPort ?? ''} onchange={(e) => upE({ targetPort: (e.target as HTMLSelectElement).value || undefined })}><option value="">—</option>{#each portsOf(edge.target) as p}<option value={p.id}>{p.id}{p.protocol ? ` (${p.protocol})` : ''}</option>{/each}</select></div>
+    <div class="nk-field"><label class="nk-field-label" for="e-proto">Protocol</label><label class="nk-input is-small"><input id="e-proto" class="nk-mono" list="protocols" value={ed.protocol ?? ''} oninput={(e) => upE({ protocol: val(e) || undefined })} /></label></div>
+    <div class="nk-field"><label class="nk-field-label" for="e-label">Label</label><label class="nk-input is-small"><input id="e-label" value={ed.label ?? ''} placeholder="What happens: send turn, stream tokens…" oninput={(e) => upE({ label: val(e) || undefined })} /></label></div>
+    <div class="grid">
+      <Select label="From port" value={ed.sourcePort ?? ''} options={[{ value: '', label: 'None' }, ...portsOf(edge.source).map((p) => ({ value: p.id, label: p.id, desc: p.protocol }))]} onchange={(v: string) => upE({ sourcePort: v || undefined })} />
+      <Select label="To port" value={ed.targetPort ?? ''} options={[{ value: '', label: 'None' }, ...portsOf(edge.target).map((p) => ({ value: p.id, label: p.id, desc: p.protocol }))]} onchange={(v: string) => upE({ targetPort: v || undefined })} />
     </div>
-    <label class="f">payload</label><input value={ed.payload ?? ''} placeholder="messages[], tools[], grammar" oninput={(e) => upE({ payload: (e.target as HTMLInputElement).value || undefined })} />
-    <label class="f">note</label><textarea value={ed.note ?? ''} oninput={(e) => upE({ note: (e.target as HTMLTextAreaElement).value || undefined })}></textarea>
+    <div class="nk-field"><label class="nk-field-label" for="e-payload">Payload</label><label class="nk-input is-small"><input id="e-payload" value={ed.payload ?? ''} placeholder="messages[], tools[], grammar" oninput={(e) => upE({ payload: val(e) || undefined })} /></label></div>
+    <div class="nk-field"><label class="nk-field-label" for="e-note">Note</label><textarea id="e-note" value={ed.note ?? ''} oninput={(e) => upE({ note: val(e) || undefined })}></textarea></div>
     {#if hasWarn(edge.id) || ed.ack}
-      <label class="f">accepted warning · why</label><input value={ed.ack ?? ''} placeholder="leave empty to keep the warning" onchange={(e) => upE({ ack: (e.target as HTMLInputElement).value || undefined })} />
+      <div class="nk-field"><label class="nk-field-label" for="e-ack">Accepted warning<span class="nk-field-hint">why</span></label><label class="nk-input is-small"><input id="e-ack" value={ed.ack ?? ''} placeholder="Leave empty to keep the warning" onchange={(e) => upE({ ack: val(e) || undefined })} /></label></div>
     {/if}
     <FlagList on={edge.id} />
+
   {:else}
-    <p class="hint">Select a node, frame or edge to edit it.<br /><br />Drag from a node's right handle to another node to connect them. Click a node to light up its neighbourhood.</p>
+    <div class="blank">
+      <p class="nk-empty">Select a node, frame or wire to edit it.</p>
+      <ul class="tips">
+        <li><kbd class="nk-kbd">Click</kbd><span>a card to light up its neighbourhood</span></li>
+        <li><kbd class="nk-kbd">Drag</kbd><span>from a card’s edge socket to another card to wire them</span></li>
+        <li><kbd class="nk-kbd">A</kbd><span>add a node at the pointer</span></li>
+        <li><kbd class="nk-kbd">Ctrl K</kbd><span>find anything, run anything</span></li>
+      </ul>
+    </div>
   {/if}
   <datalist id="protocols">{#each PROTOCOLS as p}<option value={p}></option>{/each}</datalist>
 </div>
 
 <style>
-  .pane { padding: 10px 12px 20px; }
-  .head { display: flex; align-items: center; justify-content: space-between; }
-  .k { font-family: var(--mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
-  .x { font-size: 10.5px; padding: 2px 8px; color: var(--dim); } .x:hover { color: var(--err); border-color: var(--err); }
-  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .mini { font-size: 10px; padding: 0 6px; margin-left: 6px; text-transform: none; letter-spacing: 0; }
-  .port { display: grid; grid-template-columns: 1fr 1fr auto auto; gap: 4px; margin-bottom: 6px; padding: 6px; background: var(--s2); border: 1px solid var(--hair); border-radius: 5px; }
-  .port select { width: auto; } .port .wide { grid-column: 1 / -1; }
-  .ends { font-size: 11.5px; color: var(--muted); margin: 8px 0 2px; }
-  .hint { color: var(--dim); font-size: 12px; line-height: 1.5; }
-  .mflag { font-size: 11.5px; padding: 5px 8px; margin-bottom: 4px; background: var(--s2); border-left: 2px solid var(--muted); border-radius: 0 4px 4px 0; }
-  .mflag.issue { border-left-color: var(--warn); }
+  .pane { display: grid; gap: 10px; align-content: start; padding: 4px var(--body-inset) 28px; }
+  .pane > :global(.nk-section) { margin-top: 6px; }
+  .pane > :global(.nk-section:first-child), .pane > .head + :global(.nk-section) { margin-top: 0; }
+  .head { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+  .kind { font: 500 var(--fs-micro)/1 var(--font-mono); letter-spacing: .18em; text-transform: uppercase; }
+  .id { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 var(--fs-small)/1 var(--font-mono); color: var(--dim); }
+  .del { flex: none; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .ends { display: flex; align-items: center; gap: 8px; min-width: 0; font: 500 var(--fs-small)/1 var(--font-mono); color: var(--text); }
+  .ends i { color: var(--dim); font-style: normal; }
+  .ends span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .port { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 82px auto; gap: 6px; align-items: center; padding: 8px; border-radius: calc(8px * var(--corner-k, 1)); corner-shape: var(--corner, round); background: var(--tint-dark); box-shadow: inset 0 0 0 1px var(--ring); }
+  .port .wide { grid-column: 1 / -1; }
+  .mflag { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: calc(6px * var(--corner-k, 1)); corner-shape: var(--corner, round); background: var(--tint-dark); box-shadow: inset 0 0 0 1px var(--ring); }
+  .mid { font: 400 var(--fs-micro)/1 var(--font-mono); color: var(--dim); }
+  .mt { flex: 1; min-width: 0; font: 500 var(--fs-small)/1.3 var(--font-sans); }
+  .blank { padding-top: 6px; }
+  .tips { display: grid; gap: 12px; margin-top: 8px; }
+  .tips li { display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: center; gap: 12px; color: var(--dim); font: 400 var(--fs-small)/1.4 var(--font-sans); }
+  .tips .nk-kbd { justify-self: start; }
+
+  /* denser than the kit's 38px: a form that is the whole panel */
+  .pane :global(.nk-sel-trigger) { height: 32px; padding-left: 10px; font-size: var(--fs-small); }
+  .pane :global(.nk-field textarea) { min-height: 64px; font-size: var(--fs-small); }
+  .pane :global(.nk-field-label) { line-height: 14px; }
 </style>

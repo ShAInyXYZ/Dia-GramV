@@ -1,26 +1,22 @@
 <script lang="ts">
-  // What changed, on which element, by whom. A pill at the bottom centre of
-  // the canvas — the one edge nothing else uses — that opens upward into the
-  // list. Grouped by element: the question it answers is "what happened to
-  // this node", not "what happened at 14:02".
+  // What changed, on which element, by whom — in the dock. Grouped by element:
+  // the question it answers is "what happened to this node", not "what
+  // happened at 14:02", though the timeline is one press away. Opening it is
+  // what marks the changes as seen.
   import { useSvelteFlow } from '@xyflow/svelte';
-  import { describeChange, kindColor } from '@dgv/core';
-  import Icon from '../kit/Icon.svelte';
+  import { describeChange } from '@dgv/core';
   import { dg, type HistEntry } from '../stores/diagram.svelte';
   import { flash } from '../stores/hl.svelte';
-  import { ui } from '../stores/ui.svelte';
   import { ago } from '../time';
+  import { kindInk, frameInk } from '../look';
 
   const flow = useSvelteFlow();
-  const tones: Record<string, string> = { neutral: '#8a8580', amber: '#e8873a', cyan: '#5ec8d8', violet: '#c98cff', green: '#4ec9a5', rose: '#e86a8f' };
   let mode = $state<'element' | 'time'>('element');
   let expanded = $state<string | null>(null);
   // Re-render the relative times now and then; the entries themselves do not change.
   let now = $state(Date.now());
   $effect(() => { const t = setInterval(() => (now = Date.now()), 30_000); return () => clearInterval(t); });
-
-  const open = $derived(ui.historyOpen);
-  $effect(() => { if (open) dg.markHistorySeen(); });
+  $effect(() => { dg.markHistorySeen(); });
 
   type Group = { key: string; type: string; id: string; label: string; kind?: string; gone: boolean; entries: HistEntry[]; last: string; unread: number };
   const groups = $derived.by<Group[]>(() => {
@@ -53,7 +49,7 @@
     const d = n.data as any;
     return { label: d.label, kind: d.kind, tone: d.tone };
   }
-  const dotOf = (g: Group) => g.type === 'node' && g.kind ? kindColor(g.kind) : g.type === 'frame' ? tones[liveOf('frame', g.id)?.tone ?? 'neutral'] : 'var(--hair2)';
+  const dotOf = (g: Group) => g.type === 'node' && g.kind ? kindInk(g.kind) : g.type === 'frame' ? frameInk(liveOf('frame', g.id)?.tone) : 'var(--faint)';
   const who = (by: string) => (by === 'viewer' ? 'you' : by);
 
   function go(type: string, id: string) {
@@ -66,93 +62,77 @@
   function pick(g: Group) { expanded = expanded === g.key ? null : g.key; if (!g.gone) go(g.type, g.id); }
 </script>
 
-{#if dg.name}
-  <div class="hist" class:open>
-    {#if open}
-      <div class="drop" role="dialog" aria-label="change history">
-        <div class="head">
-          <span class="count">{dg.history.length} change{dg.history.length === 1 ? '' : 's'}</span>
-          {#if last}<span class="lastc">· last {ago(last.at, now)} by {who(last.by)}</span>{/if}
-          <span class="modes">
-            <button class:on={mode === 'element'} onclick={() => (mode = 'element')}>by element</button>
-            <button class:on={mode === 'time'} onclick={() => (mode = 'time')}>timeline</button>
-          </span>
-        </div>
-        <div class="list">
-          {#if !dg.history.length}
-            <p class="hint">Nothing on record yet. Every save — yours or the agent's — that changes the architecture lands here. Moving cards does not count.</p>
-          {:else if mode === 'element'}
-            {#each groups as g (g.key)}
-              <button class="row" class:gone={g.gone} class:x={expanded === g.key} onclick={() => pick(g)}>
-                <i class="dot" style="background:{dotOf(g)}"></i>
-                <span class="id mono">{g.id}</span>
-                <span class="lbl">{g.label}{#if g.gone} <em>removed</em>{/if}</span>
-                {#if g.unread}<b class="new">{g.unread}</b>{/if}
-                <span class="n">{g.entries.length}</span>
-                <span class="when">{ago(g.last, now)}</span>
-              </button>
-              {#if expanded === g.key}
-                <div class="entries">
-                  {#each g.entries as e}
-                    <div class="entry" class:unread={dg.isNew(e)}>
-                      <span class="when">{ago(e.at, now)}</span><span class="by">{who(e.by)}</span><span class="what">{describeChange(e)}</span>
-                    </div>
-                  {/each}
-                </div>
-              {/if}
-            {/each}
-          {:else}
-            {#each timeline as e, i (e.at + e.type + e.id + e.op + i)}
-              <button class="row tl" class:unread={dg.isNew(e)} onclick={() => go(e.type, e.id)}>
-                <span class="when">{ago(e.at, now)}</span><span class="by">{who(e.by)}</span>
-                <span class="id mono">{e.id}</span>
-                <span class="what">{describeChange(e)}</span>
-              </button>
-            {/each}
-          {/if}
-        </div>
-      </div>
-    {/if}
-    <button class="pill" class:on={open} onclick={() => (ui.historyOpen = !ui.historyOpen)} data-tip="what changed, and who changed it (H)" aria-expanded={open}>
-      <Icon name="history" size={12} />
-      <span>history</span>
-      {#if dg.newCount}<b class="new">{dg.newCount} new</b>{:else if dg.history.length}<span class="dim">{dg.history.length}</span>{/if}
-    </button>
+<div class="pane">
+  <div class="nk-section">
+    <span class="nk-section-title">{dg.history.length} {dg.history.length === 1 ? 'change' : 'changes'}</span>
+    <span class="modes">
+      <button class="nk-button is-sm is-ghost" aria-pressed={mode === 'element'} onclick={() => (mode = 'element')}>By element</button>
+      <button class="nk-button is-sm is-ghost" aria-pressed={mode === 'time'} onclick={() => (mode = 'time')}>Timeline</button>
+    </span>
   </div>
-{/if}
+  {#if last}<p class="nk-note is-mono">last {ago(last.at, now)} by {who(last.by)}</p>{/if}
+
+  {#if !dg.history.length}
+    <p class="nk-empty">Nothing on record yet. Every save — yours or the agent’s — that changes the architecture lands here. Moving cards does not count.</p>
+  {:else if mode === 'element'}
+    <div class="list">
+      {#each groups as g (g.key)}
+        <button class="row" class:gone={g.gone} class:x={expanded === g.key} onclick={() => pick(g)}>
+          <i class="dot" style="background:{dotOf(g)}"></i>
+          <span class="id">{g.id}</span>
+          <span class="lbl">{g.label}{#if g.gone} <em>removed</em>{/if}</span>
+          {#if g.unread}<span class="nk-badge" data-tone="info">{g.unread}</span>{/if}
+          <span class="n">{g.entries.length}</span>
+          <span class="when">{ago(g.last, now)}</span>
+        </button>
+        {#if expanded === g.key}
+          <div class="entries">
+            {#each g.entries as e}
+              <div class="entry" class:unread={dg.isNew(e)}>
+                <span class="when">{ago(e.at, now)}</span><span class="by">{who(e.by)}</span><span class="what">{describeChange(e)}</span>
+              </div>
+            {/each}
+          </div>
+        {/if}
+      {/each}
+    </div>
+  {:else}
+    <ol class="nk-timeline">
+      {#each timeline as e, i (e.at + e.type + e.id + e.op + i)}
+        <li data-tone={dg.isNew(e) ? 'info' : undefined}>
+          <time>{ago(e.at, now)}</time>
+          <b><button class="jump" onclick={() => go(e.type, e.id)}>{describeChange(e)}</button></b>
+          <p><code>{e.id}</code> · {who(e.by)}</p>
+        </li>
+      {/each}
+    </ol>
+  {/if}
+</div>
 
 <style>
-  .hist { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 6; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 8px; border-radius: 14px; background: var(--s1); border: 1px solid var(--hair); color: var(--dim); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; }
-  .pill:hover, .pill.on { color: var(--text); border-color: var(--hair2); }
-  .pill .dim { font-size: 10px; letter-spacing: 0; }
-  .new { font-family: var(--mono); font-size: 9px; letter-spacing: 0; text-transform: none; padding: 0 5px; border-radius: 7px; line-height: 14px; background: var(--accent); color: #0e0e0e; font-weight: 600; }
-
-  .drop { width: min(480px, calc(100vw - 40px)); max-height: 46vh; display: flex; flex-direction: column; background: var(--s1); border: 1px solid var(--hair2); border-radius: 8px; overflow: hidden; }
-  .head { display: flex; align-items: baseline; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--hair); font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
-  .count { color: var(--text); }
-  .lastc { color: var(--dim); }
-  .modes { margin-left: auto; display: flex; gap: 2px; }
-  .modes button { font-size: 9.5px; padding: 1px 7px; background: transparent; border-color: transparent; color: var(--dim); }
-  .modes button.on { color: var(--text); background: var(--s2); border-color: var(--hair); }
-  .list { overflow: auto; padding: 4px; }
-  .hint { color: var(--dim); font-size: 11.5px; line-height: 1.5; padding: 8px 10px; margin: 0; }
-
-  .row { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; padding: 6px 8px; background: transparent; border: 1px solid transparent; border-radius: 5px; font-family: var(--sans); font-size: 11.5px; color: var(--text); }
-  .row:hover { background: var(--s2); border-color: var(--hair); }
-  .row.x { background: var(--s2); border-color: var(--hair); border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+  .pane { padding: 4px var(--body-inset) 24px; }
+  .nk-section:first-child { margin-top: 0; }
+  .modes { display: flex; gap: 2px; }
+  .modes .nk-button { min-height: 24px; padding: 0 9px; font-size: var(--fs-micro); }
+  .nk-note { padding-top: 0; }
+  .list { display: grid; gap: 2px; margin: 6px 0 0; }
+  .row { display: flex; align-items: center; gap: 9px; width: calc(100% + 16px); margin: 0 -8px; padding: 0 8px; min-height: 32px; border: 0; border-radius: var(--r); corner-shape: var(--corner, round); background: transparent; color: var(--text); text-align: left; cursor: pointer; font: 500 var(--fs-small)/1 var(--font-sans); }
+  .row:hover, .row.x { background: var(--s2); }
+  .row.x { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
   .row.gone .lbl { color: var(--dim); }
-  .row .lbl em { font-style: normal; font-family: var(--mono); font-size: 9.5px; color: var(--dim); }
-  .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
-  .id { font-size: 11px; flex: none; }
-  .lbl { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
-  .n { font-family: var(--mono); font-size: 9.5px; color: var(--dim); }
-  .when { font-family: var(--mono); font-size: 9.5px; color: var(--dim); flex: none; min-width: 52px; }
-  .by { font-family: var(--mono); font-size: 9.5px; color: var(--muted); flex: none; min-width: 38px; }
-  .entries { margin: 0 0 4px; padding: 4px 8px 6px 23px; background: var(--s2); border: 1px solid var(--hair); border-top: none; border-radius: 0 0 5px 5px; }
-  .entry { display: flex; gap: 10px; align-items: baseline; padding: 3px 0; font-size: 11px; color: var(--muted); border-left: 2px solid transparent; padding-left: 8px; margin-left: -10px; }
+  .row .lbl em { font: 400 var(--fs-micro)/1 var(--font-mono); font-style: normal; color: var(--dim); }
+  .dot { width: 6px; height: 6px; border-radius: 1.5px; flex: none; }
+  .id { flex: none; font: 400 var(--fs-small)/1 var(--font-mono); }
+  .lbl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+  .n { font: 400 var(--fs-micro)/1 var(--font-mono); color: var(--dim); }
+  .when { flex: none; min-width: 52px; font: 400 var(--fs-micro)/1 var(--font-mono); color: var(--dim); text-align: right; }
+  .by { flex: none; min-width: 38px; font: 400 var(--fs-micro)/1 var(--font-mono); color: var(--muted); }
+  .entries { margin: 0 -8px 6px; padding: 4px 8px 8px 22px; background: var(--s2); border-radius: 0 0 var(--r) var(--r); }
+  .entry { display: flex; gap: 10px; align-items: baseline; margin-left: -8px; padding: 4px 0 4px 8px; border-left: 2px solid transparent; font: 400 var(--fs-small)/1.4 var(--font-sans); color: var(--muted); }
   .entry.unread { border-left-color: var(--accent); }
-  .entry .what, .tl .what { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
-  .tl { font-size: 11px; }
-  .tl.unread { border-left: 2px solid var(--accent); }
+  .entry .what { flex: 1; min-width: 0; color: var(--text); }
+  .nk-timeline { margin-top: 12px; }
+  .nk-timeline time { margin-left: -12px; white-space: nowrap; }
+  .jump { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .jump:hover { color: var(--accent); }
 </style>

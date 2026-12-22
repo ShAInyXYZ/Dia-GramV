@@ -1,6 +1,5 @@
 <script lang="ts">
   import { SvelteFlow, Background, BackgroundVariant, Controls, MiniMap, ConnectionMode, useSvelteFlow, type Connection } from '@xyflow/svelte';
-  import '@xyflow/svelte/dist/style.css';
   import DgvNode from './DgvNode.svelte';
   import FrameNode from './FrameNode.svelte';
   import MasterNode from './MasterNode.svelte';
@@ -10,14 +9,13 @@
   import { dg } from '../stores/diagram.svelte';
   import { hl } from '../stores/hl.svelte';
   import { ui } from '../stores/ui.svelte';
-  import { kindColor } from '@dgv/core';
   import type { FNode, FEdge } from '../model/flow';
+  import { FIT } from './fit';
 
   const nodeTypes = { dgv: DgvNode, frame: FrameNode, master: MasterNode } as any;
   const edgeTypes = { dgv: DgvEdge } as any;
   const flow = useSvelteFlow();
   let wrap = $state<HTMLElement>();
-  const tones: Record<string, string> = { neutral: '#2a2825', amber: '#3a2a1c', cyan: '#1c3236', violet: '#2e2438', green: '#1c332c', rose: '#3a222a' };
 
   function onNodeClick({ node }: { node: FNode }) {
     if (node.type === 'frame') { dg.setActive(null); return; }
@@ -28,7 +26,7 @@
     // middle of; clicking a card is the moment they asked about one thing.
     ui.sideOpen = true; ui.tab = 'inspect';
   }
-  function onPaneClick() { dg.setActive(null); ui.quickAdd = null; hl.flagOpen = null; ui.historyOpen = false; }
+  function onPaneClick() { dg.setActive(null); ui.quickAdd = null; hl.flagOpen = null; }
   // double-click on empty canvas → quick-add at the cursor
   function onDblClick(e: MouseEvent) {
     if (!(e.target as HTMLElement).closest('.svelte-flow__pane')) return;
@@ -48,7 +46,7 @@
        deleting are off and nothing here can reach the file. -->
   <SvelteFlow
     bind:nodes={dg.flowNodes} bind:edges={dg.flowEdges} {nodeTypes} {edgeTypes}
-    fitView colorMode="dark" minZoom={0.05} maxZoom={3}
+    fitView fitViewOptions={FIT} colorMode={ui.theme} minZoom={0.05} maxZoom={3}
     connectionMode={ConnectionMode.Loose}
     nodesConnectable={!dg.simple}
     deleteKey={dg.simple ? [] : ['Delete', 'Backspace']}
@@ -63,11 +61,10 @@
     onbeforedelete={async ({ nodes, edges }: { nodes: FNode[]; edges: FEdge[] }) => { dg.remove([...nodes.map((n) => n.id), ...edges.map((e) => e.id)]); return false; }}
     onselectionchange={({ nodes, edges }: { nodes: FNode[]; edges: FEdge[] }) => dg.onSelectionChange(nodes, edges)}
   >
-    <!-- two-level grid: fine 24px lines, stronger 120px lines — snapping is 12px so cards land on the fine grid -->
-    <Background id="minor" variant={BackgroundVariant.Lines} bgColor="#1d1d1d" patternColor="#1c1c1c" gap={24} lineWidth={1} />
-    <Background id="major" variant={BackgroundVariant.Lines} patternColor="#1c1c1c" gap={120} lineWidth={1} />
-    <Controls showLock={false} />
-    <MiniMap width={148} height={104} nodeColor={(n: any) => (n.type === 'frame' ? tones[n.data?.tone ?? 'neutral'] : kindColor(n.data?.kind))} maskColor="rgba(29,29,29,0.75)" pannable zoomable />
+    <!-- dots at the 24px grid; cards snap to 12 so they always land on a dot or halfway between -->
+    <Background variant={BackgroundVariant.Dots} gap={24} size={1.4} />
+    <Controls showLock={false} fitViewOptions={FIT} />
+    <MiniMap width={148} height={104} nodeColor={(n: any) => (n.type === 'frame' ? 'var(--line)' : 'var(--faint)')} pannable zoomable />
   </SvelteFlow>
   {#if ui.quickAdd}<QuickAdd at={ui.quickAdd} onpick={pick} onclose={() => (ui.quickAdd = null)} />{/if}
   {#if wrap}<FlagPop host={wrap} />{/if}

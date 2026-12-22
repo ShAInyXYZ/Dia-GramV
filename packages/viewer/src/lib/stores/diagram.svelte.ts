@@ -3,7 +3,8 @@
  * dirtiness explicitly (Svelte Flow rewrites the arrays on select/drag, so
  * "array changed" ≠ "content changed"), lints continuously, saves to disk.
  */
-import { lint, layout, collapseView, toSVG, NODE_KINDS, kindColor, STATUSES, applyPatch, emptyDiagram } from '@dgv/core';
+import { lint, layout, collapseView, toSVG, NODE_KINDS, applyPatch, emptyDiagram } from '@dgv/core';
+import { toast } from 'neuronkit';
 import { api, type DiagramInfo } from '../api';
 import { toFlow, fromFlow, absPos, nodeW, nodeH, isFrame, isMaster, type FNode, type FEdge, type NodeData, type FrameData, type EdgeData, type Flag } from '../model/flow';
 import { hl, EDGE_STYLES } from './hl.svelte';
@@ -74,7 +75,8 @@ class DiagramStore {
   });
 
   // ---- loading -------------------------------------------------------
-  async refreshList() { this.list = await api.list(); }
+  loaded = $state(false);
+  async refreshList() { this.list = await api.list(); this.loaded = true; }
 
   async open(name: string) {
     try {
@@ -103,7 +105,7 @@ class DiagramStore {
     if (name !== this.name) return;
     if (Date.now() - this.lastSave < 1500) return;   // our own save echoing back
     if (this.dirty) this.externalChange = true;
-    else this.open(name);
+    else this.open(name).then(() => toast('Reloaded — the file changed on disk', 'info'));
   }
 
   // ---- saving --------------------------------------------------------
@@ -117,7 +119,7 @@ class DiagramStore {
       this.lastSave = Date.now();
       this.dirty = false; this.saveState = 'saved'; this.externalChange = false;
       this.refreshList();
-    } catch (e: any) { this.saveState = 'error'; this.error = e.message; }
+    } catch (e: any) { this.saveState = 'error'; this.error = e.message; toast(`Could not save: ${e.message}`, 'crit'); }
   }
   touch() {
     this.dirty = true;
@@ -437,7 +439,7 @@ class DiagramStore {
     // is drawn at the size it actually is, not at an estimate of it
     const measured: Record<string, { w: number; h: number }> = {};
     for (const n of ns) if (!isFrame(n) && n.measured?.height) measured[n.id] = { w: n.measured.width!, h: n.measured.height };
-    return toSVG({ dgv: 1, meta: $state.snapshot(this.meta), frames, nodes, edges }, { measured, edgeStyle: hl.edgeStyle });
+    return toSVG({ dgv: 1, meta: $state.snapshot(this.meta), frames, nodes, edges }, { measured, edgeStyle: hl.edgeStyle, colorBy: hl.colorBy });
   }
 
   // ---- history & flags -----------------------------------------------
@@ -514,8 +516,8 @@ class DiagramStore {
     const set = new Set([id]);
     for (const e of this.edges) { if (e.source === id) set.add(e.target); if (e.target === id) set.add(e.source); }
     hl.neighbors = set;
-    const n = this.nodes.find((k) => k.id === id);
-    hl.color = n ? accentOf(n.data as NodeData) : null;
+    // the wires of the open card brighten to ink, the way the kit lights an active path
+    hl.color = 'var(--text)';
   }
 
   frames() { return this.nodes.filter(isFrame); }
@@ -523,10 +525,6 @@ class DiagramStore {
   edge(id: string) { return this.flowEdges.find((e) => e.id === id) ?? this.edges.find((e) => e.id === id); }
 }
 
-export function accentOf(d: NodeData): string {
-  if (hl.colorBy === 'status') return STATUSES[d.status ?? '']?.color ?? '#6a6a6a';
-  return kindColor(d.kind);
-}
 const rel = (a: { x: number; y: number }, p: { x: number; y: number }) => ({ x: a.x - p.x, y: a.y - p.y });
 function orderFramesFirst(nodes: FNode[]) {
   const depth = (n: FNode) => { let d = 0, p = n.parentId; const seen = new Set<string>(); while (p && !seen.has(p)) { seen.add(p); p = nodes.find((k) => k.id === p)?.parentId; d++; } return d; };

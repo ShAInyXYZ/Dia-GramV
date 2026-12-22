@@ -1,9 +1,13 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-accent="mint">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
     <title>Dia-GramV</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- the theme is set before first paint, or a light page would flash dark -->
+    <script>try { if (localStorage.getItem('dgv.theme') === 'light') document.documentElement.setAttribute('data-theme', 'light'); } catch (e) {}</script>
   </head>
   <body>
     <div id="app"></div>

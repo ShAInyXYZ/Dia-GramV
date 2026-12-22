@@ -44,6 +44,7 @@
   import type { EdgeData, NodeData } from '../model/flow';
   import EdgeKindPicker from './EdgeKindPicker.svelte';
   import FlagBadge from './FlagBadge.svelte';
+  import { Select } from 'neuronkit/svelte';
   import { PROTOCOLS } from '@dgv/core';
 
   let { id, source, target, data, selected }: EdgeProps & { data?: EdgeData } = $props();
@@ -55,7 +56,8 @@
   const connected = $derived(!!hl.activeId && (source === hl.activeId || target === hl.activeId));
   const problem = $derived(dg.problemIds.get(id));
   const filtered = $derived((!!hl.edgeFilter && kind !== hl.edgeFilter) || (!!hl.kindFilter && (dg.node(source)?.data as any)?.kind !== hl.kindFilter && (dg.node(target)?.data as any)?.kind !== hl.kindFilter));
-  const stroke = $derived(selected ? 'var(--accent)' : problem === 'error' ? 'var(--err)' : connected ? hl.color : (hl.activeId || filtered) ? '#404040' : kind === 'import' ? '#4a4a4a' : '#767676');
+  // Wires are the kit's quiet ink; the path of the open card brightens, the open wire is accent, a bad one is red.
+  const stroke = $derived(selected ? 'var(--accent)' : problem === 'error' ? 'var(--err)' : connected ? (hl.color ?? 'var(--text)') : (hl.activeId || filtered) ? 'var(--edge-stroke)' : kind === 'import' ? 'var(--faint)' : 'var(--dim)');
   const width = $derived(selected || connected ? 2.4 : kind === 'import' ? 1 : kind === 'data' ? 2 : 1.5);
   const dash = $derived(({ async: '7 5', data: '2 4', deploy: '12 6', control: '8 4 2 4', import: '' } as Record<string, string>)[kind] ?? '');
   const text = $derived([data?.label, data?.protocol].filter(Boolean).join(' · '));
@@ -115,17 +117,17 @@
   {#if selected}
     <!-- inline contract editor: the wire IS the contract, edit it where it is -->
     <EdgeLabel x={geo.lx} y={geo.ly}>
-      <div class="editor nodrag nopan" role="group">
-        <div class="ends">{source} → {target}</div>
+      <div class="editor nodrag nopan" role="group" aria-label="Edge {source} to {target}">
+        <div class="ends"><span>{source}</span><i>→</i><span>{target}</span></div>
         <EdgeKindPicker value={kind} onchange={(k) => up({ kind: k })} />
         <div class="row">
-          <input class="mono" list="protocols" placeholder="protocol" value={data?.protocol ?? ''} oninput={(e) => up({ protocol: (e.target as HTMLInputElement).value || undefined })} />
-          <input placeholder="what happens" value={data?.label ?? ''} oninput={(e) => up({ label: (e.target as HTMLInputElement).value || undefined })} />
+          <label class="nk-input is-small"><input class="nk-mono" list="protocols" placeholder="protocol" aria-label="Protocol" value={data?.protocol ?? ''} oninput={(e) => up({ protocol: (e.target as HTMLInputElement).value || undefined })} /></label>
+          <label class="nk-input is-small"><input placeholder="what happens" aria-label="What happens" value={data?.label ?? ''} oninput={(e) => up({ label: (e.target as HTMLInputElement).value || undefined })} /></label>
         </div>
         {#if portsOf(source).some((p) => p.dir === 'out' || p.dir === 'both') || portsOf(target).some((p) => p.dir !== 'out')}
           <div class="row">
-            <select value={data?.sourcePort ?? ''} onchange={(e) => up({ sourcePort: (e.target as HTMLSelectElement).value || undefined })}><option value="">from port —</option>{#each portsOf(source).filter((p) => p.dir === 'out' || p.dir === 'both') as p}<option value={p.id}>↗ {p.id}</option>{/each}</select>
-            <select value={data?.targetPort ?? ''} onchange={(e) => up({ targetPort: (e.target as HTMLSelectElement).value || undefined })}><option value="">to port —</option>{#each portsOf(target).filter((p) => p.dir !== 'out') as p}<option value={p.id}>↘ {p.id}{p.protocol ? ` (${p.protocol})` : ''}</option>{/each}</select>
+            <Select value={data?.sourcePort ?? ''} options={[{ value: '', label: 'From port —' }, ...portsOf(source).filter((p) => p.dir === 'out' || p.dir === 'both').map((p) => ({ value: p.id, label: p.id, desc: p.protocol }))]} onchange={(v: string) => up({ sourcePort: v || undefined })} />
+            <Select value={data?.targetPort ?? ''} options={[{ value: '', label: 'To port —' }, ...portsOf(target).filter((p) => p.dir !== 'out').map((p) => ({ value: p.id, label: p.id, desc: p.protocol }))]} onchange={(v: string) => up({ targetPort: v || undefined })} />
           </div>
         {/if}
         <datalist id="protocols">{#each PROTOCOLS as p}<option value={p}></option>{/each}</datalist>
@@ -142,11 +144,15 @@
 {/if}
 
 <style>
-  .lbl { font-family: var(--mono); font-size: 9.5px; color: var(--muted); background: var(--bg); border: 1px solid var(--hair); border-radius: 3px; padding: 1px 6px; white-space: nowrap; pointer-events: none; }
+  /* A label is a printed tag set into the wire: the canvas colour behind it so the line stops, a hairline ring around it. */
+  .lbl { padding: 3px 6px; border-radius: var(--r-sm); background: var(--bg); box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); font: 400 var(--fs-micro)/1 var(--font-mono); white-space: nowrap; pointer-events: none; }
   .lbl.muted { opacity: .35; }
   .lblwrap { display: flex; align-items: center; gap: 4px; }
-  .editor { width: 250px; background: var(--s1); border: 1px solid var(--accent); border-radius: 7px; padding: 7px; display: grid; gap: 6px; pointer-events: auto; font-family: var(--sans); }
-  .editor .ends { font-family: var(--mono); font-size: 10px; color: var(--muted); }
-  .editor .row { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
-  .editor input, .editor select { font-size: 11px; padding: 3px 6px; }
+  /* the wire is the contract: edited where it is, on a floating face */
+  .editor { width: 272px; display: grid; gap: 8px; padding: 10px; border: 1px solid transparent; border-radius: calc(10px * var(--corner-k, 1)); corner-shape: var(--corner, round); background: var(--face); box-shadow: 0 0 0 1px var(--accent-line), var(--float); pointer-events: auto; }
+  .ends { display: flex; align-items: center; gap: 8px; min-width: 0; font: 500 var(--fs-small)/1 var(--font-mono); color: var(--text); }
+  .ends i { color: var(--dim); font-style: normal; }
+  .ends span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .editor :global(.nk-field) { min-width: 0; }
 </style>

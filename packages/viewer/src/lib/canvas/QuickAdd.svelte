@@ -2,6 +2,7 @@
   // Quick-add popover at the cursor: type to filter kinds, Enter to place.
   import { NODE_KINDS } from '@dgv/core';
   import KindGlyph from '../kit/KindGlyph.svelte';
+  import { roleInk } from '../look';
   let { at, onpick, onclose }: { at: { x: number; y: number }; onpick: (kind: string) => void; onclose: () => void } = $props();
   let q = $state(''), idx = $state(0), input = $state<HTMLInputElement | null>(null);
   const items = $derived(Object.entries(NODE_KINDS).filter(([k, v]) => !q || k.includes(q.toLowerCase()) || v.label.toLowerCase().includes(q.toLowerCase()) || v.hint.toLowerCase().includes(q.toLowerCase())));
@@ -15,32 +16,35 @@
     e.stopPropagation();
   }
   // keep the popover on screen
-  const left = $derived(Math.min(at.x, window.innerWidth - 300));
-  const top = $derived(Math.min(at.y, window.innerHeight - 380));
+  const left = $derived(Math.min(at.x, window.innerWidth - 332));
+  const top = $derived(Math.min(at.y, window.innerHeight - 420));
 </script>
 
-<div class="qa nodrag nopan" style="left:{left}px; top:{top}px" role="dialog" onkeydown={key}>
-  <input bind:this={input} bind:value={q} placeholder="add a node… (type to filter)" />
-  <div class="list">
+<div class="qa nodrag nopan" style="left:{left}px; top:{top}px" role="dialog" aria-label="Add a node" tabindex="-1" onkeydown={key}>
+  <label class="nk-input is-small">
+    <svg class="nk-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+    <input bind:this={input} bind:value={q} placeholder="Add a node…" aria-label="Filter node kinds" />
+  </label>
+  <div class="list nk-scroll">
     {#each items as [k, v], i (k)}
       <button class="it" class:on={i === idx} onmouseenter={() => (idx = i)} onclick={() => onpick(k)}>
         <span class="glyph"><KindGlyph kind={k} /></span>
-        <span class="name" style="color:{v.color}">{v.label}</span>
+        <span class="name" style:color={roleInk(v.role)}>{v.label}</span>
         <span class="hint">{v.hint}</span>
       </button>
     {/each}
-    {#if !items.length}<div class="none">no kind matches "{q}"</div>{/if}
+    {#if !items.length}<div class="none">No kind matches “{q}”</div>{/if}
   </div>
 </div>
 
 <style>
-  .qa { position: fixed; z-index: 50; width: 300px; background: var(--s1); border: 1px solid var(--hair2); border-radius: 8px; padding: 6px; }
-  input { margin-bottom: 6px; }
-  .list { max-height: 330px; overflow: auto; }
-  .it { display: grid; grid-template-columns: 38px 1fr; column-gap: 8px; width: 100%; text-align: left; background: transparent; border: 1px solid transparent; padding: 5px 6px; border-radius: 5px; }
-  .it.on { background: var(--s2); border-color: var(--hair); }
-  .glyph { grid-row: 1 / 3; align-self: center; }
-  .name { font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
-  .hint { font-size: 10.5px; color: var(--dim); line-height: 1.3; }
-  .none { color: var(--dim); font-size: 11px; padding: 8px; }
+  .qa { position: fixed; z-index: var(--z-dropdown); width: 324px; padding: 6px; border: 1px solid transparent; border-radius: calc(10px * var(--corner-k, 1)); corner-shape: var(--corner, round); background: var(--face); box-shadow: var(--float); }
+  .nk-input { margin-bottom: 6px; }
+  .list { max-height: 340px; overflow: auto; }
+  .it { display: grid; grid-template-columns: 38px 1fr; column-gap: 10px; width: 100%; padding: 6px 8px; border: 0; border-radius: calc(6px * var(--corner-k, 1)); corner-shape: var(--corner, round); background: transparent; color: var(--dim); text-align: left; cursor: pointer; }
+  .it.on { background: var(--s3); }
+  .glyph { grid-row: 1 / 3; align-self: center; color: var(--muted); }
+  .name { font: 500 var(--fs-micro)/1.4 var(--font-mono); letter-spacing: .18em; text-transform: uppercase; }
+  .hint { font: 400 var(--fs-small)/1.35 var(--font-sans); color: var(--dim); }
+  .none { padding: 10px 8px; font: 400 var(--fs-small)/1.4 var(--font-sans); color: var(--dim); }
 </style>

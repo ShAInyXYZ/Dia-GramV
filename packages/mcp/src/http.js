@@ -8,7 +8,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { lint, catalogSummary, summarizeDiagnostics as diagSummary, normalize, placeUnpositioned } from '@dgv/core';
+import { lint, catalogSummary, summarizeDiagnostics as diagSummary, normalize, arrange } from '@dgv/core';
 import * as store from '@dgv/core/store';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -52,12 +52,13 @@ export function startHttp({ dir, port = DEFAULT_PORT, host = '127.0.0.1', log = 
         }
         if (req.method === 'GET') {
           if (!store.exists(dir, name)) return json(res, 404, { error: 'not found' });
-          return json(res, 200, store.read(dir, name));
+          // a file written by hand may not say where things go: the canvas always gets a map
+          return json(res, 200, arrange(store.read(dir, name)));
         }
         if (req.method === 'PUT') {
           const doc = normalize(JSON.parse(await readBody(req)));
           // the viewer is a person at the keyboard: its saves are recorded as such
-          const { file, history } = store.commit(dir, name, placeUnpositioned(doc).doc, { by: 'viewer' });
+          const { file, history } = store.commit(dir, name, arrange(doc), { by: 'viewer' });
           log(`saved ${file}`);
           return json(res, 200, { ok: true, file, history });
         }
@@ -70,7 +71,10 @@ export function startHttp({ dir, port = DEFAULT_PORT, host = '127.0.0.1', log = 
       let file = path.join(DIST, p === '/' ? 'index.html' : p);
       if (!file.startsWith(DIST)) { res.writeHead(403); return res.end(); }
       if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(DIST, 'index.html');
-      res.writeHead(200, { 'content-type': MIME[path.extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store' });
+      // Vite names what is in assets/ after its content, so it can be kept for good; not keeping the
+      // icon sprite meant a panel could open before its icons had come back.
+      const keep = file.startsWith(path.join(DIST, 'assets') + path.sep);
+      res.writeHead(200, { 'content-type': MIME[path.extname(file)] ?? 'application/octet-stream', 'cache-control': keep ? 'public, max-age=31536000, immutable' : 'no-store' });
       fs.createReadStream(file).pipe(res);
     } catch (e) {
       json(res, 400, { error: String(e.message ?? e) });

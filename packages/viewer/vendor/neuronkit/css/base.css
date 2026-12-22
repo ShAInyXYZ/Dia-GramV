@@ -3,7 +3,7 @@
    prefix, so a kit class never collides with an app's own; the handful of
    layout helpers live in components/primitives.css and follow the same rule. */
 *, *::before, *::after { box-sizing: border-box; }
-h1, h2, h3, h4, p, figure, blockquote, dl, dd, ul, ol { margin: 0; padding: 0; }
+h1, h2, h3, h4, h5, h6, p, figure, blockquote, dl, dd, ul, ol { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
 button, input, select, textarea { font: inherit; color: inherit; }
 /* kit buttons (and links styled as buttons) carry no browser chrome */
@@ -19,23 +19,84 @@ body {
   font: 400 var(--fs-body)/1.5 var(--font-sans);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  /* V1 ships designed static cuts; never invent a heavier face. */
+  font-synthesis-weight: none;
 }
 ::selection { background: var(--accent-soft); }
 
-/* Scrollbars — a machined thumb in an unlit slot. Thin until you reach for
-   it: the thumb brightens on hover and while dragged. Firefox gets the same
-   colours through scrollbar-color. .nk-scroll (scroll.css) adds edge fades. */
-* { scrollbar-width: thin; scrollbar-color: var(--lamp-off) transparent; }
-::-webkit-scrollbar { width: 10px; height: 10px; }
+/* Use one inset for layout and the inner radius. Paint the rim separately
+   so snapping a border to device pixels cannot move the key off centre.
+   The radius bottoms out at half the tray radius, then recovers. */
+:where(.nk-choice, .nk-segmented, .nk-theme:not(.is-toggle), .nk-swatches, .nk-menu) {
+  --bank-pad: var(--sp-1);
+  --bank-edge: 1px;
+  --bank-r: calc(.3125rem * var(--corner-k, 1));
+  --bank-inset: calc(var(--bank-pad) + var(--bank-edge));
+  --bank-key-r: max(var(--bank-r) / 2, var(--bank-r) - var(--bank-inset),
+    min(var(--r-control), var(--r-control) + var(--bank-inset) - 2 * var(--bank-r)));
+  position: relative;
+  isolation: isolate;
+  padding: var(--bank-inset);
+  border: 0;
+  border-radius: var(--bank-r); corner-shape: var(--corner, round);
+}
+:where(.nk-choice, .nk-segmented, .nk-theme:not(.is-toggle), .nk-swatches, .nk-menu)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border: var(--bank-edge) solid transparent;
+  border-radius: inherit; corner-shape: inherit;
+  background: var(--inset);
+}
+
+/* Headings an app writes without a class. Left to the browser they are set
+   in em of a 13px body, so an h5 printed at 10.8px and an h6 at 8.7px —
+   smaller than the paragraph under them. A heading is never smaller than
+   the text it heads: h1 display, h2 heading, h3 title, h4 body in bold,
+   h5 and h6 the printed strip (mono caps). Zero specificity: any class wins. */
+:where(h1, h2, h3, h4, h5, h6) { color: var(--text); font-weight: 600; line-height: 1.3; letter-spacing: -.01em; text-wrap: balance; }
+:where(h1) { font-size: var(--fs-display); line-height: 1.2; }
+:where(h2) { font-size: var(--fs-heading); }
+:where(h3) { font-size: var(--fs-title); }
+:where(h4) { font-size: var(--fs-body); font-weight: 650; letter-spacing: 0; }
+:where(h5, h6) { color: var(--muted); font: 500 var(--fs-body)/1.4 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; }
+
+/* Touch changes type and targets, never the root or all surrounding space.
+   Keep the reader's chosen root size; panel insets and gaps remain stable. */
+@media (pointer: coarse) {
+  :root {
+    --control-h: var(--touch-target-h);
+    --control-h-sm: var(--touch-target-h);
+    --row-h: 2.75rem;
+    --fs-micro: .75rem;
+    --fs-small: .875rem;
+    --fs-body: 1rem;
+    --fs-title: 1.0625rem;
+    --fs-heading: 1.125rem;
+  }
+}
+/* What a pointer finds on hover, a finger can't: show it. */
+@media (hover: none) {
+  .nk-divider::after { opacity: 1; }
+}
+
+/* Keep the thumb slim inside a wider drag target. Standard scrollbar
+   properties override the fixed-width thumb in WebKit and Chromium. */
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: var(--lamp-off) transparent; }
+}
+::-webkit-scrollbar { width: .625rem; height: .625rem; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
   border: 3px solid transparent;
   border-radius: 999px;
   background: var(--scroll-thumb) padding-box;
-  min-height: 32px;
+  min-height: 2rem;
 }
-::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover) padding-box; border-width: 2px; }
-::-webkit-scrollbar-thumb:active { background: var(--scroll-thumb-active) padding-box; border-width: 2px; }
+::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover) padding-box; }
+::-webkit-scrollbar-thumb:active { background: var(--scroll-thumb-active) padding-box; }
 ::-webkit-scrollbar-corner { background: transparent; }
 
 /* A tone is a word (ok, warn, crit, idle, info, busy); this is the one place
@@ -49,7 +110,13 @@ body {
 [data-tone="busy"]     { --tone: var(--info); }
 [data-tone="idle"]     { --tone: var(--faint); }
 
-/* One focus ring, visible on every control. Dials use --text instead
+/* Keep the accent for values and actions. Only the focus colour goes
+   quiet on pointer input, including in nested themes and accent scopes. */
+@media (forced-colors: none) {
+  :root[data-nk-quiet-focus], :root[data-nk-quiet-focus] :where([data-theme], [data-accent]) { --focus: transparent; }
+}
+
+/* One keyboard focus ring on every control. Dials use --text instead
    (dial.css): a cherry ring reads as a crit ring at 40px. Inputs restate it
    in their own files on purpose: host apps often reset input outlines, and
    the more specific rule keeps the ring through that. */
@@ -59,15 +126,15 @@ body {
 :disabled, [aria-disabled="true"] { cursor: default; }
 
 /* Density sets the dial's geometry for everything inside it. */
-[data-density="compact"] { --dial: 32px; --rim: 3px; --mark: 14px; --slot-gap: 6px; --led: 5px; }
-[data-density="large"]   { --dial: 48px; --rim: 5px; --mark: 22px; --slot-gap: 8px; }
+[data-density="compact"] { --dial: 2rem; --rim: .1875rem; --mark: .875rem; --slot-gap: .375rem; --led: .3125rem; }
+[data-density="large"]   { --dial: 3rem; --rim: .3125rem; --mark: 1.375rem; --slot-gap: .5rem; }
 
 /* Restrained, mechanical motion — and none at all when asked. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition: none !important;
   }
 }
 
@@ -75,9 +142,19 @@ body {
    face gets a real border, lamps keep their colour, and focus stays loud. */
 @media (forced-colors: active) {
   :is(.nk-button, .nk-icon-button, .nk-pill-button, .nk-switch, .nk-checkbox, .nk-radio, .nk-knob, .nk-dial,
-      .nk-sel-trigger, .nk-field input, .nk-field textarea, .nk-menu, .nk-sel-menu, .nk-popover, .nk-dialog,
-      .nk-panel, .nk-wheel, .nk-angle, .nk-input, .nk-tabs-list, .nk-toolbar, .nk-choice, .nk-segmented, .nk-tooltip) { border: 1px solid CanvasText; }
+      .nk-sel-trigger, .nk-field input, .nk-field textarea, .nk-sel-menu, .nk-popover, .nk-dialog,
+      .nk-panel, .nk-wheel, .nk-angle, .nk-input, .nk-tabs-list, .nk-toolbar, .nk-tooltip) { border: 1px solid CanvasText; }
+  :is(.nk-choice, .nk-segmented, .nk-theme:not(.is-toggle), .nk-swatches, .nk-menu)::before { border-color: CanvasText; }
   :is(.nk-led, .nk-knob-detent, .nk-knob-seg, .nk-swatch, .nk-colour-area, .nk-colour-hue, .nk-socket) { forced-color-adjust: none; }
   :focus-visible { outline-color: Highlight; }
+  :is(.nk-choice-btn, .nk-segmented-btn):is([aria-checked="true"], [aria-selected="true"]) {
+    text-decoration: underline;
+    text-underline-offset: .15em;
+  }
   :is(.nk-menu-item, .nk-sel-item)[data-highlighted], .nk-menu-item:focus-visible { outline: 2px solid Highlight; }
 }
+
+/* An opt-in external link. A narrow nonbreaking space binds the arrow
+   to the final word even when the rest of the label spans lines. */
+a.nk-external::after { content: "\202f↗" / ""; }
+a.nk-external:dir(rtl)::after { content: "\202f↖" / ""; }

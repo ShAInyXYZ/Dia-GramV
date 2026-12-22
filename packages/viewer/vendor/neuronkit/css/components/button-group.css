@@ -1,0 +1,18 @@
+/* Button group and split button — keys cut from one shell: a hairline between
+   members, corners only on the outside. A split button is a button and its
+   menu's chevron, and works with .is-primary, where the hairline is cut from the
+   ink on the accent. Keep a chevron's .nk-menu after the group.
+
+   <div class="nk-button-group" role="group" aria-label="Zoom"><button class="nk-icon-button" aria-label="Zoom in">…</button><button class="nk-icon-button" aria-label="Zoom out">…</button></div>
+   <div class="nk-split-button"><button class="nk-button is-primary">Deploy</button><button class="nk-button is-primary" data-menu="deploy-menu" aria-label="Deploy options"><svg class="nk-icon"><use href="icons/icons.svg#chevron-down"/></svg></button></div> */
+.nk-button-group, .nk-split-button { display: inline-flex; width: fit-content; min-width: 0; max-width: 100%; vertical-align: middle; }
+:is(.nk-button-group, .nk-split-button) > :is(.nk-button, .nk-icon-button) { flex: 0 1 auto; min-width: 0; }
+:is(.nk-button-group, .nk-split-button) > :is(.nk-button, .nk-icon-button):has(+ :is(.nk-button, .nk-icon-button)) { border-start-end-radius: 0; border-end-end-radius: 0; }
+:is(.nk-button-group, .nk-split-button) > :is(.nk-button, .nk-icon-button) + :is(.nk-button, .nk-icon-button) { border-start-start-radius: 0; border-end-start-radius: 0; border-inline-start-color: var(--line); }
+:is(.nk-button-group, .nk-split-button) > .is-primary + .is-primary { border-inline-start-color: color-mix(in srgb, var(--on-accent) 30%, transparent); }
+/* a member doesn't travel on its own: the press would break the joint */
+:is(.nk-button-group, .nk-split-button) > :is(.nk-button, .nk-icon-button):active:not(:disabled) { transform: none; }
+:is(.nk-button-group, .nk-split-button) > :focus-visible { position: relative; z-index: 1; }
+.nk-split-button > .nk-button + .nk-button { padding-inline: .5rem; }
+.nk-split-button > .nk-button + .nk-button svg { transition: transform var(--t-fast) var(--ease-out); }
+.nk-split-button > .nk-button[aria-expanded="true"] svg { transform: rotate(180deg); }

@@ -1,256 +1,198 @@
 /**
- * Orthogonal edge router — direction-aware A* around node obstacles.
- * Ported from OtiaFlow (same author, unchanged geometry), moved into core so
- * the SVG snapshot routes wires exactly the way the canvas does. Without this
- * an export of a "routed" diagram came out with straight lines through the
- * cards, which is not a picture of what is on screen.
+ * Orthogonal edge router — direction-aware A* around the cards.
  *
- * headings: E(+x) W(-x) S(+y) N(-y)
- * Pure geometry — no DOM, no framework.
+ * Gives a right-angled path from one socket to another that keeps clear of
+ * every card, so a wire never slices behind one. The lattice is made of the
+ * lines that matter (the padded edges of the obstacles, the two ends, the
+ * middle between them) rather than a pixel grid, which keeps it small; the
+ * search state is a crossing plus the heading it was entered with, so a corner
+ * has a price and turning back on itself is not allowed at all.
+ *
+ * The same geometry as NeuronKit's Adaptive edge (js/edge-router.js, same
+ * author): it lives in core because the SVG snapshot has to route wires exactly
+ * the way the canvas does.
+ *
+ * Pure geometry — no DOM, no framework. Headings: E(+x) W(−x) S(+y) N(−y).
  */
-// ── Orthogonal edge router — direction-aware A* around node obstacles ────────
-// Produces an orthogonal (right-angle) path from a source point to a target
-// point that AVOIDS node rectangles, so wires don't slice behind nodes. Pure
-// geometry, no Svelte/xyflow imports.
-//
-// Approach: an "interesting-lines" lattice (padded obstacle edges + endpoint
-// lines + a few helper lines — not a pixel grid, so it stays fast) searched with
-// a DIRECTION-AWARE A*: the state is (x, y, heading). Turns carry a real cost so
-// paths prefer long straight runs, and 180° reversals are forbidden outright —
-// that's what eliminates the "curl" hooks at sockets. The exit heading at the
-// source and the required arrival heading at the target come from the actual
-// handle sides (right-side output exits EAST, left-side input is entered moving
-// EAST, a bottom control socket exits SOUTH…), so the wire leaves and lands
-// perpendicular to the socket like a real routed wire should.
 export const DIR = { E: 0, W: 1, S: 2, N: 3 };
-const OPP = [1, 0, 3, 2];
-/** clearance kept between a routed wire and the nodes it passes (slightly
- *  roomier than the old 14 — more breathing space along node edges) */
-export const PAD = 20;
-/** straight run off each socket before the first turn — MUST exceed PAD so the
- *  routing endpoints sit outside every node's padded box (incl. their own) */
-export const STUB = PAD + 4;
-/** corner bevel = the base card bevel (14) + the clearance padding, so a wire
- *  sweeping around a node curves with the spacing, not inside it */
-export const BEVEL = 14 + PAD;
-const TURN_COST = 32; // px-equivalent penalty per corner → prefer straight runs
-const MAX_OBSTACLE_LINES = 48; // cap per axis (perf guard on huge graphs)
-/** does the axis-aligned segment a→b pass through rect r's PADDED interior?
- *  Running exactly ALONG the padded border is allowed (that's how paths hug). */
-function segmentHitsRect(a, b, r) {
-    const rx0 = r.x - PAD, ry0 = r.y - PAD, rx1 = r.x + r.w + PAD, ry1 = r.y + r.h + PAD;
-    if (a.y === b.y) {
-        const y = a.y;
-        if (y <= ry0 || y >= ry1)
-            return false;
-        const xmin = Math.min(a.x, b.x), xmax = Math.max(a.x, b.x);
-        return xmax > rx0 && xmin < rx1;
-    }
-    else {
-        const x = a.x;
-        if (x <= rx0 || x >= rx1)
-            return false;
-        const ymin = Math.min(a.y, b.y), ymax = Math.max(a.y, b.y);
-        return ymax > ry0 && ymin < ry1;
-    }
+export const OPP = [1, 0, 3, 2];
+/** clearance kept between a wire and the cards it passes, and what it settles for when they stand closer than that */
+const PADS = [20, 12, 6];
+export const PAD = PADS[0];
+/** straight run off each socket before the first turn; more than the clearance, so both ends of the search sit outside every padded card */
+const stubFor = (pad) => pad + 4;
+export const STUB = stubFor(PAD);
+const TURN_COST = 36;       // a corner costs as much as this many px, so long straight runs win
+const MAX_LINES = 72;       // lattice lines per axis: a guard for enormous diagrams
+const ALIGN = 1.5;          // measured sockets are fractional; anything under this is the same line
+const REACH = 260;          // cards further than this from the box around both ends cannot matter to a sane route
+
+const alongX = (d) => d === DIR.E || d === DIR.W;
+const forward = (d) => d === DIR.E || d === DIR.S;
+export const step = (p, d, by) => (alongX(d) ? { x: p.x + (d === DIR.E ? by : -by), y: p.y } : { x: p.x, y: p.y + (d === DIR.S ? by : -by) });
+
+/** does the segment a→b pass through r with `pad` around it? Running exactly along the padded edge is allowed: that is how a wire hugs a card. */
+export function hits(a, b, r, pad = PAD) {
+  const x0 = r.x - pad, y0 = r.y - pad, x1 = r.x + r.w + pad, y1 = r.y + r.h + pad;
+  if (a.y === b.y) return a.y > y0 && a.y < y1 && Math.max(a.x, b.x) > x0 && Math.min(a.x, b.x) < x1;
+  return a.x > x0 && a.x < x1 && Math.max(a.y, b.y) > y0 && Math.min(a.y, b.y) < y1;
 }
-function blocked(a, b, obstacles) {
-    for (const r of obstacles)
-        if (segmentHitsRect(a, b, r))
-            return true;
-    return false;
+const inside = (p, r, pad) => p.x > r.x - pad && p.x < r.x + r.w + pad && p.y > r.y - pad && p.y < r.y + r.h + pad;
+
+/** sorted lattice lines: the obstacles' (thinned when there are too many) and the ends', which are never dropped */
+function axis(lines, keep) {
+  let s = [...new Set(lines.map(Math.round))].sort((a, b) => a - b);
+  if (s.length > MAX_LINES) { const every = Math.ceil(s.length / MAX_LINES); s = s.filter((_, i) => i % every === 0 || i === s.length - 1); }
+  return [...new Set([...s, ...keep.map(Math.round)])].sort((a, b) => a - b);
 }
-function isInsideAny(p, obstacles) {
-    for (const r of obstacles)
-        if (p.x > r.x - PAD && p.x < r.x + r.w + PAD && p.y > r.y - PAD && p.y < r.y + r.h + PAD)
-            return true;
-    return false;
+
+/** Drop repeated points and merge runs that carry on in a line. */
+export function simplify(pts) {
+  const out = [];
+  for (const p of pts) {
+    const a = out[out.length - 1];
+    if (a && Math.abs(a.x - p.x) < .5 && Math.abs(a.y - p.y) < .5) continue;
+    const z = out[out.length - 2];
+    if (z && ((Math.abs(z.x - a.x) < .5 && Math.abs(a.x - p.x) < .5) || (Math.abs(z.y - a.y) < .5 && Math.abs(a.y - p.y) < .5))) out.pop();
+    out.push(p);
+  }
+  return out.length > 1 ? out : pts.slice(0, 2);
 }
-/** sorted unique axis: obstacle lines (thinned if too many) + must-keep lines
- *  (endpoints etc. — never thinned, so start/goal always resolve exactly). */
-function buildAxis(obstacleVals, keepVals) {
-    let s = [...new Set(obstacleVals.map((v) => Math.round(v)))].sort((a, b) => a - b);
-    if (s.length > MAX_OBSTACLE_LINES) {
-        const step = Math.ceil(s.length / MAX_OBSTACLE_LINES);
-        s = s.filter((_, i) => i % step === 0 || i === s.length - 1);
+
+/** The cheapest right-angled path from `source`, leaving with heading `exit`, to `target`, entered with heading `arrive`; null when there is none. */
+export function routeOrthogonal(source, target, obstacles, exit = DIR.E, arrive = DIR.E, pad = PAD) {
+  const stub = stubFor(pad), ox = [], oy = [];
+  for (const r of obstacles) { ox.push(r.x - pad, r.x + r.w + pad); oy.push(r.y - pad, r.y + r.h + pad); }
+  const X = axis(ox, [source.x, target.x, source.x + stub, source.x - stub, target.x + stub, target.x - stub, (source.x + target.x) / 2]);
+  const Y = axis(oy, [source.y, target.y, source.y + stub, source.y - stub, target.y + stub, target.y - stub, (source.y + target.y) / 2]);
+  const W = X.length, H = Y.length;
+  const at = (arr, v) => arr.indexOf(Math.round(v));
+  const sx = at(X, source.x), sy = at(Y, source.y), gx = at(X, target.x), gy = at(Y, target.y);
+
+  // Only the crossings the search touches are tested, and each only once.
+  const shut = new Int8Array(W * H).fill(-1);
+  const isShut = (ix, iy) => {
+    const c = iy * W + ix;
+    if (shut[c] < 0) { const p = { x: X[ix], y: Y[iy] }; shut[c] = obstacles.some((r) => inside(p, r, pad)) ? 1 : 0; }
+    return shut[c] === 1;
+  };
+  const cost = new Float64Array(W * H * 4).fill(Infinity), came = new Int32Array(W * H * 4).fill(-1), done = new Uint8Array(W * H * 4);
+  const guess = (ix, iy) => Math.abs(X[ix] - X[gx]) + Math.abs(Y[iy] - Y[gy]);
+
+  // a binary heap of [f, state]
+  const heap = [];
+  const push = (f, k) => {
+    heap.push([f, k]);
+    for (let i = heap.length - 1; i > 0;) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; }
+  };
+  const pop = () => {
+    const top = heap[0], last = heap.pop();
+    if (heap.length) {
+      heap[0] = last;
+      for (let i = 0; ;) {
+        const l = 2 * i + 1, r = l + 1; let m = i;
+        if (l < heap.length && heap[l][0] < heap[m][0]) m = l;
+        if (r < heap.length && heap[r][0] < heap[m][0]) m = r;
+        if (m === i) break;
+        [heap[m], heap[i]] = [heap[i], heap[m]]; i = m;
+      }
     }
-    return [...new Set([...s, ...keepVals.map((v) => Math.round(v))])].sort((a, b) => a - b);
-}
-/** drop near-duplicate consecutive points, then merge collinear runs. */
-function simplify(pts) {
-    if (pts.length < 2)
-        return pts;
-    const dedup = [pts[0]];
-    for (let i = 1; i < pts.length; i++) {
-        const a = dedup[dedup.length - 1], b = pts[i];
-        if (Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5)
-            continue;
-        dedup.push(b);
+    return top;
+  };
+
+  const first = (sy * W + sx) * 4 + exit;
+  cost[first] = 0; push(guess(sx, sy), first);
+  let goal = -1;
+  while (heap.length) {
+    const k = pop()[1];
+    if (done[k]) continue;
+    done[k] = 1;
+    const d = k & 3, cell = k >> 2, ix = cell % W, iy = (cell - ix) / W;
+    if (ix === gx && iy === gy) { goal = k; break; }
+    for (let nd = 0; nd < 4; nd++) {
+      if (nd === OPP[d]) continue;                       // no turning back: that is what curls at a socket
+      const nx = ix + (nd === DIR.E ? 1 : nd === DIR.W ? -1 : 0), ny = iy + (nd === DIR.S ? 1 : nd === DIR.N ? -1 : 0);
+      if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+      const nk = (ny * W + nx) * 4 + nd;
+      if (done[nk]) continue;
+      // the two ends may stand in a neighbour's padding
+      const last = nx === gx && ny === gy;
+      if (last && nd === OPP[arrive]) continue;
+      if (!last && !(nx === sx && ny === sy) && isShut(nx, ny)) continue;
+      const a = { x: X[ix], y: Y[iy] }, b = { x: X[nx], y: Y[ny] };
+      if (obstacles.some((r) => hits(a, b, r, pad))) continue;
+      // a wire may turn on the last point, straight into the socket's own run
+      const g = cost[k] + Math.abs(b.x - a.x) + Math.abs(b.y - a.y) + (nd === d ? 0 : TURN_COST) + (last && nd !== arrive ? TURN_COST : 0);
+      if (g < cost[nk]) { cost[nk] = g; came[nk] = k; push(g + guess(nx, ny), nk); }
     }
-    if (dedup.length < 3)
-        return dedup;
-    const out = [dedup[0]];
-    for (let i = 1; i < dedup.length - 1; i++) {
-        const a = out[out.length - 1], b = dedup[i], c = dedup[i + 1];
-        const collinear = (Math.abs(a.x - b.x) < 0.5 && Math.abs(b.x - c.x) < 0.5) ||
-            (Math.abs(a.y - b.y) < 0.5 && Math.abs(b.y - c.y) < 0.5);
-        if (!collinear)
-            out.push(b);
-    }
-    out.push(dedup[dedup.length - 1]);
-    return out;
+  }
+  if (goal < 0) return null;
+  const pts = [];
+  for (let k = goal; k >= 0; k = came[k]) { const cell = k >> 2, ix = cell % W; pts.push({ x: X[ix], y: Y[(cell - ix) / W] }); }
+  return simplify(pts.reverse());
 }
+
 /**
- * Route an orthogonal path from `source` to `target` around `obstacles`.
- * `exitDir` = heading the wire LEAVES the source socket with; `arriveDir` =
- * heading it must be moving when it ENTERS the target socket. Never returns
- * fewer than 2 points; falls back to a simple mid-split L when no clear route
- * exists (endpoint boxed in by overlapping obstacles).
+ * From socket to socket: the straight run off each one, and the route between.
+ * `exit` is the heading a wire leaves the source with; `arrive` the heading it
+ * is moving in when it enters the target.
  */
-export function routeOrthogonal(source, target, obstacles, exitDir = DIR.E, arriveDir = DIR.E) {
-    const keepX = [
-        source.x, target.x,
-        source.x + STUB, source.x - STUB,
-        target.x + STUB, target.x - STUB,
-        (source.x + target.x) / 2
-    ];
-    const keepY = [
-        source.y, target.y,
-        source.y + STUB, source.y - STUB,
-        target.y + STUB, target.y - STUB,
-        (source.y + target.y) / 2
-    ];
-    const ox = [], oy = [];
-    for (const r of obstacles) {
-        ox.push(r.x - PAD, r.x + r.w + PAD);
-        oy.push(r.y - PAD, r.y + r.h + PAD);
+export function routeSockets(source, target, obstacles, exit = DIR.E, arrive = DIR.E) {
+  // Two sockets facing each other need no search when nothing is between them,
+  // and in a gap narrower than both stubs a search would have to loop around
+  // to recover the heading it wants.
+  if (exit === arrive) {
+    const [main, cross] = alongX(exit) ? ['x', 'y'] : ['y', 'x'];
+    const gap = (forward(exit) ? 1 : -1) * (target[main] - source[main]);
+    const aligned = Math.abs(target[cross] - source[cross]) < ALIGN;
+    if (gap > 0 && (aligned || gap <= 2 * STUB)) {
+      const mid = (source[main] + target[main]) / 2;
+      const a = { ...source, [main]: mid }, b = { ...target, [main]: mid };
+      const clear = obstacles.every((r) => r.own || (!hits(source, a, r, 2) && !hits(a, b, r, 2) && !hits(b, target, r, 2)));
+      if (clear) return aligned ? [source, { ...target, [cross]: source[cross] }] : [source, a, b, target];
     }
-    const X = buildAxis(ox, keepX);
-    const Y = buildAxis(oy, keepY);
-    const W = X.length;
-    const nearest = (arr, v) => {
-        let b = 0;
-        for (let i = 1; i < arr.length; i++)
-            if (Math.abs(arr[i] - v) < Math.abs(arr[b] - v))
-                b = i;
-        return b;
-    };
-    const sx = nearest(X, source.x), sy = nearest(Y, source.y);
-    const gx = nearest(X, target.x), gy = nearest(Y, target.y);
-    // state = (cell, heading) — heading of the move that ENTERED the cell
-    const skey = (ix, iy, d) => (((iy * W + ix) << 2) | d) >>> 0;
-    const h = (ix, iy) => Math.abs(X[ix] - X[gx]) + Math.abs(Y[iy] - Y[gy]);
-    const g = new Map();
-    const came = new Map();
-    const startK = skey(sx, sy, exitDir);
-    g.set(startK, 0);
-    const open = [
-        { k: startK, ix: sx, iy: sy, d: exitDir, f: h(sx, sy) }
-    ];
-    const closed = new Set();
-    let goalK = -1;
-    let anyGoalK = -1; // goal reached with the WRONG heading — last-resort accept
-    let guard = 0;
-    while (open.length && guard++ < 30000) {
-        // pop-min (open stays small — linear scan beats re-sorting every pop)
-        let bi = 0;
-        for (let i = 1; i < open.length; i++)
-            if (open[i].f < open[bi].f)
-                bi = i;
-        const cur = open.splice(bi, 1)[0];
-        if (closed.has(cur.k))
-            continue;
-        closed.add(cur.k);
-        if (cur.ix === gx && cur.iy === gy) {
-            if (cur.d === arriveDir) {
-                goalK = cur.k;
-                break;
-            }
-            if (anyGoalK === -1)
-                anyGoalK = cur.k;
-            continue; // don't route THROUGH the socket cell
-        }
-        const moves = [
-            [cur.ix + 1, cur.iy, DIR.E],
-            [cur.ix - 1, cur.iy, DIR.W],
-            [cur.ix, cur.iy + 1, DIR.S],
-            [cur.ix, cur.iy - 1, DIR.N]
-        ];
-        for (const [nix, niy, nd] of moves) {
-            if (nix < 0 || niy < 0 || nix >= W || niy >= Y.length)
-                continue;
-            if (nd === OPP[cur.d])
-                continue; // NO 180° reversals — kills socket curls
-            const nk = skey(nix, niy, nd);
-            if (closed.has(nk))
-                continue;
-            const a = { x: X[cur.ix], y: Y[cur.iy] };
-            const b = { x: X[nix], y: Y[niy] };
-            // the socket cells themselves may sit within another node's padding
-            const isEndpointCell = (nix === gx && niy === gy) || (nix === sx && niy === sy);
-            if (!isEndpointCell && isInsideAny(b, obstacles))
-                continue;
-            if (blocked(a, b, obstacles))
-                continue;
-            const step = Math.abs(b.x - a.x) + Math.abs(b.y - a.y);
-            const ng = g.get(cur.k) + step + (nd !== cur.d ? TURN_COST : 0);
-            if (ng < (g.get(nk) ?? Infinity)) {
-                g.set(nk, ng);
-                came.set(nk, cur.k);
-                open.push({ k: nk, ix: nix, iy: niy, d: nd, f: ng + h(nix, niy) });
-            }
-        }
-    }
-    const endK = goalK !== -1 ? goalK : anyGoalK;
-    if (endK === -1) {
-        // boxed in — simple mid-split L, never null
-        const midX = (source.x + target.x) / 2;
-        return simplify([source, { x: midX, y: source.y }, { x: midX, y: target.y }, target]);
-    }
-    const pts = [];
-    let k = endK;
-    while (k !== undefined) {
-        const cell = k >> 2;
-        pts.push({ x: X[cell % W], y: Y[Math.floor(cell / W)] });
-        k = came.get(k);
-    }
-    pts.reverse();
-    // NOTE: endpoints stay on the (integer) lattice — within 0.5px of the real
-    // socket, invisible at wire stroke width. Substituting the exact fractional
-    // coords here made whole runs sub-pixel DIAGONAL, which silently disabled
-    // the corner bevels downstream (Math.sign on a 0.3px drift ≠ 0).
-    const clean = simplify(pts);
-    return clean.length < 2 ? [source, target] : clean;
+  }
+  let pts = null;
+  for (const pad of PADS) {
+    const s = step(source, exit, stubFor(pad)), t = step(target, OPP[arrive], stubFor(pad));
+    const x0 = Math.min(s.x, t.x) - REACH, x1 = Math.max(s.x, t.x) + REACH, y0 = Math.min(s.y, t.y) - REACH, y1 = Math.max(s.y, t.y) + REACH;
+    const near = obstacles.filter((r) => r.x < x1 && r.x + r.w > x0 && r.y < y1 && r.y + r.h > y0);
+    pts = routeOrthogonal(s, t, near, exit, arrive, pad) ?? (near.length < obstacles.length ? routeOrthogonal(s, t, obstacles, exit, arrive, pad) : null);
+    if (pts) break;
+  }
+  // boxed in on every side: a plain mid-split, never nothing
+  if (!pts) { const m = (source.x + target.x) / 2; return simplify([source, { x: m, y: source.y }, { x: m, y: target.y }, target]); }
+  // The search works on whole pixels; put its ends back on the sockets' own lines, so the runs into them stay straight.
+  const snap = (list, q, dir) => { const c = alongX(dir) ? 'y' : 'x', v = Math.round(q[c]); for (const p of list) { if (p[c] !== v) break; p[c] = q[c]; } };
+  snap(pts, source, exit); snap([...pts].reverse(), target, arrive);
+  return simplify([source, ...pts, target]);
 }
-/** SVG path with BEVELED corners (quadratic arcs) matching the node/button
- *  radius. Guards: straight-through, reversal, or diagonal joints render as
- *  plain lines — a bevel is only drawn on a genuine 90° corner. */
+
+/**
+ * The path with softened corners. A step to one side that is too small for two
+ * of them is taken as one slow bend instead of a kink. A joint that is not a
+ * right angle — straight through, back on itself, or slightly off because a
+ * measured socket is fractional — is left as a plain point.
+ */
 export function toBeveledPath(pts, radius = 14) {
-    if (pts.length < 2)
-        return '';
-    // epsilon-tolerant direction sign: the composed path mixes exact fractional
-    // socket points with integer lattice points, so a nominally-horizontal
-    // segment can carry ~0.5px of drift — a raw Math.sign would call it diagonal
-    // and skip the bevel. Anything under 1.5px reads as zero.
-    const sgn = (v) => (Math.abs(v) < 1.5 ? 0 : Math.sign(v));
-    let d = `M ${pts[0].x},${pts[0].y}`;
-    for (let i = 1; i < pts.length - 1; i++) {
-        const prev = pts[i - 1], cur = pts[i], next = pts[i + 1];
-        const inDx = sgn(cur.x - prev.x), inDy = sgn(cur.y - prev.y);
-        const outDx = sgn(next.x - cur.x), outDy = sgn(next.y - cur.y);
-        const diagonal = (inDx !== 0 && inDy !== 0) || (outDx !== 0 && outDy !== 0);
-        const reversal = inDx === -outDx && inDy === -outDy;
-        const straight = inDx === outDx && inDy === outDy;
-        if (diagonal || reversal || straight) {
-            d += ` L ${cur.x},${cur.y}`;
-            continue;
-        }
-        const inLen = Math.hypot(cur.x - prev.x, cur.y - prev.y);
-        const outLen = Math.hypot(next.x - cur.x, next.y - cur.y);
-        const r = Math.max(0, Math.min(radius, inLen / 2, outLen / 2));
-        d += ` L ${cur.x - inDx * r},${cur.y - inDy * r} Q ${cur.x},${cur.y} ${cur.x + outDx * r},${cur.y + outDy * r}`;
+  if (pts.length < 2) return '';
+  const f = (v) => Math.round(v * 100) / 100, at = (p) => `${f(p.x)},${f(p.y)}`, sgn = (v) => (Math.abs(v) < ALIGN ? 0 : Math.sign(v));
+  const len = (a, b) => Math.hypot(b.x - a.x, b.y - a.y), way = (a, b) => [sgn(b.x - a.x), sgn(b.y - a.y)];
+  const right = ([ax, ay], [bx, by]) => (ax === 0) !== (ay === 0) && (bx === 0) !== (by === 0) && (ax === 0) !== (bx === 0);
+  let d = `M${at(pts[0])}`;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const a = pts[i - 1], p = pts[i], b = pts[i + 1], z = pts[i + 2];
+    const from = way(a, p), to = way(p, b);
+    if (!right(from, to)) { d += ` L${at(p)}`; continue; }
+    if (z && len(p, b) < radius * 1.5) {
+      const on = way(b, z);
+      if (on[0] === from[0] && on[1] === from[1]) {
+        const r = Math.min(radius, len(a, p) / 2, len(b, z) / 2), s = { x: p.x - from[0] * r, y: p.y - from[1] * r }, e = { x: b.x + from[0] * r, y: b.y + from[1] * r };
+        d += ` L${at(s)} C${at(p)} ${at(b)} ${at(e)}`; i++; continue;
+      }
     }
-    const last = pts[pts.length - 1];
-    d += ` L ${last.x},${last.y}`;
-    return d;
+    const r = Math.min(radius, len(a, p) / 2, len(p, b) / 2);
+    d += ` L${f(p.x - from[0] * r)},${f(p.y - from[1] * r)} Q${at(p)} ${f(p.x + to[0] * r)},${f(p.y + to[1] * r)}`;
+  }
+  return `${d} L${at(pts[pts.length - 1])}`;
 }

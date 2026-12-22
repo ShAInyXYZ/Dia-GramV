@@ -6,7 +6,7 @@
   import { useSvelteFlow } from '@xyflow/svelte';
   import { describeChange } from '@dgv/core';
   import { dg, type HistEntry } from '../stores/diagram.svelte';
-  import { flash } from '../stores/hl.svelte';
+  import { goTo } from '../canvas/fit';
   import { ago } from '../time';
   import { kindInk, frameInk } from '../look';
 
@@ -52,14 +52,7 @@
   const dotOf = (g: Group) => g.type === 'node' && g.kind ? kindInk(g.kind) : g.type === 'frame' ? frameInk(liveOf('frame', g.id)?.tone) : 'var(--faint)';
   const who = (by: string) => (by === 'viewer' ? 'you' : by);
 
-  function go(type: string, id: string) {
-    if (type === 'meta') return;
-    if (type === 'edge') { const e = dg.edge(id); if (!e) return; flash(id); dg.select({ type: 'edge', id }); flow.fitView({ nodes: [{ id: e.source }, { id: e.target }], duration: 300, maxZoom: 1 }); return; }
-    const n = dg.node(id); if (!n) return;
-    flash(id); dg.select({ type: n.type === 'frame' ? 'frame' : 'node', id });
-    flow.fitView({ nodes: [{ id }], duration: 300, maxZoom: 1.1 });
-  }
-  function pick(g: Group) { expanded = expanded === g.key ? null : g.key; if (!g.gone) go(g.type, g.id); }
+  function pick(g: Group) { expanded = expanded === g.key ? null : g.key; if (!g.gone && g.type !== 'meta') goTo(flow, g.id); }
 </script>
 
 <div class="pane">
@@ -101,7 +94,7 @@
       {#each timeline as e, i (e.at + e.type + e.id + e.op + i)}
         <li data-tone={dg.isNew(e) ? 'info' : undefined}>
           <time>{ago(e.at, now)}</time>
-          <b><button class="jump" onclick={() => go(e.type, e.id)}>{describeChange(e)}</button></b>
+          <b><button class="jump" onclick={() => goTo(flow, e.id)}>{describeChange(e)}</button></b>
           <p><code>{e.id}</code> · {who(e.by)}</p>
         </li>
       {/each}
@@ -110,6 +103,7 @@
 </div>
 
 <style>
+  .pane :global(.nk-note) { color: var(--muted); }
   .pane { padding: 4px var(--body-inset) 24px; }
   .nk-section:first-child { margin-top: 0; }
   .modes { display: flex; gap: 2px; }
@@ -120,12 +114,12 @@
   .row:hover, .row.x { background: var(--s2); }
   .row.x { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
   .row.gone .lbl { color: var(--dim); }
-  .row .lbl em { font: 400 var(--fs-micro)/1 var(--font-mono); font-style: normal; color: var(--dim); }
+  .row .lbl em { font: 400 var(--fs-micro)/1 var(--font-mono); font-style: normal; color: var(--muted); }
   .dot { width: 6px; height: 6px; border-radius: 1.5px; flex: none; }
   .id { flex: none; font: 400 var(--fs-small)/1 var(--font-mono); }
   .lbl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
-  .n { font: 400 var(--fs-micro)/1 var(--font-mono); color: var(--dim); }
-  .when { flex: none; min-width: 52px; font: 400 var(--fs-micro)/1 var(--font-mono); color: var(--dim); text-align: right; }
+  .n { font: 400 var(--fs-micro)/1 var(--font-mono); color: var(--muted); }
+  .when { flex: none; min-width: 52px; font: 400 var(--fs-micro)/1 var(--font-mono); color: var(--muted); text-align: right; }
   .by { flex: none; min-width: 38px; font: 400 var(--fs-micro)/1 var(--font-mono); color: var(--muted); }
   .entries { margin: 0 -8px 6px; padding: 4px 8px 8px 22px; background: var(--s2); border-radius: 0 0 var(--r) var(--r); }
   .entry { display: flex; gap: 10px; align-items: baseline; margin-left: -8px; padding: 4px 0 4px 8px; border-left: 2px solid transparent; font: 400 var(--fs-small)/1.4 var(--font-sans); color: var(--muted); }

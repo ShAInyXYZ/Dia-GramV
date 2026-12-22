@@ -1,0 +1,18 @@
+/* Toast action — a toast that can still be taken back: toast("Deleted hero shot v4",
+   "info", { action: "Undo", onAction }). A quiet button at the end. This toast takes
+   the pointer (the others let it through); hover or focus holds it on screen. */
+.nk-toast:has(> .nk-toast-action) { pointer-events: auto; }
+.nk-toast-action { align-self: center; }
+.nk-toast-text { min-width: 0; }
+.nk-button.nk-toast-action { flex: none; max-width: 46%; min-height: 1.5rem; margin-block: -.25rem; margin-inline: .25rem -.375rem; padding-inline: .375rem; color: var(--text); }
+.nk-button.nk-toast-action:hover:not(:disabled) { color: var(--accent); }
+@media (pointer: coarse) {
+  .nk-toast:has(> .nk-toast-action) {
+    --action-inset: calc((var(--touch-target-h) - var(--toast-line)) / 2);
+    padding-block: max(.5625rem, var(--action-inset));
+  }
+  .nk-button.nk-toast-action {
+    min-height: var(--touch-target-h);
+    margin-block: calc(-1 * var(--action-inset));
+  }
+}

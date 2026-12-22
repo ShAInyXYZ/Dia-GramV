@@ -14,9 +14,14 @@
  * Returns a NEW doc — the caller decides whether to save.
  */
 import dagre from '@dagrejs/dagre';
-import { normalize, estimateHeight, NODE_W } from './model.js';
+import { normalize, placeUnpositioned } from './model.js';
+import { NODE_W, estimateHeight } from './card.js';
+import { labelSize, wireText } from './wires.js';
 
 const GAP = 48, PAD = 44, HEADER = 60, GROUP_PAD = 52, GROUP_GAP = 72, COL_GAP = 140;
+// Where wires run between cards there is room for them: side by side when they go
+// down past a card, and for what they say when they go across to the next one.
+const LANES = 64, DOWN = 76, ACROSS = [96, 220];
 
 export function layout(rawDoc, measured = {}, opts = {}) {
   const doc = normalize(structuredClone(rawDoc));
@@ -39,7 +44,8 @@ export function layout(rawDoc, measured = {}, opts = {}) {
       return { pos, width: w, height: Math.max(0, y - GAP) };
     }
     const g = new dagre.graphlib.Graph();
-    g.setGraph({ rankdir: dir, nodesep: GAP, ranksep: GAP + 16, marginx: 0, marginy: 0 });
+    const said = Math.max(0, ...inner.map((e) => (wireText(e) ? labelSize(wireText(e)).w : 0)));
+    g.setGraph({ rankdir: dir, ...(dir === 'LR' ? { nodesep: GAP, ranksep: Math.min(ACROSS[1], Math.max(ACROSS[0], said + 56)) } : { nodesep: LANES, ranksep: DOWN }), marginx: 0, marginy: 0 });
     g.setDefaultEdgeLabel(() => ({}));
     for (const n of nodes) { const s = sizeOf(n); g.setNode(n.id, { width: s.w, height: s.h }); }
     for (const e of inner) g.setEdge(e.source, e.target);
@@ -105,14 +111,47 @@ export function layout(rawDoc, measured = {}, opts = {}) {
   if (looseNodes.length) { const L = layoutNodes(looseNodes); roots.unshift({ kind: 'nodes', w: L.width, h: L.height, L, nodes: looseNodes }); }
   const totalW = roots.reduce((a, r) => a + r.w + COL_GAP, 0);
   const rowMax = Math.max(...roots.map((r) => r.w), Math.sqrt(totalW * 2400));
-  let cx = 0, rowY = 0, rowH = 0;
+  const rows = [[]];
+  let cx = 0;
   for (const r of roots) {
-    if (cx > 0 && cx + r.w > rowMax) { cx = 0; rowY += rowH + COL_GAP; rowH = 0; }
-    if (r.kind === 'frame') laid.get(r.id).place(cx, rowY);
-    else for (const n of r.nodes) { const p = r.L.pos.get(n.id); n.position = { x: cx + p.x, y: rowY + p.y }; }
-    cx += r.w + COL_GAP; rowH = Math.max(rowH, r.h);
+    if (cx > 0 && cx + r.w > rowMax) { cx = 0; rows.push([]); }
+    r.x = cx; rows.at(-1).push(r); cx += r.w + COL_GAP;
   }
+  const width = Math.max(0, ...rows.map((row) => row.at(-1) ? row.at(-1).x + row.at(-1).w : 0));
+  const rootOf = (n) => { let id = validFrame(n.frame) ? n.frame : null; const seen = new Set(); while (id && validFrame(frameById.get(id).parent) && !seen.has(id)) { seen.add(id); id = frameById.get(id).parent; } return id; };
+  let rowY = 0;
+  rows.forEach((row, i) => {
+    if (i) {
+      // A row below the first stands under what its wires go to, not at the left margin.
+      for (const r of row) {
+        const mine = (n) => rootOf(n) === (r.kind === 'frame' ? r.id : null), ends = [];
+        for (const e of doc.edges) { const a = byId.get(e.source), b = byId.get(e.target); if (a && b && mine(a) !== mine(b)) { const o = mine(a) ? b : a; if (o.placed) ends.push(o.position.x + NODE_W / 2); } }
+        r.want = ends.length ? ends.reduce((x, y) => x + y, 0) / ends.length - r.w / 2 : r.x;
+      }
+      row.sort((a, b) => a.want - b.want);
+      let from = 0, rest = row.reduce((w, r) => w + r.w + COL_GAP, -COL_GAP);
+      for (const r of row) { r.x = Math.max(from, Math.min(r.want, Math.max(from, width - rest))); from = r.x + r.w + COL_GAP; rest -= r.w + COL_GAP; }
+    }
+    for (const r of row) {
+      if (r.kind === 'frame') laid.get(r.id).place(r.x, rowY);
+      else for (const n of r.nodes) { const p = r.L.pos.get(n.id); n.position = { x: r.x + p.x, y: rowY + p.y }; }
+    }
+    for (const n of doc.nodes) if (row.some((r) => (r.kind === 'frame' ? r.id : null) === rootOf(n))) n.placed = true;
+    rowY += Math.max(0, ...row.map((r) => r.h)) + COL_GAP;
+  });
+  for (const n of doc.nodes) delete n.placed;
   for (const n of doc.nodes) n.position = { x: Math.round(n.position.x), y: Math.round(n.position.y) };
   for (const f of doc.frames) { f.position = { x: Math.round(f.position.x), y: Math.round(f.position.y) }; f.size = { width: Math.round(f.size.width), height: Math.round(f.size.height) }; }
   return doc;
+}
+
+/**
+ * Give every element that has no place one. A document that says nothing about
+ * where things go is laid out whole — a column of unrelated cards is not a map —
+ * and one that does keeps everything where it is, with the newcomers fitted in.
+ */
+export function arrange(rawDoc) {
+  const doc = normalize(rawDoc);
+  if (doc.nodes.length && !doc.nodes.some((n) => n.position)) return layout(doc);
+  return placeUnpositioned(doc).doc;
 }

@@ -1,0 +1,59 @@
+/* Button grid — place related .nk-button controls in a named group.
+   The default, data-corners="individual", rounds each button. With
+   data-corners="grouped" only the four outside corners get the large radius.
+   Set --nk-columns on the grid, including at breakpoints. Use one direct
+   button per cell in reading order. */
+.nk-button-grid {
+  --nk-columns: 2;
+  --nk-grid-radius: var(--r-panel);
+  display: grid;
+  grid-template-columns: repeat(var(--nk-columns), minmax(0, 1fr));
+  gap: var(--gap);
+}
+.nk-button-grid:where(:has(> .nk-step-card)) { --nk-grid-radius: var(--r-card, var(--r-panel)); }
+.nk-button-grid > .nk-button {
+  width: 100%;
+  min-width: 0;
+  border-radius: var(--nk-grid-radius);
+  corner-shape: var(--corner, round);
+}
+.nk-button-grid[data-corners="grouped"] { gap: var(--sp-2); }
+.nk-button-grid[data-corners="grouped"] > .nk-button {
+  border-radius: var(--r-lg);
+  corner-shape: var(--corner, round);
+}
+.nk-button-grid[data-corners="grouped"] > .nk-button:focus-visible { z-index: 1; }
+
+/* Keep the rim and focus outline on the button itself. First and last own
+   opposite corners. The column count locates the other two, even in RTL. */
+@supports (width: calc(sibling-index() * 1px)) {
+  .nk-button-grid[data-corners="grouped"] > .nk-button {
+    --last-column: calc(1 + mod(sibling-count() - 1, var(--nk-columns)));
+    --first-row-end: min(var(--nk-columns), sibling-count());
+    --last-row-start: calc(sibling-count() - var(--last-column) + 1);
+    /* A distance of zero selects the outer radius. All other cells keep the inset. */
+    border-start-end-radius: max(var(--r-lg), var(--nk-grid-radius) * (1 - abs(sibling-index() - var(--first-row-end))));
+    border-end-start-radius: max(var(--r-lg), var(--nk-grid-radius) * (1 - abs(sibling-index() - var(--last-row-start))));
+    corner-shape: var(--corner, round);
+  }
+  .nk-button-grid[data-corners="grouped"] > .nk-button:first-child {
+    border-start-start-radius: var(--nk-grid-radius);
+    corner-shape: var(--corner, round);
+  }
+  .nk-button-grid[data-corners="grouped"] > .nk-button:last-child {
+    /* Fill a short final row without a second, empty corner. */
+    grid-column: var(--last-column) / -1;
+    border-end-end-radius: var(--nk-grid-radius);
+    corner-shape: var(--corner, round);
+  }
+}
+@supports not (width: calc(sibling-index() * 1px)) {
+  .nk-button-grid[data-corners="grouped"] {
+    border-radius: var(--nk-grid-radius);
+    corner-shape: var(--corner, round);
+    overflow: clip;
+  }
+  .nk-button-grid[data-corners="grouped"] > .nk-button:focus-visible {
+    outline-offset: calc(-1 * (var(--focus-w) + var(--focus-offset)));
+  }
+}

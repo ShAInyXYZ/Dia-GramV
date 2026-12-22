@@ -1,0 +1,130 @@
+/* Tab Notches — opt-in decoration; native tab/link semantics stay with the host.
+   data-notch="shoulders|inset" belongs on .nk-tabs-list; shoulders also need
+   .nk-tab-shoulder SVG inside each .nk-tab (or <TabNotch/> in Svelte).
+   Bottom-base shoulders sit +1px into their edge; data-notch-base="top"
+   rotates the face and uses -1px. Default shoulders retain tab-state styling.
+   Joined variant: <TabNotch variant="joined"/> or SVG data-notch-variant="joined"
+   with .nk-tab-shoulder-face and .nk-tab-shoulder-outline paths. Its face bleeds
+   outward to hide a host border without an inward mask lip. --nk-notch-fill
+   matches the outside surface (default: active tab surface); --nk-notch-stroke
+   matches the border (default: tab line); --nk-notch-stroke-width defaults to 1px.
+   Allow visible overflow and align the curve endpoint to the host border centre.
+   Svelte Tabs exposes notchVariant="joined". Default scrolling includes 1px
+   seam bleed; data-notch-scroll="false" opts static hosts into visible overflow.
+   init() maps vertical wheels to horizontal scrolling on overflowing lists.
+   --nk-tab-active-bg defaults to --s1; --nk-tab-line defaults to --line2.
+   Text uses --text; only the small curved marker uses --accent. */
+.nk-tabs-list[data-notch] {
+  align-items: flex-end;
+  gap: 0;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  isolation: isolate;
+  box-shadow: inset 0 -1px 0 var(--nk-tab-line, var(--line2));
+}
+.nk-tabs-list[data-notch] > .nk-tab {
+  flex: none;
+  justify-content: center;
+  isolation: isolate;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--fs-body);
+}
+.nk-tabs-list[data-notch] > .nk-tab:hover,
+.nk-tabs-list[data-notch] > .nk-tab:is([aria-selected="true"], [aria-current="page"]) { color: var(--text); }
+.nk-tabs-list[data-notch] > .nk-tab::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  left: 50%;
+  margin-left: 0;
+  transform: translateX(-50%);
+  border-radius: 0;
+  background: transparent;
+}
+.nk-tabs-list[data-notch] > .nk-tab:is([aria-selected="true"], [aria-current="page"])::after { background: var(--accent); }
+.nk-tab-shoulder { display: none; }
+.nk-tabs-list[data-notch="shoulders"] {
+  --nk-tab-pad: 2.375rem;
+  --nk-tab-height: 2rem;
+  --nk-tab-label-inset: .25rem;
+}
+.nk-tabs-list[data-notch="shoulders"] > .nk-tab {
+  top: 1px;
+  min-width: 7rem;
+  height: var(--nk-tab-height);
+  padding: 0 var(--nk-tab-pad) var(--nk-tab-label-inset);
+}
+.nk-tabs-list[data-notch="shoulders"] > .nk-tab + .nk-tab { margin-left: -.625rem; }
+.nk-tabs-list[data-notch="shoulders"][data-notch-base="top"] {
+  align-items: flex-start;
+  box-shadow: inset 0 1px 0 var(--nk-tab-line, var(--line2));
+}
+.nk-tabs-list[data-notch="shoulders"][data-notch-base="top"] > .nk-tab {
+  top: -1px;
+  padding-top: var(--nk-tab-label-inset);
+  padding-bottom: 0;
+}
+.nk-tabs-list[data-notch="shoulders"]:not([data-notch-scroll="false"]) {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 1px;
+  margin-bottom: -1px;
+}
+.nk-tabs-list[data-notch="shoulders"][data-notch-base="top"]:not([data-notch-scroll="false"]) {
+  padding-top: 1px;
+  padding-bottom: 0;
+  margin-top: -1px;
+  margin-bottom: 0;
+}
+.nk-tabs-list[data-notch="shoulders"][data-notch-scroll="false"] {
+  overflow: visible;
+}
+.nk-tabs-list[data-notch="shoulders"] .nk-tab-shoulder {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%; height: 100%;
+  z-index: -1;
+  pointer-events: none;
+}
+.nk-tabs-list[data-notch="shoulders"][data-notch-base="top"] .nk-tab-shoulder { transform: rotate(180deg); }
+.nk-tab-shoulder path { fill: transparent; stroke: transparent; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.nk-tab:hover:not(:disabled) .nk-tab-shoulder path { fill: var(--s2); }
+.nk-tab:is([aria-selected="true"], [aria-current="page"]) .nk-tab-shoulder path { fill: var(--nk-tab-active-bg, var(--s1)); stroke: var(--nk-tab-line, var(--line2)); }
+/* Only the joined variant owns a persistent face and host outline. Keep its
+   closed face separate from the open stroke so no line crosses the base. */
+.nk-tab-shoulder[data-notch-variant="joined"] { overflow: visible; }
+.nk-tab .nk-tab-shoulder[data-notch-variant="joined"] .nk-tab-shoulder-face {
+  fill: var(--nk-notch-fill, var(--nk-tab-active-bg, var(--s1)));
+  stroke: none;
+}
+.nk-tab .nk-tab-shoulder[data-notch-variant="joined"] .nk-tab-shoulder-outline {
+  fill: none;
+  stroke: var(--nk-notch-stroke, var(--nk-tab-line, var(--line2)));
+  stroke-width: var(--nk-notch-stroke-width, 1px);
+}
+.nk-tabs-list[data-notch="shoulders"] > .nk-tab::after {
+  top: 0; bottom: auto; width: 1.75rem; height: var(--notch-depth);
+  mask: var(--edge-notch);
+}
+.nk-tabs-list[data-notch="shoulders"][data-notch-base="top"] > .nk-tab::after {
+  top: auto;
+  bottom: 0;
+  transform: translateX(-50%) rotate(180deg);
+}
+.nk-tabs-list[data-notch="inset"] { --nk-tab-pad: 1.375rem; --nk-tab-height: 2.625rem; gap: 2px; }
+.nk-tabs-list[data-notch="inset"] > .nk-tab { min-width: 5.25rem; height: var(--nk-tab-height); padding: 0 var(--nk-tab-pad) .1875rem; }
+.nk-tabs-list[data-notch="inset"] > .nk-tab::after {
+  bottom: 0; width: 2.125rem; height: .375rem;
+  mask: none;
+  clip-path: path("M 0 6 C 4 6 4 0 10 0 H 24 C 30 0 30 6 34 6 Z");
+}
+.nk-tabs-list[data-notch="inset"] > .nk-tab:hover:not(:disabled):not([aria-selected="true"]):not([aria-current="page"])::after { background: var(--line2); }
+.nk-tabs-list[data-notch] > .nk-tab:focus-visible { outline-offset: -4px; }
+
+.nk-tabs-list[data-notch]::-webkit-scrollbar { display: none; }
+
+.nk-tabs:has(> .nk-tabs-list[data-notch="shoulders"]) > .nk-tab-panel { background: var(--nk-tab-active-bg, var(--s1)); }

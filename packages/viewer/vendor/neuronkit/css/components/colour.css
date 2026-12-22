@@ -17,15 +17,19 @@
    --colour-w is the dial's diameter (232px); in .is-compact, the whole
    width. The hues and the field's black and white are colour data, the only
    literal colours here. */
+/* The readings sit beside the dial while there is room and wrap under it
+   when there is not (a phone, a narrow panel). */
 .nk-colour {
-  --colour-w: 232px;
-  display: grid;
-  grid-template-columns: var(--colour-w) minmax(196px, 1fr);
+  --colour-w: 14.5rem;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 18px;
+  gap: 1.125rem;
   width: max-content;
+  max-width: 100%;
 }
-.nk-colour.is-compact { grid-template-columns: var(--colour-w); gap: 14px; }
+.nk-colour > .nk-colour-readings { flex: 1 1 12.25rem; min-width: min(12.25rem, 100%); }
+.nk-colour.is-compact { flex-direction: column; align-items: stretch; width: var(--colour-w); gap: .875rem; }
 
 /* ---- the dial ---- */
 .nk-colour-dial {
@@ -39,7 +43,8 @@
   touch-action: none;
 }
 .nk-colour-dial.is-turning { cursor: grabbing; }
-.nk-colour-dial:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: var(--focus-offset); }
+.nk-colour-dial:has(> .nk-colour-ring-thumb:focus-visible) { outline: var(--focus-w) solid var(--focus); outline-offset: var(--focus-offset); }
+.nk-colour-ring-thumb:focus-visible { outline: none; }
 .nk-colour-lamp {
   position: absolute;
   left: 50%;
@@ -71,8 +76,8 @@
 }
 .nk-colour-ring-thumb::after, .nk-colour-thumb::after {
   content: '';
-  width: 6px;
-  height: 6px;
+  width: .375rem;
+  height: .375rem;
   border-radius: 1.5px;
   background: var(--c);
   box-shadow: 0 0 0 1px rgba(0, 0, 0, .55);
@@ -93,7 +98,7 @@
   position: relative;
   width: 68%;
   aspect-ratio: 1;
-  border-radius: calc(7px * var(--corner-k, 1)); corner-shape: var(--corner, round);
+  border-radius: calc(.4375rem * var(--corner-k, 1)); corner-shape: var(--corner, round);
   background:
     linear-gradient(to top, #000, transparent),
     linear-gradient(to right, #fff, hsl(var(--h, 0) 100% 50%));
@@ -115,9 +120,9 @@
   top: calc(var(--y) * 100%);
   display: grid;
   place-items: center;
-  width: 18px;
-  height: 18px;
-  margin: -9px 0 0 -9px;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: -.5625rem 0 0 -.5625rem;
   border: 1px solid transparent;
   border-radius: 50%;
   background: var(--shell);
@@ -126,16 +131,16 @@
 }
 
 /* ---- the readings ---- */
-.nk-colour-readings { display: grid; gap: 8px; min-width: 0; }
-.nk-colour-lenses { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; border: 1px solid transparent; border-radius: calc(6px * var(--corner-k, 1)); corner-shape: var(--corner, round); background: var(--inset); }
+.nk-colour-readings { display: grid; gap: .5rem; min-width: 0; }
+.nk-colour-lenses { display: grid; grid-template-columns: 1fr 1fr; gap: .1875rem; padding: .1875rem; border: 1px solid transparent; border-radius: calc(.375rem * var(--corner-k, 1)); corner-shape: var(--corner, round); background: var(--inset); }
 .nk-colour-lens {
   position: relative;
   display: flex;
   align-items: flex-end;
-  height: 34px;
-  padding: 0 7px 5px;
+  height: 2.125rem;
+  padding: 0 .4375rem .3125rem;
   border: 0;
-  border-radius: calc(4px * var(--corner-k, 1)); corner-shape: var(--corner, round);
+  border-radius: calc(.25rem * var(--corner-k, 1)); corner-shape: var(--corner, round);
   background: var(--lens-glass), var(--c);
   box-shadow: var(--lens-shade);
   font: 500 var(--fs-micro)/1 var(--font-mono);
@@ -143,7 +148,7 @@
   text-align: start;
 }
 .nk-colour-lens > span {   /* the printed label sits on a small plate so it reads on any colour */
-  padding: 2px 4px 2px 5px;
+  padding: 2px .25rem 2px .3125rem;
   border-radius: 2px;
   background: color-mix(in srgb, var(--bg) 78%, transparent);
   color: var(--muted);
@@ -151,17 +156,17 @@
 button.nk-colour-lens { cursor: pointer; }
 button.nk-colour-lens:hover > span { color: var(--text); }
 button.nk-colour-lens:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: var(--focus-offset); }
-.nk-colour-row { display: flex; align-items: center; gap: 6px; }
+.nk-colour-row { display: flex; align-items: center; gap: .375rem; }
 .nk-colour-row .nk-input { flex: 1; min-width: 0; }
 .nk-colour-row .nk-input input { font-family: var(--font-mono); font-weight: 400; text-transform: lowercase; }
 .nk-colour-readings .nk-choice { justify-self: start; }
-.nk-colour-scrubs { display: grid; gap: 4px; }
+.nk-colour-scrubs { display: grid; gap: .25rem; }
 .nk-colour-scrubs[hidden] { display: none; }
 .nk-colour-track {   /* what the channel does, under its number */
   position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: 3px;
+  left: .625rem;
+  right: .625rem;
+  bottom: .1875rem;
   height: 2px;
   border-radius: 1px;
   background: var(--track-c, var(--line2));

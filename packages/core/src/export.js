@@ -35,17 +35,9 @@ export function toMermaid(rawDoc) {
   // quote. One helper for nodes, frames and edges: they all failed the same
   // way, and a second copy of this rule is a third failure waiting.
   const q = (v) => `"${String(v ?? '').replace(/"/g, '#quot;')}"`;
-  const shape = (n) => {
-    const s = NODE_KINDS[n.kind]?.shape;
-    const t = q(n.label);
-    if (s === 'cylinder') return `[(${t})]`;
-    if (s === 'pill') return `([${t}])`;
-    if (s === 'hexagon') return `{{${t}}}`;
-    if (s === 'skew') return `[/${t}/]`;
-    if (s === 'diamond') return `{${t}}`;
-    if (s === 'dashed') return `[${t}]`;
-    return `[${t}]`;
-  };
+  // the nearest thing mermaid has to each part; everything else is a box
+  const WRAP = { db: ['[(', ')]'], cache: ['[(', ')]'], api: ['([', '])'], bridge: ['{{', '}}'], queue: ['[/', '/]'], model: ['{', '}'] };
+  const shape = (n) => (WRAP[n.kind] ?? ['[', ']']).join(q(n.label));
   const L = ['flowchart LR'];
   const emitNode = (n, ind) => L.push(`${ind}${safe(n.id)}${shape(n)}`);
   const walk = (fid, ind) => {

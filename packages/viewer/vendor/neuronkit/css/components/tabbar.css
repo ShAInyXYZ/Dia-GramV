@@ -1,0 +1,86 @@
+/* Tab bar — a phone's bottom navigation: three to five places, icon over a
+   micro label, the current one lit in the accent. Sticks to the foot of its
+   scroller; .is-fixed pins it to the screen. Clears the home indicator.
+
+   <nav class="nk-tabbar" aria-label="Sections">
+     <a class="nk-tabbar-item" href="#runs" aria-current="page"><svg class="nk-icon"><use href="icons/icons.svg#play"/></svg>Runs</a>
+     <a class="nk-tabbar-item" href="#alerts"><svg class="nk-icon"><use href="icons/icons.svg#bell"/></svg>Alerts<span class="nk-badge" data-tone="crit">3</span></a>
+   </nav> */
+.nk-tabbar {
+  position: sticky;
+  container: nk-tabbar / inline-size;
+  font-size: var(--fs-micro);
+  bottom: 0;
+  z-index: var(--z-raised);
+  display: flex;
+  padding-block-end: env(safe-area-inset-bottom, 0px);
+  border-block-start: 1px solid var(--line);
+  background: var(--bg);
+}
+.nk-tabbar.is-fixed { position: fixed; inset: auto 0 0; }
+.nk-tabbar-item {
+  position: relative;
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: .25rem;
+  min-width: 0;
+  min-height: 3.25rem;
+  /* Center a single line and keep the icon row level when a label wraps. */
+  padding: max(.375rem, (1.75rem - var(--fs-micro)) / 2) .25rem;
+  border: 0;
+  background: transparent;
+  color: var(--dim);
+  font: 400 var(--fs-micro)/1 var(--font-sans);
+  text-decoration: none;
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.nk-tabbar-item .nk-icon { width: 1.25rem; height: 1.25rem; }
+.nk-tabbar-item:hover { color: var(--muted); }
+.nk-tabbar-item[aria-current="page"] { color: var(--accent); }
+/* The mark sits on the bar's rim. Keyboard focus can move independently. */
+.nk-tabbar-item[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  inset-block-start: -1px;
+  inset-inline: 0;
+  margin-inline: auto;
+  inline-size: min(1.75rem, 100%);
+  block-size: var(--notch-depth);
+  background: currentColor;
+  mask: var(--edge-notch);
+  pointer-events: none;
+}
+@media (forced-colors: active) {
+  .nk-tabbar-item[aria-current="page"]::after { forced-color-adjust: none; background: Highlight; }
+}
+.nk-tabbar-item:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: calc(-2 * var(--focus-w)); }
+.nk-tabbar-item > .nk-badge {
+  position: absolute;
+  /* The link chooses the trailing edge. The number keeps its suffix in RTL.
+     Leave one stroke of clearance inside the focus ring. */
+  align-self: flex-end;
+  direction: ltr;
+  top: max(3 * var(--focus-w), .375rem);
+  margin-inline: max(3 * var(--focus-w) - .25rem, 50% - 2.5rem);
+  padding-inline: .0625rem;
+  white-space: nowrap;
+}
+.nk-tabbar-item > .nk-badge[data-tone] { background: color-mix(in srgb, var(--tone) 16%, var(--bg)); }
+.nk-tabbar-item > .nk-badge[hidden] { display: none; }
+/* Size for five links. Per link allow 2.125rem for icon and clearance,
+   plus 2em on each side so a 99+ count fits in either direction. A single
+   bar-wide query keeps fractionally different link widths in the same row.
+   Keep the space while a count is hidden so taps stay put. */
+@container nk-tabbar (width < calc(5 * (2.125rem + 4em))) {
+  .nk-tabbar-item > .nk-badge { align-self: center; margin-inline: 0; }
+  .nk-tabbar:has(> .nk-tabbar-item > .nk-badge) .nk-tabbar-item > .nk-icon { margin-block-start: 1rem; }
+}
+@container nk-tabbar (width < 10rem) {
+  .nk-tabbar-item > .nk-badge { padding-inline: 0; }
+}

@@ -2,3 +2,10 @@
    component uses resets font-variant-numeric, so it is re-asserted here.
    neuronkit.css imports it after every component. */
 :is(body, body *) { font-variant-numeric: tabular-nums !important; }
+
+/* iOS zooms the page into any field under 16px. On touch a field never
+   prints smaller than 1rem, even in a compact control; last, so it wins
+   over the compact variant without enlarging the page root. */
+@media (pointer: coarse) {
+  .nk-field input, .nk-field textarea, .nk-input input, .nk-stepper input { font-size: max(1rem, 1em); }
+}

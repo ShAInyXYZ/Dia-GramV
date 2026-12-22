@@ -1,6 +1,8 @@
 /* Timeline — what happened, newest first: the time in mono, a lamp on a rail
    (toned when the event matters), a title and an optional line of detail.
    Quiet events stay unlit, so the ones that went wrong stand out.
+   .is-linked uses round markers. .is-horizontal sets the same markers
+   in a row with times above and event titles below.
 
    <ol class="nk-timeline">
      <li data-tone="crit"><time>12:41</time><b>ledger-api unhealthy</b><p>GET /healthz 503</p></li>
@@ -10,16 +12,16 @@
 .nk-timeline > li {
   position: relative;
   display: grid;
-  grid-template-columns: 52px minmax(0, 1fr);
-  column-gap: 32px;
-  padding-bottom: 16px;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  column-gap: 2rem;
+  padding-bottom: 1rem;
 }
 .nk-timeline > li::before {          /* the lamp */
   content: '';
   position: absolute;
-  top: 4px;
-  inset-inline-start: 64px;
-  width: 7px; height: 7px;
+  top: calc(.25rem + var(--event-offset, 0rem));
+  inset-inline-start: 4rem;
+  width: .4375rem; height: .4375rem;
   border-radius: 1.5px;
   background: var(--tone, var(--lamp-off-dim));
   box-shadow: 0 0 0 1px rgba(0,0,0,.55);
@@ -27,13 +29,144 @@
 .nk-timeline > li:not(:last-child)::after {   /* the rail */
   content: '';
   position: absolute;
-  top: 16px; bottom: 2px;
-  inset-inline-start: 67px;
+  top: calc(1rem + var(--event-offset, 0rem)); bottom: 2px;
+  inset-inline-start: 4.1875rem;
   width: 1px;
   background: var(--line);
 }
-.nk-timeline time { grid-row: span 2; color: var(--dim); font: 400 var(--fs-micro)/15px var(--font-mono); text-align: end; }
-.nk-timeline b { color: var(--muted); font: 500 var(--fs-small)/15px var(--font-sans); }
-.nk-timeline > li[data-tone] b { color: var(--text); }
-.nk-timeline p { margin-top: 3px; color: var(--dim); font: 400 var(--fs-small)/1.45 var(--font-sans); }
+.nk-timeline time { grid-row: span 2; color: var(--dim); font: 400 var(--fs-micro)/.9375rem var(--font-mono); text-align: end; }
+.nk-timeline > li > b, .nk-timeline > li > .nk-disclosure > summary > b { color: var(--muted); font: 500 var(--fs-small)/.9375rem var(--font-sans); }
+.nk-timeline > li[data-tone] > b, .nk-timeline > li[data-tone] > .nk-disclosure > summary > b { color: var(--text); }
+.nk-timeline > li > .nk-stages { grid-column: 2; margin-block-start: var(--sp-5); }
+.nk-timeline > li > .nk-stages.is-vertical > li:last-child { padding-block-end: 0; }
+.nk-timeline p { margin-top: .1875rem; color: var(--dim); font: 400 var(--fs-small)/1.45 var(--font-sans); }
 .nk-timeline p code { font: 400 var(--fs-micro)/1 var(--font-mono); color: var(--muted); }
+
+/* A native disclosure can hold a long event. Keep the lamp, time, summary
+   and revealed text aligned to the first line as the entry grows. */
+.nk-timeline > li:has(> .nk-disclosure) {
+  --event-offset: calc((var(--control-h) - .9375rem) / 2);
+}
+.nk-timeline > li > time { padding-block-start: var(--event-offset, 0); }
+.nk-timeline > li > .nk-disclosure { border: 0; overflow-wrap: anywhere; }
+.nk-timeline > li > .nk-disclosure > summary {
+  min-height: var(--control-h);
+  padding: var(--event-offset, .5rem) 0;
+  align-items: flex-start;
+  line-height: .9375rem;
+}
+.nk-timeline > li > .nk-disclosure > summary::before {
+  order: 1;
+  margin-inline-start: auto;
+  margin-block-start: .25rem;
+}
+.nk-timeline > li > .nk-disclosure > summary:focus-visible { outline-offset: var(--focus-offset); }
+.nk-timeline > li > .nk-disclosure > .nk-disclosure-body { padding: 0 0 var(--sp-2); }
+
+/* Linked timeline. Use .is-linked for a column or .is-horizontal for a row.
+   The same centre and clearance set both ends of each connector. */
+.nk-timeline:is(.is-linked, .is-horizontal) {
+  --event-size: .625rem;
+  --event-line: 1.125rem;
+  --event-axis: calc(max(2.5rem, var(--control-h)) / 2);
+  --event-inset: calc(var(--event-axis) - var(--event-line) / 2);
+  --event-stop: calc(var(--event-size) / 2 + var(--sp-1));
+  --event-rail: 2px;
+  min-width: 0;
+}
+.nk-timeline:is(.is-linked, .is-horizontal) > li {
+  --event-offset: 0rem;
+  --event-column: 3.25rem;
+  --event-centre: calc(var(--event-column) + 1rem);
+  grid-template-columns: var(--event-column) minmax(0, 1fr);
+  padding-block: var(--event-inset);
+  overflow-wrap: anywhere;
+}
+.nk-timeline:is(.is-linked, .is-horizontal) > li::before {
+  top: calc(var(--event-axis) - var(--event-size) / 2);
+  inset-inline-start: calc(var(--event-centre) - var(--event-size) / 2);
+  width: var(--event-size);
+  height: var(--event-size);
+  border-radius: 50%;
+  border: 2px solid var(--tone, var(--dim));
+  background: var(--tone, transparent);
+  box-shadow: none;
+}
+.nk-timeline:is(.is-linked, .is-horizontal) > li:not(:last-child)::after {
+  inset-inline-start: calc(var(--event-centre) - var(--event-rail) / 2);
+  top: calc(var(--event-axis) + var(--event-stop));
+  bottom: calc(var(--event-stop) - var(--event-axis));
+  width: var(--event-rail);
+  border-radius: var(--r-pill);
+  background: var(--line2);
+}
+.nk-timeline:is(.is-linked, .is-horizontal) > li > time {
+  color: var(--muted);
+  font-size: var(--fs-small);
+  line-height: var(--event-line);
+  font-variant-numeric: tabular-nums;
+}
+.nk-timeline:is(.is-linked, .is-horizontal) > li > b,
+.nk-timeline:is(.is-linked, .is-horizontal) > li > .nk-disclosure > summary > b {
+  color: var(--text);
+  font: 500 var(--fs-body)/var(--event-line) var(--font-sans);
+}
+.nk-timeline:is(.is-linked, .is-horizontal) > li > .nk-disclosure {
+  min-width: 0;
+  margin-block: calc(-1 * var(--event-inset));
+}
+.nk-timeline:is(.is-linked, .is-horizontal) > li > .nk-disclosure > summary {
+  gap: var(--sp-4);
+  padding-block: var(--event-inset);
+}
+.nk-timeline:is(.is-linked, .is-horizontal) > li > .nk-disclosure > summary::before {
+  margin: .3125rem .125rem 0;
+}
+.nk-timeline:is(.is-linked, .is-horizontal) > li > .nk-disclosure > .nk-disclosure-body {
+  padding-bottom: var(--event-inset);
+}
+
+/* Equal columns keep the marker centres one item width apart, even when
+   a title wraps or a disclosure opens. Long histories scroll within the row. */
+.nk-timeline.is-horizontal {
+  --event-inset: calc((var(--control-h) - var(--event-line)) / 2);
+  --event-gap: max(var(--sp-4), var(--event-inset));
+  --event-axis: calc(var(--event-line) + var(--event-gap) + var(--event-size) / 2);
+  flex-direction: row;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  padding-block-end: var(--sp-2);
+}
+.nk-timeline.is-horizontal > li {
+  --event-centre: 50%;
+  display: flex;
+  flex: 1 0 min(5.25rem, 100%);
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 0 var(--sp-1) var(--event-inset);
+  text-align: center;
+  scroll-snap-align: start;
+}
+.nk-timeline.is-horizontal > li:not(:last-child)::after {
+  top: calc(var(--event-axis) - var(--event-rail) / 2);
+  bottom: auto;
+  inset-inline-start: calc(50% + var(--event-stop));
+  inset-inline-end: calc(-50% + var(--event-stop));
+  width: auto;
+  height: var(--event-rail);
+}
+.nk-timeline.is-horizontal > li > time {
+  text-align: center;
+  margin-bottom: calc(var(--event-size) + 2 * var(--event-gap));
+}
+.nk-timeline.is-horizontal > li > .nk-disclosure { max-width: 100%; }
+.nk-timeline.is-horizontal > li > .nk-disclosure > summary { justify-content: center; gap: var(--sp-2); }
+.nk-timeline.is-horizontal > li > .nk-disclosure > summary::before { margin-inline-start: 0; }
+.nk-timeline.is-horizontal > li > .nk-disclosure > summary:focus-visible { outline-offset: -2px; }
+.nk-timeline.is-horizontal > li > .nk-stages { width: 100%; }
+
+@media (forced-colors: active) {
+  .nk-timeline:is(.is-linked, .is-horizontal) > li:not(:last-child)::after { background: CanvasText; forced-color-adjust: none; }
+  .nk-timeline:is(.is-linked, .is-horizontal) > li::before { border-color: CanvasText; }
+}

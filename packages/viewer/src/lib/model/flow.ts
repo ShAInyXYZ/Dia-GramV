@@ -5,7 +5,7 @@
  * become type 'dgv'; edges become type 'dgv' with the contract in `data`.
  */
 import type { Node, Edge } from '@xyflow/svelte';
-import { frameDepth, normalize, NODE_W, estimateHeight } from '@dgv/core';
+import { cardLayout, frameDepth, normalize, NODE_W } from '@dgv/core';
 
 export type Master = { tone: string; nodes: number; frames: number; members: string[]; kinds: { kind: string; n: number }[] };
 export type Flag = { id: string; kind?: 'issue' | 'idea' | 'question'; title: string; note?: string; fix?: string; by?: string; at?: string };
@@ -63,9 +63,10 @@ export function toFlow(rawDoc: any): { nodes: FNode[]; edges: FEdge[] } {
 }
 
 /** absolute position of a flow node by walking parentId */
-export function absPos(nodes: FNode[], n: FNode): { x: number; y: number } {
-  let x = n.position.x, y = n.position.y, pid = n.parentId;
-  const byId = new Map(nodes.map((k) => [k.id, k]));
+export function absPos(nodes: FNode[] | Map<string, FNode>, n: FNode): { x: number; y: number } {
+  let { x, y } = n.position, pid = n.parentId;
+  if (!pid) return { x, y };
+  const byId = nodes instanceof Map ? nodes : new Map(nodes.map((k) => [k.id, k]));
   const seen = new Set([n.id]);
   while (pid) {
     const p = byId.get(pid); if (!p || seen.has(p.id)) break;
@@ -74,8 +75,17 @@ export function absPos(nodes: FNode[], n: FNode): { x: number; y: number } {
   return { x, y };
 }
 
-export const nodeW = (n: FNode) => n.measured?.width ?? n.width ?? (isFrame(n) ? 360 : NODE_W);
-export const nodeH = (n: FNode) => n.measured?.height ?? n.height ?? (isFrame(n) ? 200 : estimateHeight({ ...(n.data as any) }));
+// A card is as large as its layout says, on the canvas and in the export; only frames are sized by hand.
+// Its data is replaced whenever it changes, so the layout can be kept with it.
+const cards = new WeakMap<object, CardLayout>();
+export type CardLayout = ReturnType<typeof cardLayout>;
+export function cardOf(d: NodeData): CardLayout {
+  let L = cards.get(d);
+  if (!L) cards.set(d, (L = cardLayout(d)));
+  return L;
+}
+export const nodeW = (n: FNode) => (isFrame(n) ? n.measured?.width ?? n.width ?? 360 : NODE_W);
+export const nodeH = (n: FNode) => (isFrame(n) ? n.measured?.height ?? n.height ?? 200 : cardOf(n.data as NodeData).h);
 
 const clean = (o: Record<string, any>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== '' && !(Array.isArray(v) && !v.length)));
 

@@ -10,16 +10,16 @@
      <output></output>
    </div>
    .is-vertical stands it up (roll up and down). */
-.nk-wheel-unit { display: inline-flex; align-items: center; gap: 10px; }
-.nk-wheel-unit.is-vertical { flex-direction: column; gap: 6px; }
+.nk-wheel-unit { display: inline-flex; align-items: center; gap: .625rem; }
+.nk-wheel-unit.is-vertical { flex-direction: column; gap: .375rem; }
 .nk-wheel-unit output { min-width: 4ch; color: var(--muted); font: 400 var(--fs-small)/1 var(--font-mono); }
 .nk-wheel {
   position: relative;
   flex: none;
   display: block;
-  width: var(--wheel-w, 88px);
-  height: var(--wheel-h, 28px);
-  border-radius: calc(7px * var(--corner-k, 1)); corner-shape: var(--corner, round);
+  width: var(--wheel-w, 5.5rem);
+  height: var(--wheel-h, 1.75rem);
+  border-radius: calc(.4375rem * var(--corner-k, 1)); corner-shape: var(--corner, round);
   /* the slot: a cavity darkest under its lip, in a thick raised rim (the
      frame, which carries the index notch) */
   background: var(--wheel-cavity);
@@ -39,17 +39,17 @@
   content: '';
   position: absolute;
   inset: 2px;
-  border-radius: calc(5.5px * var(--corner-k, 1)); corner-shape: var(--corner, round);
+  border-radius: calc(.34375rem * var(--corner-k, 1)); corner-shape: var(--corner, round);
   background:
     linear-gradient(90deg, var(--drum-ends), transparent 18%, transparent 82%, var(--drum-ends)),
-    repeating-linear-gradient(90deg, transparent 0 1.5px, var(--drum-rib) 1.5px 2.5px, var(--drum-rib-shade) 2.5px 3.2px, transparent 3.2px 4px) var(--pos) 0 / 4px 100%,
+    repeating-linear-gradient(90deg, transparent 0 1.5px, var(--drum-rib) 1.5px .15625rem, var(--drum-rib-shade) .15625rem .2rem, transparent .2rem .25rem) var(--pos) 0 / .25rem 100%,
     var(--drum-body);
   box-shadow: 0 1px 2px var(--drum-drop), inset 0 1px 0 var(--drum-shine);
 }
 .nk-wheel.is-vertical::before, .nk-wheel-unit.is-vertical .nk-wheel::before {
   background:
     linear-gradient(180deg, var(--drum-ends), transparent 18%, transparent 82%, var(--drum-ends)),
-    repeating-linear-gradient(180deg, transparent 0 1.5px, var(--drum-rib) 1.5px 2.5px, var(--drum-rib-shade) 2.5px 3.2px, transparent 3.2px 4px) 0 var(--pos) / 100% 4px,
+    repeating-linear-gradient(180deg, transparent 0 1.5px, var(--drum-rib) 1.5px .15625rem, var(--drum-rib-shade) .15625rem .2rem, transparent .2rem .25rem) 0 var(--pos) / 100% .25rem,
     var(--drum-body-v);
 }
 /* the index: a short notch cut into the frame above the drum, lit while turning */
@@ -57,15 +57,15 @@
   content: '';
   position: absolute;
   left: 50%;
-  top: -3.5px;
+  top: -.21875rem;
   width: 2px;
-  height: 3.5px;
+  height: .21875rem;
   margin-left: -1px;
   border-radius: 1px;
   background: var(--wheel-notch);
   transition: background var(--t-fast);
 }
-.nk-wheel.is-vertical::after, .nk-wheel-unit.is-vertical .nk-wheel::after { left: -3.5px; top: 50%; width: 3.5px; height: 2px; margin: -1px 0 0; }
+.nk-wheel.is-vertical::after, .nk-wheel-unit.is-vertical .nk-wheel::after { left: -.21875rem; top: 50%; width: .21875rem; height: 2px; margin: -1px 0 0; }
 .nk-wheel:hover::after { background: var(--muted); }
 .nk-wheel.is-turning::after { background: var(--accent); }
 .nk-wheel:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: var(--focus-offset); }

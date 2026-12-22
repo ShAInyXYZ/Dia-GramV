@@ -8,14 +8,14 @@
      <span class="nk-angle" data-value="120" aria-label="Light direction"></span>
      <output></output>
    </div> */
-.nk-angle-unit { display: inline-flex; align-items: center; gap: 10px; }
+.nk-angle-unit { display: inline-flex; align-items: center; gap: .625rem; }
 .nk-angle-unit output { min-width: 4ch; color: var(--muted); font: 400 var(--fs-small)/1 var(--font-mono); }
 .nk-angle {
   position: relative;
   flex: none;
   display: block;
-  width: var(--angle-size, 44px);
-  height: var(--angle-size, 44px);
+  width: var(--angle-size, 2.75rem);
+  height: var(--angle-size, 2.75rem);
   border: 1px solid transparent;
   border-radius: 50%;
   background: var(--well);
@@ -27,13 +27,13 @@
 .nk-angle-notch {
   position: absolute;
   left: 50%; top: 50%;
-  width: 2px; height: 3px;
+  width: 2px; height: .1875rem;
   margin: -1.5px 0 0 -1px;
   border-radius: 1px;
   background: var(--faint);
-  transform: rotate(var(--n)) translateY(calc(var(--angle-size, 44px) * -.4));
+  transform: rotate(var(--n)) translateY(calc(var(--angle-size, 2.75rem) * -.4));
 }
-.nk-angle-notch.is-zero { height: 5px; margin-top: -2.5px; background: var(--dim); }
+.nk-angle-notch.is-zero { height: .3125rem; margin-top: -.15625rem; background: var(--dim); }
 .nk-angle-cap {
   position: absolute;
   inset: 26%;

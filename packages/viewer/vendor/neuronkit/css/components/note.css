@@ -1,6 +1,6 @@
 .nk-note {
-  padding: 6px 0;
-  font: 400 var(--fs-small)/16px var(--font-sans);
+  padding: .375rem 0;
+  font: 400 var(--fs-small)/1rem var(--font-sans);
   color: var(--dim);
   overflow-wrap: anywhere;
 }

@@ -1,0 +1,54 @@
+/* Checklist — getting something set up: what is left, one open step at a time. The
+   kit counts and draws the meter; done rows go quiet, the first undone one opens
+   with its line and its action. All done, it says so and offers Dismiss.
+
+   <section class="nk-checklist" data-persist="setup-rig-01">
+     <div class="nk-checklist-head"><h4>Set up rig-01</h4></div>
+     <div class="nk-checklist-item" data-value="driver">
+       <label class="nk-checkbox"><input type="checkbox">Install the GPU driver</label>
+       <p class="nk-checklist-line">Needs 550 or newer for CUDA 12.</p>
+       <button class="nk-button is-sm">Open guide</button>
+     </div>
+   </section> */
+.nk-checklist { display: flex; flex-direction: column; min-width: 0; container-type: inline-size; }
+.nk-checklist[hidden] { display: none; }
+.nk-checklist-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .375rem .75rem;
+  padding-block-end: .625rem;
+  border-block-end: 1px solid var(--line);
+}
+.nk-checklist-head > :first-child { flex: 1 1 auto; min-width: 0; margin: 0; }
+.nk-checklist-count { flex: none; color: var(--dim); font: 400 var(--fs-small)/1 var(--font-mono); }
+.nk-checklist-head .nk-seg { flex: 0 0 4.5rem; max-width: 100%; }
+.nk-checklist-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: .75rem;
+  min-height: var(--row-h);
+  padding-block: .4375rem;
+}
+.nk-checklist-item + .nk-checklist-item { border-block-start: 1px solid var(--line); }
+.nk-checklist-item .nk-checkbox { min-width: 0; color: var(--muted); }
+.nk-checklist-line { grid-column: 1 / -1; margin: .25rem 0 0 1.625rem; color: var(--dim); font: 400 var(--fs-small)/1.4 var(--font-sans); }
+.nk-checklist-item > .nk-button { grid-row: 1; grid-column: 2; }
+.nk-checklist-item:not(.is-open) :is(.nk-checklist-line, .nk-button) { display: none; }
+.nk-checklist-item.is-open .nk-checkbox { color: var(--text); }
+.nk-checklist-item.is-done .nk-checkbox { color: var(--dim); }
+.nk-checklist-done {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding-block-start: .5rem;
+  border-block-start: 1px solid var(--line);
+  color: var(--text);
+  font: 400 var(--fs-small)/1.3 var(--font-sans);
+}
+.nk-checklist-done[hidden] { display: none; }
+.nk-checklist-done > .nk-button { margin-inline-start: auto; }
+@container (max-width: 20rem) {
+  .nk-checklist-item > .nk-button { grid-row: auto; grid-column: 1 / -1; justify-self: start; margin: .375rem 0 0 1.625rem; }
+}

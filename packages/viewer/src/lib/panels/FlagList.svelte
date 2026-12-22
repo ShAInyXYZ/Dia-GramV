@@ -43,11 +43,11 @@
   .form { display: grid; gap: 8px; margin-bottom: 8px; padding: 10px; border-radius: calc(8px * var(--corner-k, 1)); corner-shape: var(--corner, round); background: var(--tint-dark); box-shadow: inset 0 0 0 1px var(--ring); }
   .two { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
   .flag { position: relative; display: grid; gap: 5px; justify-items: start; margin: 4px 0 8px; padding: 10px 12px; border-radius: calc(8px * var(--corner-k, 1)); corner-shape: var(--corner, round); background: var(--tint-dark); box-shadow: inset 0 0 0 1px var(--ring); }
-  .flag::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 2px; border-radius: 0 2px 2px 0; background: var(--tone); }
   .top { display: flex; width: 100%; font: 400 var(--fs-micro)/1 var(--font-mono); }
-  .kind { letter-spacing: .18em; text-transform: uppercase; color: var(--tone); }
+  .kind { display: inline-flex; align-items: center; gap: 7px; letter-spacing: .18em; text-transform: uppercase; color: var(--tone); }
+  .kind::before { content: ''; width: 6px; height: 6px; border-radius: var(--r-sm); background: var(--tone); }
   .flag[data-tone="idle"] .kind { color: var(--muted); }
-  .meta { margin-left: auto; color: var(--dim); }
+  .meta { margin-left: auto; color: var(--muted); }
   .title { font: 600 var(--fs-body)/1.3 var(--font-sans); }
   .note { font: 400 var(--fs-small)/1.5 var(--font-sans); color: var(--muted); white-space: pre-wrap; }
   .fix { font: 400 var(--fs-small)/1.5 var(--font-sans); color: var(--text); }

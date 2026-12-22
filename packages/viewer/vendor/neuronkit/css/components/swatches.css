@@ -1,7 +1,7 @@
 /* Swatches — choose a colour, in the language of the choice bank and the
    tabs. Colour lenses (a recessed window with a hint of glass) sit in a
-   recessed tray; the chosen one rises into a machined key with a short
-   accent bar under its lens. The native radios stay underneath, so forms,
+   recessed tray. The chosen key has a notch in its lower edge.
+   The native radios stay underneath, so forms,
    arrows and screen readers keep working. The hex field sits at the end of
    the tray behind a hairline. An optional + key opens a compact colour
    picker in a popover and adds (or updates) one custom swatch.
@@ -16,33 +16,30 @@
    .is-labeled prints each key's name (its aria-label) and hex under the
    lens, for named palettes. */
 .nk-swatches {
-  --bank-r: calc(6px * var(--corner-k, 1));
+  --bank-r: calc(.375rem * var(--corner-k, 1));
   display: inline-flex;
   flex-wrap: wrap;
   align-items: stretch;
   gap: 2px;
-  padding: 3px;
-  border: 1px solid transparent;
-  border-radius: var(--bank-r); corner-shape: var(--corner, round);
-  background: var(--inset);
+  --bank-pad: .1875rem;
 }
 .nk-swatch, .nk-swatch-add {
   position: relative;
   display: grid;
   place-items: center;
-  min-width: 36px;
-  padding: 5px 6px 9px;
+  min-width: 2.25rem;
+  padding: .3125rem .375rem .5625rem;
   border: 0;
-  border-radius: max(var(--r-sm), calc(var(--bank-r) - 3px)); corner-shape: var(--corner, round);
+  border-radius: var(--bank-key-r); corner-shape: var(--corner, round);
   background: transparent;
   cursor: pointer;
   transition: background var(--t-fast), box-shadow var(--t-fast);
 }
 .nk-swatch input { position: absolute; opacity: 0; pointer-events: none; }
 .nk-swatch > span {   /* the lens */
-  width: 22px;
-  height: 22px;
-  border-radius: calc(3.5px * var(--corner-k, 1)); corner-shape: var(--corner, round);
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: calc(.21875rem * var(--corner-k, 1)); corner-shape: var(--corner, round);
   background: var(--lens-glass), var(--c);
   box-shadow: var(--lens-shade);
 }
@@ -51,36 +48,40 @@
   background: var(--shell);
   box-shadow: 0 0 0 1px var(--control-ring) inset, 0 1px 0 0 rgba(255,255,255,.06) inset;
 }
-.nk-swatch:has(input:checked)::after {   /* and lights a short bar under its lens */
+.nk-swatch:has(input:checked)::after {
   content: '';
   position: absolute;
   left: 50%;
-  bottom: 3px;
-  width: 12px;
+  bottom: 0;
+  width: 1.125rem;
   height: 2px;
-  margin-left: -6px;
-  border-radius: 1px;
+  transform: translateX(-50%) scaleY(-1);
+  mask: var(--edge-notch);
+  pointer-events: none;
   background: var(--accent);
+}
+@media (forced-colors: active) {
+  .nk-swatch:has(input:checked)::after { forced-color-adjust: none; background: Highlight; }
 }
 .nk-swatch:has(input:focus-visible), .nk-swatch-add:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: 1px; }
 .nk-swatch-add { color: var(--dim); }
 .nk-swatch-add::before {   /* a + in a hollow lens */
   content: '';
-  width: 22px;
-  height: 22px;
-  border-radius: calc(3.5px * var(--corner-k, 1)); corner-shape: var(--corner, round);
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: calc(.21875rem * var(--corner-k, 1)); corner-shape: var(--corner, round);
   background:
-    linear-gradient(currentColor, currentColor) center / 10px 1.7px no-repeat,
-    linear-gradient(currentColor, currentColor) center / 1.7px 10px no-repeat;
+    linear-gradient(currentColor, currentColor) center / .625rem 1.7px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 1.7px .625rem no-repeat;
   box-shadow: inset 0 0 0 1px var(--line2);
 }
 .nk-swatch-add:hover, .nk-swatch-add[aria-expanded="true"] { color: var(--text); }
 .nk-swatch-hex {
   align-self: center;
-  width: 92px;
-  height: 30px;
-  margin-left: 4px;
-  padding: 0 10px 0 12px;
+  width: 5.75rem;
+  height: 1.875rem;
+  margin-left: .25rem;
+  padding: 0 .625rem 0 .75rem;
   border: 0;
   border-left: 1px solid var(--line);
   border-radius: 0;
@@ -92,12 +93,11 @@
 .nk-swatch-hex:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: 1px; border-radius: var(--r-sm); }
 
 /* named palettes: a wider lens, the name and the hex printed under it */
-.nk-swatches.is-labeled .nk-swatch { min-width: 84px; padding: 7px 10px 12px; gap: 6px; }
-.nk-swatches.is-labeled .nk-swatch > span { width: 100%; height: 30px; }
+.nk-swatches.is-labeled .nk-swatch { min-width: 5.25rem; padding: .4375rem .625rem .75rem; gap: .375rem; }
+.nk-swatches.is-labeled .nk-swatch > span { width: 100%; height: 1.875rem; }
 .nk-swatch-name { color: var(--muted); font: 500 var(--fs-small)/1 var(--font-sans); }
 .nk-swatch-code { color: var(--dim); font: 400 var(--fs-micro)/1 var(--font-mono); letter-spacing: .06em; text-transform: lowercase; }
 .nk-swatch:has(input:checked) .nk-swatch-name { color: var(--text); }
-.nk-swatches.is-labeled .nk-swatch:has(input:checked)::after { bottom: 4px; }
 
 /* the custom colour's popover */
-.nk-swatch-pop { width: auto; padding: 14px; }
+.nk-swatch-pop { width: auto; padding: .875rem; }

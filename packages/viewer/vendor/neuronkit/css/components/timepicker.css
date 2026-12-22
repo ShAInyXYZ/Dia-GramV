@@ -1,0 +1,25 @@
+/* Time picker — the date picker's shape for a time: a typeable field, and a popover
+   with a column of hours and a column of minutes (data-step, default 5). Always
+   24-hour, HH:MM.
+
+   <label class="nk-input nk-timepicker" data-step="15"><input type="time" value="06:00" aria-label="Peak starts"></label> */
+.nk-timepicker input { font-family: var(--font-mono); font-weight: 400; }
+.nk-timepicker-pop { padding: .375rem; background: var(--face); color: var(--text); }
+.nk-timepicker-pop:popover-open { display: flex; gap: .25rem; }
+.nk-time-col { position: relative; display: flex; flex-direction: column; gap: 2px; width: 3rem; height: 12rem; overflow-y: auto; scrollbar-width: none; }
+.nk-time-col::-webkit-scrollbar { display: none; }
+.nk-time-col + .nk-time-col { padding-inline-start: .25rem; border-inline-start: 1px solid var(--line); width: 3.25rem; }
+.nk-time-opt {
+  flex: none;
+  height: 1.75rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--r); corner-shape: var(--corner, round);
+  background: transparent;
+  color: var(--muted);
+  font: 400 var(--fs-small)/1 var(--font-mono);
+  cursor: pointer;
+}
+.nk-time-opt:hover { background: var(--s3); color: var(--text); }
+.nk-time-opt[aria-selected="true"] { background: var(--shell); color: var(--accent); }
+.nk-time-opt:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: -2px; }

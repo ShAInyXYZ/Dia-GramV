@@ -10,47 +10,71 @@
    <label class="nk-input nk-datepicker"><input value="2026-09-27" aria-label="Day"></label> */
 .nk-calendar {
   display: inline-grid;
-  gap: 8px;
-  width: 260px;
-  padding: 12px;
+  gap: .5rem;
+  width: 16.25rem;
+  max-width: 100%;
+  padding: .75rem;
   border: 1px solid transparent;
-  border-radius: calc(12px * var(--corner-k, 1)); corner-shape: var(--corner, round);
+  border-radius: calc(.75rem * var(--corner-k, 1)); corner-shape: var(--corner, round);
   background: var(--face);
   color: var(--text);
   user-select: none;
 }
-.nk-cal-head { display: flex; align-items: center; gap: 4px; }
-.nk-cal-title { flex: 1; padding-inline-start: 6px; font: 600 var(--fs-body)/1 var(--font-sans); }
-.nk-cal-nav { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--r); corner-shape: var(--corner, round); background: transparent; color: var(--dim); cursor: pointer; }
-.nk-cal-nav:hover { background: var(--s3); color: var(--text); }
-.nk-cal-nav::before { content: ''; width: 6px; height: 6px; border-left: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateX(1px) rotate(45deg); }
+.nk-cal-head { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: var(--sp-4); margin-bottom: var(--sp-3); }
+.nk-cal-controls { display: flex; flex: none; align-items: center; gap: var(--sp-2); }
+.nk-cal-title { flex: 0 1 auto; padding: 0; font: 600 var(--fs-title)/1.4 var(--font-sans); }
+.nk-cal-year { color: var(--dim); font: 400 var(--fs-body)/1.4 var(--font-code); }
+.nk-cal-nav { display: grid; place-items: center; width: var(--control-h); height: var(--control-h); padding: 0; border: 0; border-radius: var(--r); corner-shape: var(--corner, round); background: transparent; color: var(--dim); cursor: pointer; }
+.nk-cal-nav:hover:not([aria-disabled="true"]) { background: var(--s3); color: var(--text); }
+.nk-cal-nav[aria-disabled="true"] { color: var(--faint); cursor: default; }
+.nk-cal-nav:dir(rtl)::before { scale: -1 1; }
+.nk-cal-nav::before { content: ''; width: .375rem; height: .375rem; border-left: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateX(1px) rotate(45deg); }
 .nk-cal-nav.is-next::before { transform: translateX(-1px) rotate(-135deg); }
-.nk-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
-.nk-cal-wd { padding: 4px 0; color: var(--dim); font: 500 var(--fs-micro)/1 var(--font-mono); text-align: center; text-transform: uppercase; letter-spacing: .08em; }
+.nk-cal-grid { display: grid; gap: 2px; min-width: 0; }
+.nk-cal-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.nk-cal-wd { padding: .25rem 0; color: var(--dim); font: 400 var(--fs-small)/1.4 var(--font-sans); text-align: center; text-transform: none; letter-spacing: 0; }
 .nk-cal-day {
   position: relative;
-  height: 32px;
+  width: 100%;
+  height: var(--control-h);
+  min-width: 0;
   padding: 0;
   border: 1px solid transparent;
   border-radius: var(--r); corner-shape: var(--corner, round);
   background: transparent;
   color: var(--muted);
-  font: 500 var(--fs-small)/1 var(--font-sans);
+  font: 400 var(--fs-body)/1 var(--font-code);
+  font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
 .nk-cal-day:hover { background: var(--s3); color: var(--text); }
 .nk-cal-day.is-other { color: var(--faint); }
-.nk-cal-day:disabled { color: var(--faint); opacity: var(--disabled); cursor: default; background: none; }
-.nk-cal-day.is-today::after { content: ''; position: absolute; left: 50%; bottom: 4px; width: 4px; height: 4px; margin-left: -2px; border-radius: 1px; background: var(--accent); }
+/* Unavailable days have a texture as well as a label. Keep the centre
+   clear so the hatch never runs through the figures. */
+.nk-cal-day:disabled { color: var(--dim); cursor: default; background: none; }
+.nk-cal-day:disabled::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit; corner-shape: inherit;
+  background: repeating-linear-gradient(135deg, var(--line2) 0 1px, transparent 1px var(--sp-2));
+  mask-image: radial-gradient(ellipse closest-side, transparent 58%, black);
+}
+@media (forced-colors: active) {
+  .nk-cal-day:disabled { color: GrayText; text-decoration: line-through; }
+}
+.nk-cal-day.is-today::after { content: ''; position: absolute; left: 50%; bottom: .25rem; width: .25rem; height: .25rem; margin-left: -2px; border-radius: 1px; background: var(--accent); }
 .nk-cal-day.is-in { background: var(--s2); color: var(--text); border-radius: 0; }
-.nk-cal-day[aria-selected="true"] { background: var(--shell); color: var(--accent); }
-.nk-cal-day[aria-selected="true"].is-today::after { background: var(--accent); }
+[aria-selected="true"] > .nk-cal-day:not(.is-in) { background: var(--accent); color: var(--bg); font-weight: 600; }
+[aria-selected="true"] > .nk-cal-day.is-today:not(.is-in)::after { background: currentColor; }
 .nk-cal-day:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: 0; z-index: 1; }
-.nk-cal-foot { display: flex; justify-content: space-between; padding-top: 4px; border-top: 1px solid var(--line); }
-.nk-cal-foot button { padding: 6px 8px; border: 0; border-radius: var(--r); corner-shape: var(--corner, round); background: transparent; color: var(--dim); font: 500 var(--fs-small)/1 var(--font-sans); cursor: pointer; }
+.nk-cal-foot { display: flex; justify-content: space-between; padding-top: .25rem; border-top: 1px solid var(--line); }
+.nk-cal-foot button { padding: .375rem .5rem; border: 0; border-radius: var(--r); corner-shape: var(--corner, round); background: transparent; color: var(--dim); font: 400 var(--fs-body)/1 var(--font-code);
+  font-variant-numeric: tabular-nums; cursor: pointer; }
 .nk-cal-foot button:hover { background: var(--s3); color: var(--text); }
 .nk-datepicker input { font-family: var(--font-mono); font-weight: 400; }
-.nk-datepicker-btn { flex: none; display: grid; place-items: center; width: 24px; height: 24px; margin-inline-end: -6px; padding: 0; border: 0; border-radius: var(--r); corner-shape: var(--corner, round); background: transparent; color: var(--dim); cursor: pointer; }
+.nk-datepicker-btn { flex: none; display: grid; place-items: center; width: 1.5rem; height: 1.5rem; margin-inline-end: -.375rem; padding: 0; border: 0; border-radius: var(--r); corner-shape: var(--corner, round); background: transparent; color: var(--dim); cursor: pointer; }
 .nk-datepicker-btn:hover { background: var(--s3); color: var(--text); }
-.nk-datepicker-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.nk-datepicker-pop { position: fixed; inset: auto; margin: 0; padding: 0; border: 0; background: none; z-index: var(--z-popover); box-shadow: var(--float); border-radius: calc(12px * var(--corner-k, 1)); corner-shape: var(--corner, round); }
+.nk-datepicker-btn svg { width: .9375rem; height: .9375rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.nk-datepicker-pop { position: fixed; inset: auto; margin: 0; padding: 0; border: 0; background: none; z-index: var(--z-popover); box-shadow: var(--float); border-radius: calc(.75rem * var(--corner-k, 1)); corner-shape: var(--corner, round); }

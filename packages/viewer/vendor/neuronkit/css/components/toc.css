@@ -1,0 +1,64 @@
+/* Table of contents — the headings of a page, with a small lit lamp on the one you
+   are reading. Put it in a sticky column if the page wants that; it forces nothing.
+   A long title wraps.
+
+   <nav class="nk-toc" data-target="#article" data-levels="2,3"></nav>
+   <nav class="nk-toc"><a href="#gpu">GPU</a><a href="#disk" data-level="2">Disk</a></nav> */
+.nk-toc { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.nk-toc-link {
+  position: relative;
+  display: block;
+  padding-block: .3125rem;
+  padding-inline: 1.125rem .5rem;
+  border-radius: var(--r); corner-shape: var(--corner, round);
+  color: var(--dim);
+  font: 400 var(--fs-small)/1.3 var(--font-sans);
+  text-decoration: none;
+}
+.nk-toc-link[data-level="2"] { padding-inline-start: 1.875rem; }
+.nk-toc-link[data-level="3"] { padding-inline-start: 2.625rem; }
+.nk-toc-link:hover { color: var(--text); }
+.nk-toc-link:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: -2px; }
+.nk-toc-link[aria-current="true"] { color: var(--text); }
+.nk-toc-link[aria-current="true"]::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: .375rem;
+  top: calc(.3125rem + .65em);
+  width: var(--led);
+  height: var(--led);
+  margin-top: calc(var(--led) / -2);
+  border-radius: 1px;
+  background: var(--accent);
+}
+.nk-toc-link[data-level="2"][aria-current="true"]::before { inset-inline-start: 1.125rem; }
+.nk-toc-link[data-level="3"][aria-current="true"]::before { inset-inline-start: 1.875rem; }
+/* A continuous reading guide keeps a single axis as headings indent. */
+.nk-toc.is-guide .nk-toc-link::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: .5rem;
+  inset-block: 0 -1px;
+  border-inline-start: 1px solid var(--line2);
+}
+.nk-toc.is-guide .nk-toc-link:last-child::after { inset-block-end: 0; }
+.nk-toc.is-guide .nk-toc-link[aria-current="true"]::before {
+  inset-inline-start: .5rem;
+  margin: 0;
+  width: 1.125rem;
+  height: var(--notch-depth);
+  border-radius: 0;
+  transform-origin: top left;
+  transform: rotate(-90deg) translateX(-50%);
+  mask: var(--edge-notch);
+  pointer-events: none;
+  z-index: 1;
+}
+.nk-toc.is-guide .nk-toc-link[aria-current="true"]:dir(rtl)::before {
+  transform-origin: top right;
+  transform: rotate(90deg) translateX(50%);
+}
+@media (forced-colors: active) {
+  .nk-toc.is-guide .nk-toc-link[aria-current="true"]::before { forced-color-adjust: none; background: Highlight; }
+}
+.nk-toc-end { display: block; height: 0; }

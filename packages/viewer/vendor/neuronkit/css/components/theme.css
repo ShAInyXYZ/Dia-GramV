@@ -1,0 +1,17 @@
+/* Theme switcher — three detents, Light / Dark / System, in the segmented tray;
+   or .is-toggle, one key flipping light and dark. neuronkit.js fills it. The choice
+   is kept under localStorage nk-theme; System follows prefers-color-scheme.
+
+   <div class="nk-theme" aria-label="Theme"></div>
+   <button class="nk-theme is-toggle nk-icon-button"></button> */
+.nk-theme:not(.is-toggle) {
+  display: inline-flex;
+  max-width: 100%;
+  gap: 2px;
+}
+.nk-theme .nk-segmented-btn { cursor: pointer; }
+.nk-theme .nk-segmented-btn[aria-checked="true"] {
+  color: var(--text);
+  background: var(--shell);
+  box-shadow: 0 0 0 1px var(--control-ring) inset, 0 1px 0 0 rgba(255,255,255,.06) inset;
+}

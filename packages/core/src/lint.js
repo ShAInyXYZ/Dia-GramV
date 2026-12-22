@@ -8,7 +8,8 @@
  */
 import { NODE_KINDS, EDGE_KINDS, PROTOCOLS } from './catalog.js';
 import { validateSchema } from './schema.js';
-import { normalize, adjacency, indexes, estimateHeight, NODE_W } from './model.js';
+import { normalize, adjacency, indexes } from './model.js';
+import { NODE_W, estimateHeight } from './card.js';
 import { error, warn, info } from './diagnostics.js';
 
 export function lint(rawDoc, opts = {}) {

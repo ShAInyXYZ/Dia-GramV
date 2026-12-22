@@ -1,0 +1,20 @@
+/* Signature — a pad on the inset with a printed line and an x. Ink is --text on
+   screen, and always dark on transparent when exported. Drawing wants a pointer: give
+   a keyboard user another way to sign (a typed name), as the form requires.
+
+   <div class="nk-signature" aria-label="Sign off hero shot v4" style="--signature-h:9rem"></div> */
+.nk-signature { display: flex; flex-direction: column; min-width: 0; max-width: 100%; color: var(--text); }
+.nk-signature-pad {
+  position: relative;
+  height: var(--signature-h, 9rem);
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: var(--r-toast); corner-shape: var(--corner, round);
+  background: var(--inset);
+}
+.nk-signature-pad canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+.nk-signature-line { position: absolute; inset-inline: 1rem; top: 72%; height: 1px; background: var(--line2); }
+.nk-signature-x { position: absolute; inset-inline-start: 1rem; top: 72%; margin-top: -1.125rem; color: var(--dim); font: 400 var(--fs-body)/1 var(--font-mono); user-select: none; }
+.nk-signature-actions { display: flex; justify-content: flex-end; gap: .5rem; margin-block-start: .25rem; }
+.nk-signature[aria-disabled="true"] .nk-signature-pad { opacity: var(--disabled); }
+.nk-signature[aria-disabled="true"] canvas { cursor: default; }

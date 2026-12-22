@@ -8,8 +8,8 @@
 .nk-knob {
   position: relative;
   flex: none;
-  width: var(--knob-size, 54px);
-  height: var(--knob-size, 54px);
+  width: var(--knob-size, 3.375rem);
+  height: var(--knob-size, 3.375rem);
   padding: 0;
   border: 1px solid transparent;
   border-radius: 50%;
@@ -24,13 +24,13 @@
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 4px;
-  height: 4px;
+  width: .25rem;
+  height: .25rem;
   margin: -2px 0 0 -2px;
   border-radius: 1px;
   background: var(--c, var(--faint));
   opacity: .3;
-  transform: rotate(var(--a)) translateY(calc(var(--knob-size, 54px) * -.39));
+  transform: rotate(var(--a)) translateY(calc(var(--knob-size, 3.375rem) * -.39));
   transition: opacity var(--t-fast);
 }
 .nk-knob-detent.is-on { opacity: 1; box-shadow: 0 0 0 1px rgba(0, 0, 0, .55); }
@@ -44,7 +44,7 @@
   background: var(--shell);
   box-shadow: var(--drop-cap);
 }
-.nk-knob-glyph { width: 15px; height: 15px; color: var(--c, var(--muted)); transition: color var(--t-fast); }
+.nk-knob-glyph { width: .9375rem; height: .9375rem; color: var(--c, var(--muted)); transition: color var(--t-fast); }
 /* The detent spring: on each click the glyph swings the way you turned,
    overshoots back, and settles upright. */
 .nk-knob.is-turn-up .nk-knob-glyph { animation: nk-recoil-up 380ms var(--ease-out); }
@@ -57,14 +57,14 @@
   position: absolute;
   top: -2px;
   right: -2px;
-  min-width: 17px;
-  height: 17px;
-  padding: 0 4px;
+  min-width: 1.0625rem;
+  height: 1.0625rem;
+  padding: 0 .25rem;
   border: 1px solid transparent;
   border-radius: 999px;
   background: var(--shell);
   color: var(--text);
-  font: 500 var(--fs-micro)/15px var(--font-mono);
+  font: 500 var(--fs-micro)/.9375rem var(--font-mono);
   text-align: center;
   box-shadow: var(--drop);
 }
@@ -81,12 +81,12 @@
   left: 50%;
   top: 50%;
   width: 2px;
-  height: calc(var(--knob-size, 54px) * .075);
+  height: calc(var(--knob-size, 3.375rem) * .075);
   margin-left: -1px;
   border-radius: 1px;
   background: var(--lamp-off-dim);
   transform-origin: 50% 0;
-  transform: rotate(var(--a)) translateY(calc(var(--knob-size, 54px) * .33));
+  transform: rotate(var(--a)) translateY(calc(var(--knob-size, 3.375rem) * .33));
 }
 .nk-knob-seg.is-on { background: var(--c, var(--accent)); }
 .nk-knob.is-range .nk-knob-cap { inset: 24%; }
@@ -94,9 +94,9 @@
 .nk-knob.is-range:focus-visible .nk-knob-cap, .nk-knob.is-turning .nk-knob-cap { background: var(--shell-hover); }
 
 /* A knob with its label above and reading below. */
-.nk-knob-unit { display: inline-flex; flex-direction: column; align-items: center; gap: 6px; }
+.nk-knob-unit { display: inline-flex; flex-direction: column; align-items: center; gap: .375rem; }
 .nk-knob-unit > span { color: var(--dim); font: 500 var(--fs-micro)/1 var(--font-mono); letter-spacing: .18em; text-transform: uppercase; }
 .nk-knob-unit output { color: var(--muted); font: 400 var(--fs-small)/1 var(--font-mono); }
-.nk-knob.is-lg { --knob-size: 76px; }
-.nk-knob.is-sm { --knob-size: 36px; }
-.nk-knob.is-sm .nk-knob-glyph { width: 12px; height: 12px; }
+.nk-knob.is-lg { --knob-size: 4.75rem; }
+.nk-knob.is-sm { --knob-size: 2.25rem; }
+.nk-knob.is-sm .nk-knob-glyph { width: .75rem; height: .75rem; }

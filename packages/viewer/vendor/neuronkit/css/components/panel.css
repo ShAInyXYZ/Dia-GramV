@@ -1,7 +1,10 @@
 .nk-panel {
   display: flex;
   flex-direction: column;
-  width: var(--panel-w);
+  width: min(100%, var(--panel-w));
+  min-width: 0;
+  max-width: 100%;
+  container-type: inline-size;
   max-height: var(--panel-max-h, none);
   border: 1px solid transparent;
   background: var(--face);
@@ -10,10 +13,10 @@
   overflow: hidden;
 }
 .nk-panel-head { flex: none; border-bottom: 1px solid var(--line); }
-.nk-panel-tabs { padding: 0 var(--body-inset) 12px; }
+.nk-panel-tabs { padding: 0 var(--body-inset) .75rem; }
 .nk-panel-body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 4px var(--body-inset) 12px;
+  padding: .25rem var(--body-inset) .75rem;
 }

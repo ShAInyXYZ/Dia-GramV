@@ -1,0 +1,59 @@
+/* Inline edit — text that becomes a field in place, in the same type and the same
+   box, so nothing jumps. A pencil on hover says it can. One line; a long value
+   ends in an ellipsis and scrolls while it is being edited.
+
+   <h3><span class="nk-inline-edit" data-label="Run name" data-placeholder="Name this run">hero shot v4</span></h3> */
+.nk-inline-edit {
+  --nk-pencil-room: 1.375em;
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 100%;
+  margin-inline: -.25rem;
+  padding-block: .0625rem;
+  padding-inline: .25rem var(--nk-pencil-room);
+  border-radius: var(--r); corner-shape: var(--corner, round);
+  cursor: text;
+  vertical-align: baseline;
+  transition: background var(--t-fast);
+}
+.nk-inline-edit:hover, .nk-inline-edit.is-editing { background: var(--inset); }
+.nk-inline-edit:focus-within { outline: var(--focus-w) solid var(--focus); outline-offset: var(--focus-offset); }
+.nk-inline-edit-text { grid-area: 1 / 1; min-width: 1ch; overflow: hidden; text-overflow: ellipsis; white-space: pre; }
+.nk-inline-edit.is-empty .nk-inline-edit-text { color: var(--dim); }
+.nk-inline-edit.is-editing .nk-inline-edit-text { visibility: hidden; }
+.nk-inline-edit-field, .nk-field .nk-inline-edit-field {
+  position: absolute;                 /* the printed text keeps the box; the field only lies over it */
+  inset-block-start: .0625rem;
+  inset-inline-start: .25rem;
+  width: calc(100% - .5rem);
+  min-width: 0;
+  height: calc(100% - .125rem);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  caret-color: var(--accent);
+  outline: none;
+}
+.nk-inline-edit-field::placeholder { color: var(--dim); }
+.nk-inline-edit-pencil {
+  position: absolute;
+  inset-inline-end: .25em;
+  top: 50%;
+  width: .875em;
+  height: .875em;
+  color: var(--dim);
+  opacity: 0;
+  transform: translateY(-50%);
+  pointer-events: none;
+  transition: opacity var(--t-fast);
+}
+.nk-inline-edit:is(:hover, :focus-visible) .nk-inline-edit-pencil { opacity: 1; }
+.nk-inline-edit.is-editing .nk-inline-edit-pencil { display: none; }
+@media (hover: none) { .nk-inline-edit-pencil { opacity: .7; } }

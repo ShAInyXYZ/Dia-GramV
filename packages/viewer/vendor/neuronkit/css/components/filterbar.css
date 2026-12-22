@@ -1,0 +1,18 @@
+/* Filter bar — what a list is narrowed to, in one strip: a search, the filters as
+   removable tags, an "Add filter" menu, Clear all, and the count at the end. It
+   wraps when the room runs out.
+
+   <div class="nk-filterbar" data-filters='["status: failed"]'>
+     <label class="nk-input is-small"><svg>…</svg><input type="search" aria-label="Search runs"></label>
+     <div class="nk-filterbar-tags"></div>
+     <button class="nk-button is-sm is-ghost" data-menu="run-filters">Add filter</button>
+     <div class="nk-menu" id="run-filters" popover><button class="nk-menu-item" data-filter="rig: rig-01">rig-01</button></div>
+     <button class="nk-button is-sm is-quiet nk-filterbar-clear">Clear all</button>
+     <span class="nk-filterbar-count">24 runs</span>
+   </div> */
+.nk-filterbar { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem .5rem; min-width: 0; }
+.nk-filterbar > .nk-input { flex: 1 1 11rem; min-width: 0; max-width: 20rem; }
+.nk-filterbar-tags { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; min-width: 0; }
+.nk-filterbar-tags .nk-taginput-tag { max-width: 100%; font-weight: 400; white-space: nowrap; }
+.nk-filterbar-tags[hidden], .nk-button.nk-filterbar-clear[hidden] { display: none; }
+.nk-filterbar-count { margin-inline-start: auto; color: var(--dim); font: 400 var(--fs-small)/1 var(--font-mono); white-space: nowrap; }

@@ -1,0 +1,31 @@
+/* Countdown — a time left (or, with data-since, a time gone), printed by the kit
+   once a second in Syntax. It tones warn inside data-warn seconds; at zero it says
+   data-done and, with data-tone-done, goes crit.
+
+   <time class="nk-countdown" datetime="2026-11-08T12:00Z" data-warn="600" data-done="Expired" data-tone-done></time>
+   <time class="nk-countdown" data-since="2026-11-07T08:12Z"></time> */
+.nk-countdown { color: var(--text); font-family: var(--font-mono); font-weight: 400; white-space: nowrap; }
+.nk-countdown[data-tone] { color: var(--tone); }
+
+/* Keep the actual time as readable text. Rotate only the changing
+   places of an urgent timer, never a full wheel of intermediate values. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (content: attr(data-previous) / "") and (height: 1lh) {
+    .nk-countdown-digit {
+      display: inline-grid;
+      vertical-align: baseline;
+      width: 1ch;
+      height: 1lh;
+      overflow: clip;
+      text-align: center;
+    }
+    .nk-countdown-digit > span { display: block; position: relative; }
+    .nk-countdown-digit > [data-previous] { animation: nk-roll-time var(--t-med) var(--ease-out); }
+    .nk-countdown-digit > [data-previous]::before {
+      content: attr(data-previous) / "";
+      position: absolute;
+      inset: -100% 0 auto;
+    }
+  }
+}
+@keyframes nk-roll-time { from { transform: translateY(100%); } to { transform: translateY(0); } }

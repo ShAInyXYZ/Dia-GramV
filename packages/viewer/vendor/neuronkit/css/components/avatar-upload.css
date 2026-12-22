@@ -1,0 +1,38 @@
+/* Avatar upload — the avatar is its own file picker: a small edit key on its corner
+   on hover or focus, and it takes a dropped picture. The kit adds Remove once one is
+   set, and prints the specific fact when a file won't do.
+
+   <label class="nk-avatar-upload" data-max-bytes="2097152" aria-label="Profile picture">
+     <input type="file" accept="image/*"><span class="nk-avatar is-large">SA</span>
+   </label> */
+.nk-avatar-upload-box { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; min-width: 0; }
+.nk-avatar-upload-box .nk-field-error { flex: 1 0 100%; }
+.nk-avatar-upload-box .nk-field-error[hidden], .nk-avatar-upload-remove[hidden] { display: none; }
+.nk-avatar-upload { position: relative; flex: none; display: inline-flex; border-radius: 50%; cursor: pointer; }
+.nk-avatar-upload input[type="file"] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border-radius: 50%; opacity: 0; font-size: 0; cursor: pointer; }
+.nk-avatar-upload .nk-avatar img { display: block; }
+.nk-avatar-upload-edit {
+  position: absolute;
+  inset-inline-end: -.25rem;
+  bottom: -.25rem;
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 1px solid transparent;
+  border-radius: calc(.3125rem * var(--corner-k, 1)); corner-shape: var(--corner, round);
+  background: var(--shell);
+  box-shadow: var(--drop-cap);
+  color: var(--muted);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--t-fast);
+}
+.nk-avatar-upload-edit .nk-icon { width: .75rem; height: .75rem; }
+.nk-avatar-upload:is(:hover, :focus-within, .is-over) .nk-avatar-upload-edit { opacity: 1; }
+.nk-avatar-upload:has(input:focus-visible) { outline: var(--focus-w) solid var(--focus); outline-offset: var(--focus-offset); }
+.nk-avatar-upload.is-over { box-shadow: 0 0 0 2px var(--accent-line); }
+.nk-avatar-upload:has(input:disabled) { opacity: var(--disabled); cursor: default; }
+.nk-avatar-upload:has(input:disabled) input { cursor: default; }
+.nk-avatar-upload:has(input:disabled) .nk-avatar-upload-edit { display: none; }
+@media (hover: none) { .nk-avatar-upload-edit { opacity: 1; } }

@@ -16,7 +16,7 @@
   import NewDiagram from './NewDiagram.svelte';
   import Canvas from '../canvas/Canvas.svelte';
   import Mark from '../kit/Mark.svelte';
-  import { FIT } from '../canvas/fit';
+  import { show } from '../canvas/fit';
 
   const flow = useSvelteFlow();
 
@@ -35,8 +35,8 @@
     switch (e.key.toLowerCase()) {
       case 'a': if (dg.simple) break; e.preventDefault(); ui.quickAdd = { ...ui.mouse }; break;
       case 'g': if (dg.simple) break; e.preventDefault(); { const p = flow.screenToFlowPosition(ui.mouse); dg.addFrame({ x: p.x, y: p.y }); } break;
-      case 'f': flow.fitView(FIT); break;
-      case 's': if (e.shiftKey) { snapshot(); break; } if (dg.frames().length) { dg.simple ? dg.expandAll() : dg.collapseAll(); flow.fitView(FIT); } break;
+      case 'f': show(flow); break;
+      case 's': if (e.shiftKey) { snapshot(); break; } if (dg.frames().length) { dg.simple ? dg.expandAll() : dg.collapseAll(); show(flow); } break;
       case 'l': hl.edgeStyle = EDGE_STYLES[(EDGE_STYLES.indexOf(hl.edgeStyle) + 1) % EDGE_STYLES.length]; dg.touch(); break;
       case '1': hl.colorBy = 'kind'; dg.touch(); break;
       case '2': hl.colorBy = 'status'; dg.touch(); break;
@@ -93,7 +93,7 @@
   .void { position: absolute; inset: 0; z-index: var(--z-raised); display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; }
   .void :global(.mark) { fill: var(--faint); margin-bottom: 4px; }
   .void h1 { font: 600 var(--fs-display)/1.2 var(--font-sans); letter-spacing: -.01em; }
-  .void p { max-width: 44ch; color: var(--dim); font: 400 var(--fs-body)/1.6 var(--font-sans); }
+  .void p { max-width: 44ch; color: var(--muted); font: 400 var(--fs-body)/1.6 var(--font-sans); }
   .void code { color: var(--text); font: 400 var(--fs-small)/1 var(--font-mono); }
   .void .nk-button { margin-top: 8px; }
   :global(.nk-rail-nav.rail) { overflow-x: hidden; }

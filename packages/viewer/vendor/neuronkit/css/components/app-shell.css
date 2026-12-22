@@ -1,25 +1,107 @@
 /* App shell — a workbench: a 54px header with the wordmark,
    a 224px rail of sections, the main pane (content centred, capped at 760px)
-   and an optional pinned side panel (380px). Only structural hairlines: two
-   never meet. */
-.nk-app { display: grid; grid-template: "bar bar bar" 54px "rail main aside" minmax(0, 1fr) / 224px minmax(0, 1fr) auto; height: 100%; min-height: 0; background: var(--bg); }
-.nk-appbar { grid-area: bar; display: flex; align-items: center; gap: 16px; padding: 0 16px 0 20px; border-bottom: 1px solid var(--line); }
-.nk-wordmark { display: inline-flex; align-items: baseline; gap: 8px; color: var(--text); text-decoration: none; font: 600 var(--fs-body)/1 var(--font-mono); letter-spacing: .3em; }
+   and an optional pinned side panel (380px, never more than 30% of the
+   screen). Only structural hairlines: two never meet. Under 900px it is one
+   pane: the rail becomes a strip of sections under the header, so every
+   section stays one tap away, and the side panel steps out. Give the panel
+   a popover attribute and the header a .nk-aside-toggle with popovertarget,
+   and on a phone it opens as a sheet over the page (no script):
+     <button class="nk-icon-button nk-aside-toggle" popovertarget="activity">…
+     <aside class="nk-aside" id="activity" popover>…
+   The main pane and the side panel are containers, so what sits in them
+   reacts to their width. */
+.nk-app { display: grid; grid-template: "bar bar bar" auto "rail main aside" minmax(0, 1fr) / 14rem minmax(0, 1fr) auto; height: 100%; min-height: 0; background: var(--bg); }
+/* A .nk-statusbar as a direct child takes a full-width row of its own at the foot. */
+.nk-app:has(> .nk-statusbar) { grid-template: "bar bar bar" auto "rail main aside" minmax(0, 1fr) "status status status" auto / 14rem minmax(0, 1fr) auto; }
+.nk-app > .nk-statusbar { grid-area: status; }
+.nk-appbar { grid-area: bar; min-height: 3.375rem; display: flex; align-items: center; gap: 1rem; padding: 0 1rem 0 1.25rem; border-bottom: 1px solid var(--line); }
+.nk-wordmark { flex: none; display: inline-flex; align-items: baseline; gap: .5rem; color: var(--text); text-decoration: none; font: 600 var(--fs-body)/1 var(--font-mono); letter-spacing: .3em; }
 .nk-wordmark small { color: var(--dim); font-size: var(--fs-micro); letter-spacing: .22em; }
-.nk-wordmark svg { width: 20px; height: 20px; align-self: center; fill: var(--accent); }
-.nk-appbar-end { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; }
-.nk-rail-nav { grid-area: rail; display: flex; flex-direction: column; gap: 2px; min-height: 0; overflow-y: auto; padding: 14px 10px; border-right: 1px solid var(--line); }
-.nk-rail-nav b { margin: 14px 10px 6px; color: var(--dim); font: 500 var(--fs-micro)/1 var(--font-mono); letter-spacing: .22em; text-transform: uppercase; }
+.nk-wordmark svg { width: 1.25rem; height: 1.25rem; align-self: center; fill: var(--accent); }
+.nk-appbar-end { flex: none; display: flex; align-items: center; gap: .5rem; margin-inline-start: auto; }
+.nk-rail-nav { --nav-gap: var(--sp-1); grid-area: rail; display: flex; flex-direction: column; gap: var(--nav-gap); min-height: 0; overflow-y: auto; padding: .875rem .625rem; border-right: 1px solid var(--line); }
+.nk-rail-nav b { margin: .875rem .625rem .375rem; color: var(--dim); font: 500 var(--fs-small)/1 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; }
+.nk-rail-nav[hidden] { display: none; }
 .nk-rail-nav b:first-child { margin-top: 2px; }
-.nk-nav-item { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 10px; border-radius: calc(8px * var(--corner-k, 1)); corner-shape: var(--corner, round); color: var(--muted); text-decoration: none; font: 500 var(--fs-body)/1 var(--font-sans); }
-.nk-nav-item svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.nk-nav-item { display: flex; align-items: center; gap: .625rem; min-height: max(2.125rem, var(--control-h)); padding: var(--space-label) .625rem; border-radius: calc(.5rem * var(--corner-k, 1)); corner-shape: var(--corner, round); color: var(--muted); text-decoration: none; font: 500 var(--fs-body)/1 var(--font-sans); }
+/* Let the following link own the empty strip. Leave visible group
+   headings and the padding before the first item clear. */
+.nk-rail-nav > .nk-nav-item { position: relative; }
+.nk-rail-nav > .nk-nav-item + .nk-nav-item::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 100%;
+  block-size: var(--nav-gap);
+}
+.nk-nav-item svg { width: 1rem; height: 1rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .nk-nav-item:hover { background: var(--s2); color: var(--text); }
 .nk-nav-item[aria-current="page"] { background: var(--shell); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
+/* Centre the document notch on the straight part of the leading edge.
+   The hit area between rows belongs to ::before. */
+.nk-rail-nav > .nk-nav-item[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 50%;
+  width: 1.25rem;
+  height: var(--notch-depth);
+  transform-origin: top left;
+  transform: rotate(-90deg) translateX(-50%);
+  mask: var(--edge-notch);
+  background: var(--accent);
+  pointer-events: none;
+}
+.nk-rail-nav > .nk-nav-item[aria-current="page"]:dir(rtl)::after {
+  transform-origin: top right;
+  transform: rotate(90deg) translateX(50%);
+}
+@media (forced-colors: active) {
+  .nk-rail-nav > .nk-nav-item[aria-current="page"]::after { forced-color-adjust: none; background: Highlight; }
+}
 .nk-nav-item .nk-badge { margin-inline-start: auto; }
-.nk-main { grid-area: main; min-width: 0; min-height: 0; overflow-y: auto; padding: 32px 40px 48px; }
-.nk-main-inner { max-width: 760px; margin: 0 auto; }
-.nk-page-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
-.nk-page-head h1 { font: 600 var(--fs-display)/1.2 var(--font-sans); letter-spacing: -.01em; }
+.nk-main { grid-area: main; container-type: inline-size; min-width: 0; min-height: 0; overflow-y: auto; padding: 2rem 2.5rem 3rem; }
+.nk-main-inner { max-width: 47.5rem; margin: 0 auto; }
+.nk-page-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .375rem 1rem; margin-bottom: 1.25rem; }
+.nk-page-head h1 { min-width: 0; font: 600 var(--fs-display)/1.2 var(--font-sans); letter-spacing: -.01em; text-wrap: balance; }
 .nk-page-head p { color: var(--dim); font: 400 var(--fs-small)/1 var(--font-mono); }
-.nk-aside { grid-area: aside; width: 380px; min-height: 0; overflow-y: auto; padding: 16px 16px 12px; border-left: 1px solid var(--line); }
-@media (max-width: 900px) { .nk-app { grid-template: "bar" 54px "main" minmax(0, 1fr) / minmax(0, 1fr); } .nk-rail-nav, .nk-aside { display: none; } .nk-main { padding: 20px 16px; } }
+.nk-aside { grid-area: aside; container-type: inline-size; width: min(23.75rem, 30vw); min-height: 0; overflow-y: auto; padding: 1rem 1rem .75rem; border-left: 1px solid var(--line); }
+@media (max-width: 900px) {
+  .nk-app { grid-template: "bar" auto "rail" auto "main" minmax(0, 1fr) / minmax(0, 1fr); }
+  .nk-app:has(> .nk-statusbar) { grid-template: "bar" auto "rail" auto "main" minmax(0, 1fr) "status" auto / minmax(0, 1fr); }
+  .nk-rail-nav { flex-direction: row; overflow: auto hidden; padding: .375rem .75rem; border-right: 0; border-bottom: 1px solid var(--line); scrollbar-width: none; }
+  .nk-rail-nav::-webkit-scrollbar { display: none; }
+  .nk-rail-nav b { display: none; }
+  .nk-nav-item { flex: none; }
+  /* Here the headings disappear and the rail runs horizontally. */
+  .nk-rail-nav > .nk-nav-item + .nk-nav-item::before,
+  .nk-rail-nav > .nk-nav-item + b + .nk-nav-item::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline: auto 100%;
+    inline-size: var(--nav-gap);
+    block-size: auto;
+  }
+  .nk-nav-item .nk-badge { margin-inline-start: .25rem; }
+  .nk-aside { display: none; }
+  .nk-main { padding: 1.25rem 1rem 2rem; }
+  .nk-appbar { gap: .75rem; padding-inline: 1rem .75rem; }
+}
+/* The side panel as a popover: in its column on a wide screen (the toggle
+   steps out), a sheet from the bottom under 900px. */
+@media (min-width: 901px) {
+  .nk-aside[popover] { position: static; display: block; inset: auto; height: auto; margin: 0; border-width: 0 0 0 1px; background: none; color: inherit; }
+  .nk-aside-toggle { display: none; }
+}
+@media (max-width: 900px) {
+  .nk-aside[popover]:popover-open {
+    display: block; position: fixed; inset: auto 0 0; width: 100%; max-width: none; height: auto; max-height: 80vh; max-height: 80dvh; margin: 0;
+    padding: 1.625rem 1rem 1rem; border: 1px solid transparent; border-radius: calc(1rem * var(--corner-k, 1)) calc(1rem * var(--corner-k, 1)) 0 0; corner-shape: var(--corner, round);
+    background: var(--face); color: var(--text); box-shadow: var(--float-lg); overflow-y: auto;
+  }
+  .nk-aside[popover]:popover-open::before { content: ''; position: absolute; left: 50%; top: .5625rem; width: 2.25rem; height: .25rem; margin-left: -1.125rem; border-radius: 2px; background: var(--line2); }
+  .nk-aside[popover]::backdrop { background: color-mix(in srgb, #000 50%, transparent); }
+}
+/* a phone: the header keeps what says where you are (the mark, the current page, the controls) */
+@media (max-width: 640px) { .nk-wordmark small, .nk-appbar .nk-path > :not([aria-current]) { display: none; } }

@@ -1,0 +1,245 @@
+/* Document tabs — the open files of an editor. Beside .nk-tabs it switches between
+   documents, not views: each can be closed, reordered, pinned. The open one is a
+   face that runs down into the surface beneath it, with the short accent notch the
+   shoulder tabs carry. A small corner dot marks inactive files with unsaved changes.
+   A long row scrolls, with fades. --nk-tab-active-bg is the surface
+   below (default --s1), --nk-tab-line its hairline (default --line2).
+
+   <div class="nk-doctabs" aria-label="Open files">
+     <button role="tab" data-value="router.ts" aria-selected="true">router.ts</button>
+     <button role="tab" data-value="schema.sql" class="is-dirty">schema.sql</button>
+     <button role="tab" data-value="README.md" class="is-pinned">README.md</button>
+   </div>
+   <div class="nk-doctabs-panel">…</div> */
+.nk-doctabs {
+  --nk-doctab-face: var(--nk-tab-active-bg, var(--s1));
+  --nk-doctab-line: var(--nk-tab-line, var(--line2));
+  --nk-doctab-foot: .5rem;
+  --nk-doctab-rim: 1px;
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-width: 0;
+  padding-block-start: .375rem;
+  background: var(--bg);
+}
+.nk-doctabs:not(.is-flush)::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  border-bottom: 1px solid var(--nk-doctab-line);
+  pointer-events: none;
+}
+.nk-doctabs-list.nk-scroll {
+  --fade: 1.5rem;
+  flex: 0 1 auto;
+  display: flex;
+  align-items: flex-end;
+  min-width: 0;
+  padding-inline: var(--nk-doctab-foot);
+  scroll-padding-inline: var(--fade);
+  overflow: auto hidden;
+  overscroll-behavior: auto;
+  scrollbar-width: none;
+  scrollbar-gutter: auto;
+  outline: none;
+  mask-image: var(--fade-mask);        /* no strip kept for a scrollbar: it has none */
+  mask-size: 100% 100%;
+  mask-position: 0 0;
+}
+.nk-doctabs-list::-webkit-scrollbar { display: none; }
+.nk-doctab {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 2rem;
+  border: var(--nk-doctab-rim) solid transparent;
+  border-block-end: 0;
+  border-radius: calc(.4375rem * var(--corner-k, 1)) calc(.4375rem * var(--corner-k, 1)) 0 0; corner-shape: var(--corner, round);
+  color: var(--dim);
+  touch-action: pan-x;
+  user-select: none;
+}
+@media (hover: hover) {
+  .nk-doctab:hover { color: var(--text); isolation: isolate; }
+  /* The label and close button share one face, clear of the panel rim.
+     The selected tab reserves both pseudo-elements for its feet. */
+  .nk-doctab:hover:not(:has([aria-selected="true"]))::before {
+    content: "";
+    position: absolute;
+    /* The sides already include the tab rim. Allow for the panel's 1px outline. */
+    inset-inline: calc(var(--sp-1) - 1px);
+    inset-block: var(--sp-1) calc(var(--sp-1) + var(--nk-doctab-rim));
+    z-index: -1;
+    pointer-events: none;
+    background: var(--s2);
+    border-radius: calc(.375rem * var(--corner-k, 1)); corner-shape: var(--corner, round);
+  }
+  .nk-doctab-close:hover .nk-icon { transform: scale(1.2); }
+}
+.nk-doctab:has([aria-selected="true"]) {
+  z-index: 1;
+  border-color: var(--nk-doctab-line);
+  background: var(--nk-doctab-face);
+  color: var(--text);
+}
+/* Anchor each curve to the inside of the tab border. Its vertical stroke
+   replaces the last stretch of that border and turns into the panel line. */
+.nk-doctab:has([aria-selected="true"])::before, .nk-doctab:has([aria-selected="true"])::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  width: var(--nk-doctab-foot);
+  height: var(--nk-doctab-foot);
+  pointer-events: none;
+  border-bottom: 1px solid var(--nk-doctab-line);
+  /* Fill the outside of the quarter circle, covering the old straight edges. */
+  box-shadow: 0 0 0 var(--nk-doctab-foot) var(--nk-doctab-face);
+}
+.nk-doctab:has([aria-selected="true"])::before {
+  right: 100%;
+  border-right: var(--nk-doctab-rim) solid var(--nk-doctab-line);
+  border-bottom-right-radius: 100%;
+  clip-path: inset(0 -1px -1px 0);
+}
+.nk-doctab:has([aria-selected="true"])::after {
+  left: 100%;
+  border-left: var(--nk-doctab-rim) solid var(--nk-doctab-line);
+  border-bottom-left-radius: 100%;
+  clip-path: inset(0 0 -1px -1px);
+}
+/* An editor flush with the start of its panel has no room for an outer
+   foot on the first tab. Reserve that edge even as selection changes. */
+.nk-doctabs.is-flush .nk-doctabs-list { padding-inline-start: 0; z-index: 1; }
+.nk-doctabs.is-flush:dir(ltr) .nk-doctab:first-child:has([aria-selected="true"])::before,
+.nk-doctabs.is-flush:dir(rtl) .nk-doctab:first-child:has([aria-selected="true"])::after { content: none; }
+.nk-doctabs.is-flush + .nk-doctabs-panel {
+  position: relative;
+  border: 1px solid transparent;
+  border-block-start: 0;
+  border-radius: var(--r-lg); corner-shape: var(--corner, round);
+}
+/* The outline reaches up under the tabs by exactly one rendered border,
+   even when a CSS pixel maps to a fractional number of screen pixels. */
+.nk-doctabs.is-flush + .nk-doctabs-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  outline: 1px solid var(--nk-tab-line, var(--line2));
+  border-radius: inherit; corner-shape: inherit;
+  pointer-events: none;
+}
+.nk-doctabs.is-flush:has(.nk-doctab:first-child [aria-selected="true"]):not(:has(> [data-more-start])) + .nk-doctabs-panel {
+  border-start-start-radius: 0;
+}
+.nk-doctab.is-lifted { z-index: 2; cursor: grabbing; }
+.nk-doctab.is-lifted .nk-doctab-tab { cursor: grabbing; }
+.nk-doctab-tab {
+  display: flex;
+  align-items: center;
+  gap: .375rem;
+  height: 100%;
+  min-width: 0;
+  padding-inline: .75rem .375rem;
+  border: 0;
+  border-radius: inherit; corner-shape: inherit;
+  background: transparent;
+  color: inherit;
+  font: 400 var(--fs-small)/1 var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.nk-doctab-tab:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: -3px; }
+/* The full tab, including its close key, positions the notch. */
+.nk-doctab-tab[aria-selected="true"]::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  top: calc(-1 * var(--nk-doctab-rim));
+  left: 50%;
+  width: 1.75rem;
+  height: var(--notch-depth);
+  transform: translateX(-50%);
+  background: var(--accent);
+  mask: var(--edge-notch);
+}
+@media (forced-colors: active) {
+  /* Keep the space for an inactive rim transparent over the panel line. */
+  .nk-doctab:not(:has([aria-selected="true"])) { forced-color-adjust: none; color: CanvasText; }
+  .nk-doctab:hover:not(:has([aria-selected="true"]))::before {
+    background: Canvas;
+    border: 1px solid Highlight;
+  }
+  .nk-doctab > button { forced-color-adjust: auto; }
+  .nk-doctab:has([aria-selected="true"])::before,
+  .nk-doctab:has([aria-selected="true"])::after {
+    forced-color-adjust: none;
+    --nk-doctab-face: Canvas;
+    --nk-doctab-line: CanvasText;
+  }
+  .nk-doctab-tab[aria-selected="true"]::after { forced-color-adjust: none; background: Highlight; }
+}
+.nk-doctab-name {
+  display: block;
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-block: .125rem;
+  text-rendering: geometricPrecision;
+  font-kerning: normal;
+  letter-spacing: .025em;
+}
+.nk-doctab-pin { width: .75rem; height: .75rem; color: var(--dim); }
+.nk-doctab:not(.is-pinned) .nk-doctab-pin { display: none; }
+.nk-doctab.is-pinned .nk-doctab-tab { padding-inline-end: .75rem; }
+.nk-doctab.is-pinned .nk-doctab-close { display: none; }
+/* Keep the unsaved description in the active tab's accessible name.
+   Only the dot disappears, without shifting the label or the close target. */
+.nk-doctab-lamp {
+  --led: .25rem;
+  display: none;
+  position: absolute;
+  inset-inline-start: var(--sp-2);
+  inset-block-start: var(--sp-3);
+  border-radius: 50%;
+  background: var(--muted);
+  pointer-events: none;
+}
+.nk-doctab.is-dirty .nk-doctab-lamp { display: block; }
+.nk-doctab-tab[aria-selected="true"] .nk-doctab-lamp { --led: 0px; }
+.nk-doctab-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-inline-end: var(--sp-1);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r); corner-shape: var(--corner, round);
+  background: transparent;
+  color: var(--dim);
+  cursor: pointer;
+}
+.nk-doctab-close .nk-icon {
+  width: .75rem;
+  height: .75rem;
+  transition: transform var(--t-fast) var(--ease-out);
+}
+.nk-doctabs-add { flex: none; width: 1.625rem; height: 1.625rem; margin-inline-end: .25rem; margin-bottom: .1875rem; }
+.nk-doctabs-panel { padding: 1rem; background: var(--nk-tab-active-bg, var(--s1)); }
+.nk-doctabs-arrows:not([hidden]) { display: flex; flex: none; }
+/* The add action stays put as files are opened and closed. */
+.nk-doctabs[data-scroll-keys] .nk-doctabs-add { margin-inline-start: auto; }
+.nk-doctabs-arrows > button { width: var(--control-h); height: var(--control-h); }
+.nk-doctabs-arrows:dir(ltr) > :first-child svg,
+.nk-doctabs-arrows:dir(rtl) > :last-child svg { transform: scaleX(-1); }
+
+.nk-doctabs-arrows .nk-icon-button[aria-disabled="true"] {
+  opacity: var(--disabled);
+  cursor: default;
+  transform: none;
+  background: transparent;
+  color: var(--dim);
+}

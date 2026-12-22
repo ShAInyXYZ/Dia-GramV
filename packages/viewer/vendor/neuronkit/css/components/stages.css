@@ -6,22 +6,23 @@
    the kit fills the rail and prints the percentage); stages ahead are unlit. A stage
    that failed carries data-state="crit" and says why in its sub-line.
    .is-vertical stacks them, left-aligned, for a sidebar or a long job.
+   .is-linked uses circles with a check for each finished stage.
 
    <ol class="nk-stages">
      <li data-state="done"><b>Download</b><span>19 GB</span></li>
      <li aria-current="step" style="--progress:.62"><b>Quantise</b><span>4-bit · 62%</span></li>
      <li><b>Load</b></li>
    </ol> */
-.nk-stages { --lamp: 12px; --rail: 2px; --gap: 8px; display: flex; margin: 0; padding: 0; list-style: none; }
+.nk-stages { --lamp: .75rem; --rail: 2px; --gap: .5rem; display: flex; margin: 0; padding: 0; list-style: none; }
 .nk-stages > li {
   position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
+  gap: .1875rem;
   min-width: 0;
-  padding: calc(var(--lamp) + 12px) 6px 0;
+  padding: calc(var(--lamp) + .75rem) .375rem 0;
   color: var(--dim);
   text-align: center;
 }
@@ -30,9 +31,9 @@
   content: '';
   position: absolute;
   top: 0;
-  left: 50%;
+  inset-inline-start: 50%;
   width: var(--lamp); height: var(--lamp);
-  margin-left: calc(var(--lamp) / -2);
+  margin-inline-start: calc(var(--lamp) / -2);
   border-radius: var(--r-sm);
   background: var(--lamp-off);
   box-shadow: 0 0 0 1px rgba(0,0,0,.5);
@@ -42,8 +43,8 @@
   content: '';
   position: absolute;
   top: calc((var(--lamp) - var(--rail)) / 2);
-  left: calc(50% + var(--lamp) / 2 + var(--gap));
-  right: calc(-50% + var(--lamp) / 2 + var(--gap));
+  inset-inline-start: calc(50% + var(--lamp) / 2 + var(--gap));
+  inset-inline-end: calc(-50% + var(--lamp) / 2 + var(--gap));
   height: var(--rail);
   border-radius: 1px;
   background: var(--line2);
@@ -61,19 +62,17 @@
 .nk-stages > li[aria-current="step"] span { color: var(--muted); }
 .nk-stages > li[data-state="crit"]::before { background: var(--err); }
 .nk-stages > li[data-state="crit"] span { color: var(--err); }
-[dir="rtl"] .nk-stages > li[aria-current="step"]::after { background: linear-gradient(270deg, var(--accent) calc(var(--progress, 0) * 100%), var(--line2) 0); }
-[dir="rtl"] .nk-stages > li::before { left: auto; right: 50%; margin: 0 calc(var(--lamp) / -2) 0 0; }
-[dir="rtl"] .nk-stages > li:not(:last-child)::after { left: calc(-50% + var(--lamp) / 2 + var(--gap)); right: calc(50% + var(--lamp) / 2 + var(--gap)); }
+.nk-stages:dir(rtl):not(.is-vertical) > li[aria-current="step"]::after { background: linear-gradient(270deg, var(--accent) calc(var(--progress, 0) * 100%), var(--line2) 0); }
 
-/* vertical: left-aligned, the rail running down from lamp to lamp */
+/* vertical: start-aligned, the rail running down from lamp to lamp */
 .nk-stages.is-vertical { flex-direction: column; }
-.nk-stages.is-vertical > li { align-items: flex-start; padding: 0 0 20px calc(var(--lamp) + 14px); text-align: start; }
-.nk-stages.is-vertical > li::before { top: 2px; left: 0; margin: 0; }
+.nk-stages.is-vertical > li { align-items: flex-start; padding: 0 0 1.25rem; padding-inline-start: calc(var(--lamp) + .875rem); text-align: start; }
+.nk-stages.is-vertical > li::before { top: 2px; inset-inline-start: 0; margin: 0; }
 .nk-stages.is-vertical > li:not(:last-child)::after {
   top: calc(2px + var(--lamp) + var(--gap) / 2);
   bottom: calc(var(--gap) / 2 - 2px);
-  left: calc((var(--lamp) - var(--rail)) / 2);
-  right: auto;
+  inset-inline-start: calc((var(--lamp) - var(--rail)) / 2);
+  inset-inline-end: auto;
   width: var(--rail);
   height: auto;
 }
@@ -81,3 +80,45 @@
 /* the step's progress, printed by the kit from data-progress, after any words you wrote */
 .nk-stages-pct { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .nk-stages-pct[data-sep]::before { content: " · "; }
+
+/* Round stages for linked timelines. The check is cut out of the marker,
+   so the completed state stays recognizable without colour. */
+.nk-stages.is-linked {
+  --lamp: .875rem;
+  --gap: var(--sp-1);
+  --stage-line: 1.125rem;
+  --stage-offset: calc((var(--stage-line) - var(--lamp)) / 2);
+  --stage-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M8 0a8 8 0 1 0 0 16A8 8 0 0 0 8 0ZM3.3 8l1.3-1.3 2.2 2.2 4.5-4.5 1.3 1.3-5.8 5.8Z'/%3E%3C/svg%3E");
+}
+.nk-stages.is-linked > li::before {
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--dim);
+}
+.nk-stages.is-linked > li[data-state="done"]::before {
+  background: var(--ok);
+  box-shadow: none;
+  mask: var(--stage-check) center / contain no-repeat;
+}
+.nk-stages.is-linked > li[aria-current="step"]::before {
+  background: radial-gradient(circle closest-side, var(--accent) 45%, transparent 50%);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.nk-stages.is-linked > li[data-state="crit"]::before { background: var(--err); box-shadow: none; }
+.nk-stages.is-linked > li > b { line-height: var(--stage-line); }
+.nk-stages.is-linked.is-vertical > li {
+  padding-inline-start: calc(var(--lamp) + var(--sp-4));
+  padding-block-end: var(--sp-5);
+}
+.nk-stages.is-linked.is-vertical > li:last-child { padding-block-end: 0; }
+.nk-stages.is-linked.is-vertical > li::before { top: var(--stage-offset); }
+.nk-stages.is-linked.is-vertical > li:not(:last-child)::after {
+  top: calc(var(--stage-offset) + var(--lamp) + var(--gap));
+  bottom: calc(var(--gap) - var(--stage-offset));
+}
+@media (forced-colors: active) {
+  .nk-stages.is-linked > li::before { border: 2px solid CanvasText; }
+  .nk-stages.is-linked > li[aria-current="step"]::before { border: 4px double Highlight; }
+  .nk-stages.is-linked > li[data-state="done"]::before,
+  .nk-stages.is-linked > li:not(:last-child)::after { background: CanvasText; forced-color-adjust: none; }
+}

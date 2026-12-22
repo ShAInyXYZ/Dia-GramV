@@ -4,24 +4,24 @@
   flex-direction: column;
   justify-content: center;
   min-height: var(--row-h);
-  padding: 4px 0;
+  padding: .25rem 0;
 }
 .nk-row-line {
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
-  column-gap: 10px;
+  column-gap: var(--sp-4);
   min-width: 0;
 }
 /* The lamp lives with the name, centred on its 18px line — the same in a
    single-line row and a row with a sub line. */
-.nk-row-text.has-led { padding-left: 16px; }
-.nk-row-text > .nk-led { position: absolute; left: 0; top: calc((18px - var(--led)) / 2); }
+.nk-row-text.has-led { padding-left: 1rem; }
+.nk-row-text > .nk-led { position: absolute; left: 0; top: calc((1.125rem - var(--led)) / 2); }
 /* A hover wash that bleeds 8px, so the text stays on the inset. */
 .nk-row::before {
   content: '';
   position: absolute;
-  inset: 0 -8px;
+  inset: 0 -.5rem;
   border-radius: var(--r); corner-shape: var(--corner, round);
   background: transparent;
   transition: background var(--t-fast) var(--ease-mech);
@@ -34,16 +34,17 @@
 .nk-row-text { position: relative; flex: 1; min-width: 30%; }
 .nk-row-name {
   display: block;
-  font: 500 var(--fs-body)/18px var(--font-sans);
+  font: 600 var(--fs-body)/1.4 var(--font-sans);
   color: var(--text);
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.nk-row-name.is-mono { font: 400 var(--fs-small)/18px var(--font-mono); }
+.nk-row-name.is-mono { font: 400 var(--fs-small)/1.125rem var(--font-mono); }
 .nk-row-sub {
   display: block;
-  font: 400 var(--fs-small)/14px var(--font-sans);
+  font: 400 var(--fs-small)/1.4 var(--font-sans);
   color: var(--dim);
   white-space: nowrap;
   overflow: hidden;
@@ -54,22 +55,26 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  font: 400 var(--fs-small)/18px var(--font-mono);
+  font: 400 var(--fs-small)/1.125rem var(--font-mono);
   color: var(--muted);
   text-align: end;
   white-space: nowrap;
 }
 .nk-row-value[data-tone="warn"] { color: var(--warn); }
 .nk-row-value[data-tone="crit"] { color: var(--err); }
-.nk-row-actions { flex: none; display: flex; gap: 4px; }
+.nk-row-actions { flex: none; display: flex; gap: .25rem; }
 .nk-row-error {
   display: block;
   min-width: 0;
-  font: 400 var(--fs-small)/16px var(--font-mono);
+  font: 400 var(--fs-small)/1rem var(--font-mono);
   color: var(--err);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 /* under a row with a lamp, the error lines up with the name, not the lamp */
-.nk-row:has(.nk-row-text.has-led) > .nk-row-error { padding-inline-start: 16px; }
+.nk-row:has(.nk-row-text.has-led) > .nk-row-error { padding-inline-start: 1rem; }
+
+/* In a narrow panel (a phone) a row keeps its name whole: the reading and
+   the actions drop to a second line, at the end, rather than cut the name. */
+@container (max-width: 20rem) {
+  .nk-row-line { flex-wrap: wrap; justify-content: flex-end; }
+}

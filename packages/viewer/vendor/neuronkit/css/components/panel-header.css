@@ -1,26 +1,62 @@
+/* Give the title a frame of its own. The trailing action uses the body gutter. */
 .nk-panel-header {
+  --header-block: var(--panel-header-block, var(--sp-4));
+  --title-frame-foot: calc(var(--header-block) / 2);
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 48px;
-  padding: 0 var(--body-inset);
+  gap: var(--sp-4);
+  min-height: var(--panel-head-h);
+  padding-block: var(--panel-corner-clearance) var(--title-frame-foot);
+  padding-inline: var(--panel-corner-clearance) var(--body-inset);
 }
-.nk-panel-header-mark { width: 18px; height: 18px; flex: none; fill: var(--text); }
+.nk-panel-title-frame,
+.nk-panel-header > .nk-panel-header-title {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  inline-size: fit-content;
+  padding-block: var(--header-block) var(--title-frame-foot);
+  padding-inline: var(--body-inset);
+  background: var(--s1);
+  box-shadow: inset 0 0 0 1px var(--line);
+  border-radius: var(--r-control); corner-shape: var(--corner, round);
+}
+/* Leave room for the date or status in a narrow panel. */
+@container (max-width: 16rem) {
+  .nk-panel-title-frame, .nk-panel-header > .nk-panel-header-title {
+    padding-inline-end: var(--panel-corner-clearance);
+  }
+}
+/* Match the unframed content line when centering a sibling control. */
+.nk-panel-header > :not(.nk-panel-title-frame, .nk-panel-header-title) {
+  margin-block-start: calc(var(--header-block) - var(--panel-corner-clearance));
+  margin-block-end: calc(var(--panel-corner-clearance) + var(--title-frame-foot));
+}
+.nk-panel-title-frame:has(> .nk-panel-header-mark) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-4);
+}
+.nk-panel-header-mark { width: 1.125rem; height: 1.125rem; flex: none; fill: var(--text); }
 .nk-panel-header-title {
-  font: 600 var(--fs-title)/1 var(--font-sans);
+  font: 600 var(--fs-title)/1.4 var(--font-sans);
   letter-spacing: -.005em;
   color: var(--text);
-  white-space: nowrap;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
+.nk-panel-header > :is(.nk-panel-title-frame, .nk-panel-header-title) { margin-inline-end: auto; }
 .nk-panel-header-state {
+  flex: 0 1 auto;
   margin-inline-start: auto;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: .5rem;
   min-width: 0;
   font: 600 var(--fs-body)/1 var(--font-sans);
   color: var(--tone);
 }
 /* A 1× line box clips descenders under overflow:hidden ("runninq"). */
-.nk-panel-header-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 20px; }
+.nk-panel-header-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.25rem; }
 .nk-panel-header-state[data-tone="ok"], .nk-panel-header-state[data-tone="idle"] { color: var(--muted); }

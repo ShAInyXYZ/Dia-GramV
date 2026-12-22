@@ -1,0 +1,13 @@
+/* Confirm popover — a question beside the button that raised it, two answers, the
+   safe one first. For where the two-step button doesn't fit: the label is an icon, or
+   the action needs saying in full. neuronkit.js builds it.
+
+   <button class="nk-button" data-ask="Delete 3 renders?" data-ask-yes="Delete" data-ask-no="Keep" data-tone="crit" data-action="delete-renders">Delete</button> */
+.nk-popover.nk-ask { width: min(15rem, calc(100vw - 1.5rem)); padding: .75rem; }
+.nk-ask-text { margin: 0; color: var(--text); font: 400 var(--fs-body)/1.4 var(--font-sans); }
+.nk-ask-actions { display: flex; justify-content: flex-end; gap: .375rem; margin-top: .625rem; }
+.nk-button.nk-ask-yes, .nk-button.nk-ask-yes:hover:not(:disabled) {
+  color: var(--tone);
+  background: linear-gradient(color-mix(in srgb, var(--tone) 14%, transparent), color-mix(in srgb, var(--tone) 7%, transparent)) padding-box, var(--shell);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 45%, transparent);
+}

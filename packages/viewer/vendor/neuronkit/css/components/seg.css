@@ -1,4 +1,4 @@
-.nk-seg { height: 10px; min-width: 0; overflow: hidden; }
+.nk-seg { height: .625rem; min-width: 0; overflow: hidden; }
 .nk-seg svg { display: block; }
 .nk-seg rect { fill: var(--line2); }
 .nk-seg rect.on { fill: var(--muted); }

@@ -1,0 +1,73 @@
+/* Signal row — a button for inspecting a named signal and its readings.
+   Put the name and description in a span and each reading in a span inside
+   code. The leading notch identifies the signal. Use --signal for its color
+   and optionally --signal-end for a paired signal. aria-pressed marks selection. */
+.nk-button.nk-signal-row {
+  position: relative;
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  border-radius: var(--r-panel);
+  corner-shape: var(--corner, round);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-4);
+  padding-block: var(--sp-5);
+  padding-inline: clamp(var(--sp-8), 11%, var(--sp-9)) var(--sp-5);
+  /* Give a content-sized parent a useful measure even with containment. */
+  contain-intrinsic-inline-size: 16rem;
+  container: nk-signal / inline-size;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.nk-signal-row > span { display: grid; min-width: 0; gap: var(--sp-2); }
+.nk-signal-row b { color: var(--text); font: 600 var(--fs-title)/1.25 var(--font-sans); }
+.nk-signal-row small {
+  color: var(--muted);
+  font: 400 var(--fs-small)/1.35 var(--font-sans);
+  letter-spacing: normal;
+  text-transform: none;
+}
+.nk-signal-row > code {
+  display: flex;
+  flex-direction: column;
+  text-align: end;
+  min-width: 0;
+  color: var(--muted);
+  font: 600 var(--fs-small)/1.4 var(--font-code);
+  font-variant-numeric: tabular-nums;
+}
+.nk-signal-row[aria-pressed="true"] :is(b, code) { color: var(--accent); }
+/* Align the flat edge with the outside of the button's 1px rim. */
+.nk-signal-row::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: -1px;
+  top: 50%;
+  width: 1.75rem;
+  height: var(--notch-depth);
+  transform-origin: top left;
+  transform: rotate(-90deg) translateX(-50%);
+  mask: var(--edge-notch);
+  background: linear-gradient(to left, var(--signal, var(--accent)) 50%, var(--signal-end, var(--signal, var(--accent))) 50%);
+  pointer-events: none;
+}
+.nk-signal-row:dir(rtl)::after {
+  transform-origin: top right;
+  transform: rotate(90deg) scaleX(-1) translateX(50%);
+}
+@container nk-signal (max-width: 13rem) {
+  .nk-signal-row > :is(span, code) { grid-column: 1 / -1; }
+  .nk-signal-row b { font-size: var(--fs-body); }
+  .nk-signal-row > code {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: var(--sp-1) var(--sp-4);
+    text-align: start;
+  }
+}
+@media (forced-colors: active) {
+  .nk-signal-row::after { forced-color-adjust: none; background: ButtonText; }
+  .nk-signal-row[aria-pressed="true"]::after { background: Highlight; }
+}

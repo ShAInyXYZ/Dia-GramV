@@ -11,10 +11,10 @@
   import { nk } from 'neuronkit/svelte';
   import { NODE_KINDS } from '@dgv/core';
   import { dg } from '../stores/diagram.svelte';
-  import { hl, EDGE_STYLES, flash } from '../stores/hl.svelte';
+  import { hl, EDGE_STYLES, EDGE_LABEL } from '../stores/hl.svelte';
   import { ui, openTab, setTheme } from '../stores/ui.svelte';
   import { snapshot, exportJson, exportC4 } from '../exporters';
-  import { FIT } from '../canvas/fit';
+  import { show, goTo } from '../canvas/fit';
 
   const flow = useSvelteFlow();
   let el = $state<HTMLDialogElement>();
@@ -34,7 +34,7 @@
       { label: 'Lay out left to right', action: 'layout:LR', keywords: 'arrange auto' },
       { label: 'Fit everything', action: 'fit', kbd: 'F', keywords: 'zoom' },
       { label: dg.simple ? 'Unfold every group' : 'Fold every group', action: 'fold', kbd: 'S', keywords: 'simple detail collapse expand' },
-      { label: 'Cycle link style', action: 'links', kbd: 'L', hint: hl.edgeStyle, keywords: 'floating routed straight wires' },
+      { label: 'Change how wires are drawn', action: 'links', kbd: 'L', hint: EDGE_LABEL[hl.edgeStyle][0].toLowerCase(), keywords: 'link edge style stepped routed curved floating straight' },
       { label: hl.colorBy === 'kind' ? 'Colour by build status' : 'Colour by kind', action: 'colorby', kbd: hl.colorBy === 'kind' ? '2' : '1' },
       { label: ui.theme === 'dark' ? 'Light appearance' : 'Dark appearance', action: 'theme', keywords: 'theme mode' },
       { label: 'Save', action: 'save', kbd: 'Ctrl S' },
@@ -76,24 +76,18 @@
     const p = flow.screenToFlowPosition({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
     return { x: Math.round((p.x - 130) / 12) * 12, y: Math.round((p.y - 40) / 12) * 12 };
   }
-  function go(id: string) {
-    const e = dg.edge(id);
-    if (e && !dg.node(id)) { flash(id); dg.select({ type: 'edge', id }); flow.fitView({ nodes: [{ id: e.source }, { id: e.target }], duration: 300, maxZoom: 1 }); }
-    else { const n = dg.node(id); if (!n) return; flash(id); dg.select({ type: n.type === 'dgv' ? 'node' : 'frame', id }); flow.fitView({ nodes: [{ id }], duration: 300, maxZoom: 1.1 }); }
-    ui.sideOpen = true; ui.tab = 'inspect';
-  }
   function run(a: string) {
     ui.palette = false;
     const [cmd, arg] = a.split(/:(.*)/s);
     switch (cmd) {
-      case 'go': go(arg); break;
+      case 'go': ui.sideOpen = true; ui.tab = 'inspect'; goTo(flow, arg); break;
       case 'open': dg.open(arg); break;
       case 'add': dg.addNode(arg, viewCentre()); ui.sideOpen = true; ui.tab = 'inspect'; break;
       case 'node': ui.quickAdd = { x: window.innerWidth / 2 - 150, y: 140 }; break;
       case 'frame': dg.addFrame(viewCentre()); break;
-      case 'layout': dg.relayout(arg as 'TB' | 'LR'); flow.fitView(FIT); break;
-      case 'fit': flow.fitView(FIT); break;
-      case 'fold': dg.simple ? dg.expandAll() : dg.collapseAll(); flow.fitView(FIT); break;
+      case 'layout': dg.relayout(arg as 'TB' | 'LR'); show(flow); break;
+      case 'fit': show(flow); break;
+      case 'fold': dg.simple ? dg.expandAll() : dg.collapseAll(); show(flow); break;
       case 'links': hl.edgeStyle = EDGE_STYLES[(EDGE_STYLES.indexOf(hl.edgeStyle) + 1) % EDGE_STYLES.length]; dg.touch(); break;
       case 'colorby': hl.colorBy = hl.colorBy === 'kind' ? 'status' : 'kind'; dg.touch(); break;
       case 'theme': setTheme(ui.theme === 'dark' ? 'light' : 'dark'); break;

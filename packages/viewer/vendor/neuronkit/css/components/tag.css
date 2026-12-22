@@ -1,8 +1,54 @@
 /* Tag, badge, kbd — the printed marks. A tag is a mono label in a hairline
    box (a version, a model id); a badge is a count or a state in a pill,
    toned only when it is a problem; kbd is a keycap, machined. */
-.nk-tag { display: inline-flex; align-items: center; gap: 5px; height: 18px; padding: 0 6px; border-radius: var(--r-sm); box-shadow: inset 0 0 0 1px var(--line2); color: var(--dim); font: 400 var(--fs-micro)/1 var(--font-mono); letter-spacing: .04em; white-space: nowrap; }
+.nk-tag { display: inline-flex; align-items: center; gap: .3125rem; height: 1.125rem; padding: 0 .375rem; border-radius: var(--r-sm); box-shadow: inset 0 0 0 1px var(--line2); color: var(--dim); font: 400 var(--fs-micro)/1 var(--font-mono); letter-spacing: .04em; white-space: nowrap; }
 .nk-tag[data-tone] { color: var(--tone); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 40%, transparent); }
-.nk-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 6px; border-radius: 999px; background: var(--s3); color: var(--muted); font: 500 var(--fs-micro)/1 var(--font-mono); }
+.nk-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 1.125rem; height: 1.125rem; padding: 0 .375rem; border-radius: 999px; background: var(--s3); color: var(--muted); font: 500 var(--fs-micro)/1 var(--font-mono); }
 .nk-badge[data-tone] { background: color-mix(in srgb, var(--tone) 16%, transparent); color: var(--tone); }
-.nk-kbd, kbd.nk-kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border: 1px solid transparent; border-radius: calc(5px * var(--corner-k, 1)); corner-shape: var(--corner, round); background: var(--shell); box-shadow: 0 1px 0 rgba(0, 0, 0, .5); color: var(--muted); font: 500 var(--fs-micro)/1 var(--font-mono); }
+/* Recover the average space removed by a semicircle on each text edge.
+   The rendered radius is half the height, even with a 999px pill token. */
+.nk-badge.is-optical {
+  --badge-h: 1.125rem;
+  --badge-icon: .75rem;
+  --badge-edge: calc(var(--sp-3) + .107301 * var(--badge-h)); /* (1 − π/4) / 2 */
+  min-width: var(--badge-h);
+  height: var(--badge-h);
+  gap: var(--sp-2);
+  padding-inline: var(--badge-edge);
+  white-space: nowrap;
+}
+.nk-badge.is-optical > .nk-icon { width: var(--badge-icon); height: var(--badge-icon); }
+/* Start with the icon's inset at both ends, then restore each text edge.
+   Hiding either part should look the same as removing it. */
+.nk-badge.is-optical > .nk-icon[hidden] { display: none; }
+.nk-badge.is-optical:has(> .nk-icon:not([hidden])) { padding-inline: calc((var(--badge-h) - var(--badge-icon)) / 2); }
+.nk-badge.is-optical:has(> :first-child:not(.nk-icon, [hidden])) { padding-inline-start: var(--badge-edge); }
+.nk-badge.is-optical:has(> :last-child:not(.nk-icon, [hidden])) { padding-inline-end: var(--badge-edge); }
+.nk-kbd, kbd.nk-kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 1.25rem; height: 1.25rem; padding: 0 .375rem; border: 1px solid transparent; border-radius: calc(.3125rem * var(--corner-k, 1)); corner-shape: var(--corner, round); background: var(--shell); box-shadow: 0 1px 0 rgba(0, 0, 0, .5); color: var(--muted); font: 500 var(--fs-micro)/1 var(--font-mono); }
+
+/* Prose keys follow the surrounding text. Fixed menu and tooltip keys
+   keep their own metrics. The lower edge sits inside the line box. */
+.nk-kbd.is-inline {
+  --key-face: var(--s3);
+  --key-lip: color-mix(in srgb, var(--key-face), var(--bg) 55%);
+  font-size: .875em;
+  font-weight: 600;
+  min-width: 1.45em;
+  height: 1.45em;
+  padding-inline: .33em;
+  vertical-align: middle;
+  white-space: nowrap;
+  border-radius: calc(.27em * var(--corner-k, 1));
+  corner-shape: var(--corner, round);
+  border-color: var(--line2);
+  border-bottom: max(1px, .15em) solid var(--key-lip);
+  background: linear-gradient(color-mix(in srgb, var(--key-face), white 8%), var(--key-face)) padding-box;
+  box-shadow: none;
+  color: var(--key-ink, var(--text));
+}
+@supports (color: contrast-color(white)) {
+  .nk-kbd.is-inline { color: contrast-color(var(--key-face)); }
+}
+@media (forced-colors: active) {
+  .nk-kbd.is-inline { color: CanvasText; border-color: CanvasText; }
+}

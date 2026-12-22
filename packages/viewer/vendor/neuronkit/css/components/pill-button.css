@@ -1,15 +1,20 @@
+/* Compact two-step action. The legacy class name remains for compatibility;
+   action buttons use continuous rectangular corners, never pill geometry. */
 .nk-pill-button {
   display: inline-grid;
   place-items: center;
-  height: 24px;
-  padding: 0 10px;
+  width: fit-content;
+  max-width: 100%;
+  min-height: var(--control-h-sm);
+  padding: 0 var(--sp-4);
   border: 1px solid transparent;
   border-radius: var(--r-control);
+  corner-shape: var(--corner, round);
   background: var(--shell);
   color: var(--muted);
-  font: 500 var(--fs-small)/1 var(--font-mono);
+  font: 600 var(--fs-small)/1.25 var(--font-mono);
   letter-spacing: 0;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   cursor: pointer;
   user-select: none;
   transition: background .1s, border-color .1s, color .1s, opacity var(--t-fast), transform .04s;
@@ -20,8 +25,8 @@
 .nk-pill-button:active { transform: translateY(1px); }
 .nk-pill-button[aria-busy="true"] { cursor: progress; opacity: .6; }
 
-/* At rest inside a row or an alert a pill is a ghost; pointing at the row
-   or focusing into it gives the pill its body. Layout never shifts. */
+/* At rest inside a row or an alert an action is a ghost; pointing at the row
+   or focusing into it gives the action its body. Layout never shifts. */
 :is(.nk-row, .nk-alert) .nk-pill-button:not(.is-armed) {
   background: transparent;
   border-color: var(--line);

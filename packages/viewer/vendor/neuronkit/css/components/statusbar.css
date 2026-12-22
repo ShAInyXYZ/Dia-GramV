@@ -1,0 +1,58 @@
+/* Status bar — an app's bottom strip: what is true right now, in a line. Left and
+   right groups; an item is a span, or a button when it opens something. Items stay
+   quiet ink; one with data-tone="warn|crit" lights up, because only what is wrong
+   speaks. .is-optional items step out when the bar runs out of room. In .nk-app it
+   takes a full-width row of its own.
+
+   <footer class="nk-statusbar">
+     <div class="nk-statusbar-group">
+       <button class="nk-statusbar-item"><span class="nk-led" data-tone="ok"></span>rig-01</button>
+       <span class="nk-statusbar-item is-optional">main</span>
+     </div>
+     <div class="nk-statusbar-group">
+       <span class="nk-statusbar-item" data-tone="crit">ledger-api 503</span>
+       <span class="nk-statusbar-item is-optional">Ln 41, Col 8</span>
+     </div>
+   </footer> */
+.nk-statusbar {
+  container: nk-statusbar / inline-size;
+  display: flex;
+  align-items: stretch;
+  gap: .5rem;
+  min-height: 1.5rem;
+  border-block-start: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--dim);
+  font: 400 var(--fs-small)/1 var(--font-mono);
+  white-space: nowrap;
+  overflow-x: auto;                   /* whatever can't step out stays reachable, never clipped */
+  scrollbar-width: none;
+}
+.nk-statusbar::-webkit-scrollbar { display: none; }
+/* each item draws its own hairline and a hidden first one takes the line with it: the group clips the extra */
+.nk-statusbar-group { flex: none; display: flex; align-items: stretch; overflow: hidden; }
+.nk-statusbar-group + .nk-statusbar-group { margin-inline-start: auto; }
+.nk-statusbar-item {
+  display: inline-flex;
+  align-items: center;
+  gap: .375rem;
+  min-width: 0;
+  margin: 0;
+  margin-inline-start: -1px;
+  padding: 0 .5625rem;
+  border: 0;
+  border-inline-start: 1px solid var(--line);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.nk-statusbar-item .nk-icon { width: .75rem; height: .75rem; }
+button.nk-statusbar-item { cursor: pointer; }
+button.nk-statusbar-item:hover { background: var(--s2); color: var(--text); }
+button.nk-statusbar-item:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: -2px; }
+.nk-statusbar-item:is([data-tone="warn"], [data-tone="crit"]) {
+  background: color-mix(in srgb, var(--tone) 16%, transparent);
+  color: var(--tone);
+}
+button.nk-statusbar-item:is([data-tone="warn"], [data-tone="crit"]):hover { background: color-mix(in srgb, var(--tone) 24%, transparent); color: var(--tone); }
+@container nk-statusbar (max-width: 40rem) { .nk-statusbar-item.is-optional { display: none; } }

@@ -1,0 +1,53 @@
+/* Progress ring — one number, drawn and printed. A recessed well is the track,
+   the arc lies in it; the kit prints the reading in the centre if you leave that to
+   it. data-tone colours the arc, otherwise it is the accent. No data-value is
+   indeterminate (a slow spin; a still partial arc under reduced motion), an empty one
+   is unknown and prints "—". --ring-size sets the size and the type follows.
+
+   <div class="nk-ring" data-value="62"></div>
+   <div class="nk-ring" data-value="22.1" data-max="24" data-unit="GB" data-tone="warn" style="--ring-size:6rem"></div>
+   <span class="nk-ring is-sm" data-value="40" aria-label="Uploading"></span> */
+.nk-ring {
+  --ring-hole: 74%;
+  --ring-stroke: 9;
+  --ring-r: 43;
+  position: relative;
+  container-type: inline-size;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: var(--ring-size, 4.5rem);
+  height: var(--ring-size, 4.5rem);
+  max-width: 100%;
+  vertical-align: middle;
+}
+.nk-ring::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: var(--well);
+  mask: radial-gradient(closest-side, transparent calc(var(--ring-hole) - .5px), #000 var(--ring-hole));
+}
+.nk-ring > svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.nk-ring-arc {
+  fill: none;
+  r: calc(var(--ring-r) * 1px);
+  stroke: var(--tone, var(--accent));
+  stroke-width: var(--ring-stroke);
+  stroke-dasharray: var(--ring-v, 0) 100;
+  transition: stroke-dasharray var(--t-med) var(--ease-out);
+}
+.nk-ring-value { position: relative; max-width: 74%; color: var(--text); font: 400 var(--fs-body)/1 var(--font-mono); text-align: center; }
+@container (max-width: 3.75rem) { .nk-ring-value { font-size: var(--fs-micro); } }
+@container (min-width: 6rem) { .nk-ring-value { font-size: var(--fs-title); } }
+@container (min-width: 9rem) { .nk-ring-value { font-size: var(--fs-display); } }
+.nk-ring.is-unknown .nk-ring-value { color: var(--dim); }
+.nk-ring.is-indeterminate .nk-ring-arc { stroke-dasharray: 26 100; transition: none; }
+.nk-ring.is-indeterminate > svg { animation: nk-spin 1.8s linear infinite; }
+.nk-ring.is-sm { --ring-size: 1rem; --ring-hole: 48%; --ring-stroke: 20; --ring-r: 36; vertical-align: -.1875rem; }
+@media (prefers-reduced-motion: reduce) {
+  .nk-ring.is-indeterminate > svg { animation: none; }
+  .nk-ring-arc { transition: none; }
+}

@@ -60,15 +60,15 @@
   .pop.up { transform: translateY(calc(-100% - 34px)); }
   .head { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 6px 0 12px; border-bottom: 1px solid var(--line); }
   .on { font: 500 var(--fs-small)/1 var(--font-mono); color: var(--text); }
-  .what { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 var(--fs-small)/1 var(--font-sans); color: var(--dim); }
+  .what { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 var(--fs-small)/1 var(--font-sans); color: var(--muted); }
   .x { width: 26px; height: 26px; }
   .flag { position: relative; margin: 8px 8px 0; padding: 9px 12px 10px; border-radius: calc(6px * var(--corner-k, 1)); corner-shape: var(--corner, round); background: var(--tint-dark); box-shadow: inset 0 0 0 1px var(--ring); }
-  .flag::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 2px; border-radius: 0 2px 2px 0; background: var(--tone); }
   .top { display: flex; align-items: baseline; gap: 8px; margin-bottom: 5px; font: 400 var(--fs-micro)/1 var(--font-mono); }
-  .kind { letter-spacing: .18em; text-transform: uppercase; color: var(--tone); }
+  .kind { display: inline-flex; align-items: center; gap: 7px; letter-spacing: .18em; text-transform: uppercase; color: var(--tone); }
+  .kind::before { content: ''; width: 6px; height: 6px; border-radius: var(--r-sm); background: var(--tone); }
   .flag[data-tone="idle"] .kind { color: var(--muted); }
-  .member { color: var(--dim); }
-  .meta { margin-left: auto; color: var(--dim); }
+  .member { color: var(--muted); }
+  .meta { margin-left: auto; color: var(--muted); }
   .title { font: 600 var(--fs-body)/1.3 var(--font-sans); }
   .note { margin-top: 5px; font: 400 var(--fs-small)/1.5 var(--font-sans); color: var(--muted); white-space: pre-wrap; }
   .fix { display: flex; gap: 6px; margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--line); font: 400 var(--fs-small)/1.5 var(--font-sans); color: var(--text); }

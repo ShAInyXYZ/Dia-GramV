@@ -1,0 +1,27 @@
+/* Multi-select — a native select[multiple] stays the source of truth; the trigger
+   and items are the select's own, each item with a checkbox. The menu stays open
+   while choosing, grows a filter over 8 options, and ends in a Clear row.
+
+   <select class="nk-select" multiple aria-label="Rigs" data-placeholder="Any rig">…</select> */
+.nk-sel-more { flex: none; color: var(--muted); font: 400 var(--fs-small)/1 var(--font-mono); }
+.nk-sel-menu.is-multi { min-width: max(var(--nk-anchor-width, 11.25rem), 13rem); max-width: calc(100vw - 1rem); }
+.nk-sel-menu.is-multi:popover-open { display: flex; flex-direction: column; gap: .25rem; overflow: hidden; }
+.nk-sel-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.nk-sel-filter { flex: none; }
+.nk-sel-filter[hidden], .nk-sel-none[hidden], .nk-sel-menu.is-multi .nk-sel-item[hidden] { display: none; }
+.nk-sel-menu.is-multi .nk-sel-item { justify-content: flex-start; }
+.nk-sel-menu.is-multi .nk-sel-item-label, .nk-sel-menu.is-multi .nk-sel-item-text { flex: 1; min-width: 0; }
+.nk-sel-menu.is-multi .nk-sel-item:hover:not(:disabled) { background: var(--s3); color: var(--text); }
+.nk-sel-box {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: calc(.3125rem * var(--corner-k, 1)); corner-shape: var(--corner, round);
+  background: var(--box-well);
+}
+.nk-sel-none { padding: .5rem .625rem; color: var(--dim); font: 400 var(--fs-small)/1.3 var(--font-sans); }
+.nk-sel-menu.is-multi .nk-sel-clear { flex: none; justify-content: space-between; color: var(--muted); box-shadow: 0 -1px 0 var(--line); margin-top: 1px; }
+.nk-sel-menu.is-multi .nk-sel-clear:focus { background: var(--s3); color: var(--text); }
+.nk-sel-clear-count { color: var(--dim); font: 400 var(--fs-small)/1 var(--font-mono); }

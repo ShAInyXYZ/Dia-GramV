@@ -1,0 +1,44 @@
+/* Status button — a button saying how its work went. Busy prints a spinner and
+   ignores clicks, done a check, failed takes the crit tone; the label keeps its
+   room, so the width never jumps. busy(button, promise, { done, failed }) runs
+   the round and may print words of its own.
+
+   <button class="nk-button" data-state="busy">Deploy</button>
+   <button class="nk-button is-primary" data-state="done">Deploy</button>
+   <button class="nk-button" data-state="failed">Deploy</button> */
+.nk-button[data-state] { position: relative; }
+/* The hidden icon still reserves its space while the label is busy. */
+.nk-button[data-state="failed"] .nk-button-icon { display: none; }
+.nk-button:is([data-state="busy"], [data-state="done"]) { -webkit-text-fill-color: transparent; }
+.nk-button[data-state="busy"] { cursor: progress; }
+.nk-button:is([data-state="busy"], [data-state="done"]):active:not(:disabled) { transform: none; }
+.nk-button:is([data-state="busy"], [data-state="done"]) svg { visibility: hidden; }
+.nk-button:is([data-state="busy"], [data-state="done"])::after { content: ''; position: absolute; inset: 0; margin: auto; box-sizing: border-box; }
+.nk-button[data-state="busy"]::after {
+  width: .875rem;
+  height: .875rem;
+  border: 2px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: nk-spin .9s linear infinite;
+}
+.nk-button[data-state="done"] { color: var(--text); }
+.nk-button.is-primary[data-state="done"] { color: var(--on-accent); }
+.nk-button[data-state="done"]::after {
+  width: .375rem;
+  height: .6875rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+.nk-button[data-state="failed"], .nk-button[data-state="failed"]:hover:not(:disabled), .nk-button[data-state="failed"].is-primary:hover:not(:disabled) {
+  --tone: var(--err);
+  color: var(--tone);
+  background: linear-gradient(color-mix(in srgb, var(--tone) 14%, transparent), color-mix(in srgb, var(--tone) 7%, transparent)) padding-box, var(--shell);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 45%, transparent);
+  filter: none;
+}
+/* words from busy(): printed, inside the width that was already there */
+.nk-button-said { min-width: 0; overflow: hidden; text-overflow: ellipsis; -webkit-text-fill-color: currentColor; }
+.nk-button[data-state="done"]:has(> .nk-button-said)::after { position: static; flex: none; order: -1; margin: 0 .125rem 0 0; }
+@media (prefers-reduced-motion: reduce) { .nk-button[data-state="busy"]::after { animation: none; } }

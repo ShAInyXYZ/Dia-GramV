@@ -7,7 +7,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: .25rem;
 }
 
 .nk-dial {
@@ -95,10 +95,10 @@
   border-radius: 1px;
 }
 .nk-dial.is-open .nk-dial-index { display: block; }
-.nk-dial[data-side="right"]  .nk-dial-index { width: 2px; height: 10px; top: calc(50% - 5px); right: -6px; }
-.nk-dial[data-side="left"]   .nk-dial-index { width: 2px; height: 10px; top: calc(50% - 5px); left: -6px; }
-.nk-dial[data-side="top"]    .nk-dial-index { width: 10px; height: 2px; left: calc(50% - 5px); top: -6px; }
-.nk-dial[data-side="bottom"] .nk-dial-index { width: 10px; height: 2px; left: calc(50% - 5px); bottom: -6px; }
+.nk-dial[data-side="right"]  .nk-dial-index { width: 2px; height: .625rem; top: calc(50% - .3125rem); right: -.375rem; }
+.nk-dial[data-side="left"]   .nk-dial-index { width: 2px; height: .625rem; top: calc(50% - .3125rem); left: -.375rem; }
+.nk-dial[data-side="top"]    .nk-dial-index { width: .625rem; height: 2px; left: calc(50% - .3125rem); top: -.375rem; }
+.nk-dial[data-side="bottom"] .nk-dial-index { width: .625rem; height: 2px; left: calc(50% - .3125rem); bottom: -.375rem; }
 
 /* Reduced motion: the crit ring stays, static; the arc stops. */
 @media (prefers-reduced-motion: reduce) {

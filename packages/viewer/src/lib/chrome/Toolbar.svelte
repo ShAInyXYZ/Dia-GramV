@@ -6,15 +6,15 @@
   import { useSvelteFlow } from '@xyflow/svelte';
   import { IconButton } from 'neuronkit/svelte';
   import { dg } from '../stores/diagram.svelte';
-  import { hl, EDGE_STYLES, type EdgeStyle } from '../stores/hl.svelte';
+  import { hl, EDGE_STYLES, EDGE_LABEL, type EdgeStyle } from '../stores/hl.svelte';
   import { ui, setTheme } from '../stores/ui.svelte';
   import Icon from '../kit/Icon.svelte';
-  import { FIT } from '../canvas/fit';
+  import { show } from '../canvas/fit';
   import KitMenu from '../kit/KitMenu.svelte';
 
   const flow = useSvelteFlow();
   const selCount = $derived(dg.nodes.filter((n) => n.selected && n.type !== 'frame').length);
-  const fit = () => flow.fitView(FIT);
+  const fit = () => show(flow);
 
   function centerOfView() {
     const el = document.querySelector('.svelte-flow') as HTMLElement | null;
@@ -22,10 +22,9 @@
     const p = flow.screenToFlowPosition({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
     return { x: p.x - 180, y: p.y - 100 };
   }
-  const EDGE_LABEL: Record<EdgeStyle, [string, string]> = { floating: ['Floating', 'straight to the nearest edge, curved'], routed: ['Routed', 'steps around the cards'], straight: ['Straight', 'a line between the two'] };
   const view = $derived([
     { heading: 'Links' },
-    ...EDGE_STYLES.map((s) => ({ label: EDGE_LABEL[s][0], desc: EDGE_LABEL[s][1], action: `edge:${s}`, checked: hl.edgeStyle === s, kbd: s === 'floating' ? 'L' : undefined })),
+    ...EDGE_STYLES.map((s) => ({ label: EDGE_LABEL[s][0], desc: EDGE_LABEL[s][1], action: `edge:${s}`, checked: hl.edgeStyle === s, kbd: s === EDGE_STYLES[0] ? 'L' : undefined })),
     { separator: true },
     { heading: 'Colour by' },
     { label: 'Kind', desc: 'each card’s kind in its own ink', action: 'by:kind', checked: hl.colorBy === 'kind', kbd: '1' },
@@ -86,5 +85,5 @@
   .bars { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: var(--z-raised); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
   .bars > :global(.nk-toolbar) { pointer-events: auto; }
   .align { align-items: center; gap: 8px; padding-left: 12px; }
-  .count { color: var(--dim); font: 500 var(--fs-micro)/1 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; }
+  .count { color: var(--muted); font: 500 var(--fs-micro)/1 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; }
 </style>

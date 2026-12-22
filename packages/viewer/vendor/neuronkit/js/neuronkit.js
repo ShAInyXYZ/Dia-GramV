@@ -14,11 +14,17 @@
 // enhance(node) enhances one subtree without the page-wide observer (for
 // framework components that mount and unmount their own nodes).
 
-import { unit as fmtUnit, clock as fmtClock, num as fmtNum, percent as fmtPercent, plural, bytes } from "./format.js";
+import { unit as fmtUnit, clock as fmtClock, num as fmtNum, percent as fmtPercent, fraction as fmtFraction, plural, bytes, UNKNOWN } from "./format.js";
+
+import { headsTo } from "./menu-aim.js";
+import { tabWheelScroll } from "./tab-scroll.js";
+export { tabWheelScroll };
 
 const HOVER_SWITCH_MS = 180; // a tab switches after this much hover (no click needed)
 const ARM_MS = 4000;         // a two-step action stays armed this long
 const TOAST_MS = 5000;
+const COPIED_MS = 1500;       // a copy button says so this long
+const LONG_PRESS_MS = 500;   // a finger held this long reads a tooltip or opens a context menu
 
 const make = (tag, className, text) => {
   const el = document.createElement(tag);
@@ -32,10 +38,17 @@ const svg = (tag, attrs = {}) => {
   return el;
 };
 const emit = (el, name, detail) => el.dispatchEvent(new CustomEvent(name, { bubbles: true, detail }));
+const emitCancelable = (el, name, detail) => el.dispatchEvent(new CustomEvent(name, { bubbles: true, cancelable: true, detail }));
 const once = (el, key) => (el.dataset[key] ? false : (el.dataset[key] = "1"));
 const json = (text, fallback) => { try { return JSON.parse(text); } catch { return fallback; } };
 const disabled = (el) => el.disabled === true || el.getAttribute("aria-disabled") === "true";
 const isRtl = (el) => getComputedStyle(el).direction === "rtl";
+// The kit writes its sizes in rem, and a custom property reads back as written.
+const remPx = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+const cssPx = (el, name) => {
+  const v = getComputedStyle(el).getPropertyValue(name).trim(), n = parseFloat(v);
+  return !Number.isFinite(n) ? 0 : v.endsWith("rem") ? n * remPx() : n;
+};
 const pathIcon = (d, cls) => { const s = svg("svg", { viewBox: "0 0 16 16", class: cls, "aria-hidden": "true" }); s.append(svg("path", { d })); return s; };
 
 // Arrow keys over a row or column of n items: the index to move to from i,
@@ -114,7 +127,8 @@ function place(panel, anchor, preferTop = false) {
   panel.style.setProperty("--nk-available-height", `${Math.max(40, Math.min(320, top ? above : below))}px`);
   panel.style.setProperty("--nk-anchor-width", `${r.width}px`);
   const b = panel.getBoundingClientRect();
-  panel.style.left = `${Math.max(8, Math.min(r.left, innerWidth - b.width - 8))}px`;
+  const left = isRtl(anchor) ? r.right - b.width : r.left;
+  panel.style.left = `${Math.max(8, Math.min(left, innerWidth - b.width - 8))}px`;
   panel.style.top = `${Math.max(8, top ? r.top - b.height - 6 : r.bottom + 6)}px`;
 }
 
@@ -123,8 +137,23 @@ function place(panel, anchor, preferTop = false) {
 const CHEVRON = "M4 6l4 4 4-4";
 const CHECK = "M3.5 8.5l3 3 6-7";
 let selectId = 0;
-function enhanceSelect(select) {
-  if (!once(select, "nkSelect")) return;
+// Auto popovers light-dismiss before click. A second press on their trigger
+// should finish closing them, not reopen them during the same gesture.
+function wirePopup(trigger, menu, open, close) {
+  let wasOpen = false;
+  trigger.addEventListener("pointerdown", () => { wasOpen = menu.matches(":popover-open"); });
+  trigger.addEventListener("pointercancel", () => { wasOpen = false; });
+  trigger.addEventListener("click", (e) => {
+    const dismiss = (e.detail > 0 && wasOpen) || menu.matches(":popover-open");
+    wasOpen = false;
+    if (disabled(trigger) || trigger.hidden) return;
+    if (dismiss) close();
+    else open();
+  });
+}
+// What both selects share: the trigger, the menu and its name, the labels moved
+// over; wire(open, close) connects the trigger once those exist.
+function selectShell(select) {
   if (!select.id) select.id = `nk-select-${++selectId}`;
   const trigger = make("button", "nk-sel-trigger");
   trigger.type = "button";
@@ -135,43 +164,63 @@ function enhanceSelect(select) {
   menu.id = `${select.id}-menu`;
   menu.popover = "auto";
   menu.setAttribute("role", "listbox");
-  const label = document.querySelector(`label[for="${select.id}"]`);
-  const name = label?.textContent.trim() || select.getAttribute("aria-label") || "Choose an option";
-  menu.setAttribute("aria-label", name);
+  const labels = [...select.labels];
+  const labelName = labels.map((label) => {
+    const copy = label.cloneNode(true);
+    copy.querySelectorAll("select").forEach((el) => el.remove());
+    return copy.textContent.trim();
+  }).join(" ");
+  const name = () => {
+    const referenced = (select.getAttribute("aria-labelledby") || "").split(/\s+/)
+      .map((id) => document.getElementById(id)?.textContent.trim()).filter(Boolean).join(" ");
+    return referenced || select.getAttribute("aria-label") || labelName || "Choose an option";
+  };
   trigger.setAttribute("aria-controls", menu.id);
-  if (label) label.htmlFor = trigger.id;
+  labels.forEach((label) => { label.htmlFor = trigger.id; });
   select.classList.add("nk-select-source");
   select.tabIndex = -1;
   select.setAttribute("aria-hidden", "true");
   select.after(trigger, menu);
-
-  let query = "", queryTimer, wasOpen = false;
-  const isOpen = () => menu.matches(":popover-open");
-  const close = (focus = false) => { if (isOpen()) menu.hidePopover(); if (focus) trigger.focus(); };
-  const sync = () => {
-    trigger.disabled = select.disabled;
-    const option = select.selectedOptions[0];
-    const value = make("span", "nk-sel-value", option?.textContent ?? select.dataset.placeholder ?? "Choose…");
-    if (!option) value.classList.add("is-placeholder");
-    trigger.replaceChildren(value, pathIcon(CHEVRON, "nk-sel-chev"));
-    trigger.setAttribute("aria-label", `${name}: ${value.textContent}`);
-    for (const item of menu.children) {
-      const on = item.dataset.value === select.value;
-      item.setAttribute("aria-selected", String(on));
-      item.toggleAttribute("data-selected", on);
-    }
-    if (select.disabled) close();
+  const wire = (open, close) => {
+    wirePopup(trigger, menu, open, close);
+    trigger.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); open(e.key === "ArrowUp"); }
+    });
+    menu.addEventListener("toggle", (e) => {
+      const on = e.newState === "open";
+      trigger.setAttribute("aria-expanded", String(on));
+      trigger.dataset.state = on ? "open" : "closed";
+    });
   };
-  const render = () => {
-    menu.replaceChildren();
-    for (const option of select.options) {
+  return { trigger, menu, name, wire };
+}
+// A select's options as menu items, optgroups as labelled groups; each(item, option)
+// finishes one.
+function selectItems(select, target, idBase, each) {
+  let groupId = 0;
+  const append = (source, target, groupDisabled = false) => {
+    for (const option of source.children) {
+      if (option.tagName === "OPTGROUP") {
+        const group = make("div", "nk-sel-group");
+        const heading = make("div", "nk-sel-group-label", option.label);
+        heading.id = `${idBase}-group-${++groupId}`;
+        group.setAttribute("role", "group");
+        group.setAttribute("aria-labelledby", heading.id);
+        if (groupDisabled || option.disabled) group.setAttribute("aria-disabled", "true");
+        group.append(heading);
+        append(option, group, groupDisabled || option.disabled);
+        target.append(group);
+        continue;
+      }
+      if (option.tagName !== "OPTION") continue;
       const item = make("button", "nk-sel-item");
       item.type = "button";
       item.tabIndex = -1;
       item.setAttribute("role", "option");
       item.dataset.value = option.value;
-      item.disabled = option.disabled;
-      const label = make("span", "nk-sel-item-label", option.textContent);
+      item.disabled = groupDisabled || option.disabled;
+      if (item.disabled) item.setAttribute("aria-disabled", "true");
+      const label = make("span", "nk-sel-item-label", option.label);
       if (option.dataset.desc) {
         // <option data-desc="..."> adds a second line under the label
         item.classList.add("is-two-line");
@@ -179,47 +228,72 @@ function enhanceSelect(select) {
         text.append(label, make("span", "nk-sel-item-desc", option.dataset.desc));
         item.append(text, pathIcon(CHECK, "nk-sel-check"));
       } else item.append(label, pathIcon(CHECK, "nk-sel-check"));
+      each(item, option);
+      target.append(item);
+    }
+  };
+  append(select, target);
+}
+function enhanceSelect(select) {
+  if (!once(select, "nkSelect")) return;
+  const { trigger, menu, name, wire } = selectShell(select);
+
+  let query = "", queryTimer;
+  const options = new Map(); // rendered option → native option; values need not be unique
+  const enabledItems = () => [...options.keys()].filter((item) => !item.disabled);
+  const isOpen = () => menu.matches(":popover-open");
+  const close = (focus = false) => { if (isOpen()) menu.hidePopover(); if (focus) trigger.focus(); };
+  const sync = () => {
+    trigger.disabled = select.disabled;
+    const option = select.selectedOptions[0];
+    const value = make("span", "nk-sel-value", option?.label ?? select.dataset.placeholder ?? "Choose…");
+    if (!option) value.classList.add("is-placeholder");
+    trigger.replaceChildren(value, pathIcon(CHEVRON, "nk-sel-chev"));
+    menu.setAttribute("aria-label", name());
+    trigger.setAttribute("aria-label", `${name()}: ${value.textContent}`);
+    for (const [item, option] of options) {
+      const on = option.selected;
+      item.setAttribute("aria-selected", String(on));
+      item.toggleAttribute("data-selected", on);
+    }
+    if (select.disabled) close();
+  };
+  const render = () => {
+    menu.replaceChildren();
+    options.clear();
+    selectItems(select, menu, menu.id, (item, option) => {
+      options.set(item, option);
       item.addEventListener("focus", () => item.setAttribute("data-highlighted", ""));
       item.addEventListener("blur", () => item.removeAttribute("data-highlighted"));
       item.addEventListener("pointerenter", () => item.focus({ preventScroll: true }));
       item.addEventListener("click", () => {
-        select.value = option.value;
+        select.selectedIndex = option.index;
         select.dispatchEvent(new Event("input", { bubbles: true }));
         select.dispatchEvent(new Event("change", { bubbles: true }));
         close(true);
       });
-      menu.append(item);
-    }
+    });
   };
   const open = (last = false) => {
     if (select.disabled) return;
+    query = "";
     render();
     sync();
     menu.showPopover();
     place(menu, trigger);
-    const enabled = [...menu.querySelectorAll("button:not(:disabled)")];
-    (last ? enabled.at(-1) : enabled.find((el) => el.dataset.value === select.value) || enabled[0])?.focus({ preventScroll: true });
+    const enabled = enabledItems();
+    (last ? enabled.at(-1) : enabled.find((item) => options.get(item).selected) || enabled[0])?.focus({ preventScroll: true });
   };
-  trigger.addEventListener("pointerdown", () => { wasOpen = isOpen(); });
-  trigger.addEventListener("click", () => { if (wasOpen || isOpen()) close(); else open(); wasOpen = false; });
-  trigger.addEventListener("keydown", (e) => {
-    wasOpen = false;
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); open(e.key === "ArrowUp"); }
-  });
-  menu.addEventListener("toggle", (e) => {
-    const on = e.newState === "open";
-    trigger.setAttribute("aria-expanded", String(on));
-    trigger.dataset.state = on ? "open" : "closed";
-  });
+  wire(open, () => close());
   menu.addEventListener("keydown", (e) => {
-    const items = [...menu.querySelectorAll("button:not(:disabled)")];
+    const items = enabledItems();
     const i = items.indexOf(document.activeElement);
     if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(true); }
     else if (e.key === "Tab") close(true);
     else if (arrowIndex(e, i, items.length, { axis: "y" }) != null) {
       e.preventDefault();
       items[arrowIndex(e, i, items.length, { axis: "y" })]?.focus();
-    } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) {
+    } else if (e.key.length === 1 && e.key !== " " && !e.ctrlKey && !e.metaKey) {
       e.preventDefault();
       clearTimeout(queryTimer);
       query += e.key.toLowerCase();
@@ -231,8 +305,153 @@ function enhanceSelect(select) {
   select.nkSet = (v) => { select.value = String(v); sync(); };   // set from code without a change event
   // options changed while the menu is open: rebuild it, keeping the focused one
   new MutationObserver(() => {
-    if (isOpen()) { const at = document.activeElement?.dataset?.value; render(); sync(); [...menu.children].find((el) => el.dataset.value === at)?.focus({ preventScroll: true }); }
-    else sync();
+    if (!isOpen()) { sync(); return; }
+    const focused = options.get(document.activeElement);
+    render();
+    sync();
+    if (focused && isOpen()) {
+      const enabled = enabledItems();
+      (enabled.find((item) => options.get(item) === focused)
+        || enabled.find((item) => options.get(item).value === focused.value)
+        || enabled.find((item) => options.get(item).selected)
+        || enabled[0] || trigger).focus({ preventScroll: true });
+    }
+  }).observe(select, { attributes: true, childList: true, subtree: true, characterData: true });
+  follow(menu, trigger);
+  sync();
+}
+
+/* ---- Multi-select: <select class="nk-select" multiple data-placeholder="Any rig">.
+   The native select stays the source of truth. The trigger prints two names then
+   "+3"; the menu stays open while choosing, each item has a checkbox, a filter field
+   appears over 8 options and a Clear row sits at the foot. nk:change carries an
+   array of values; nkSet takes one. ---- */
+const MULTI_FILTER_OVER = 8;
+function enhanceMultiSelect(select) {
+  if (!once(select, "nkSelect")) return;
+  const { trigger, menu, name, wire } = selectShell(select);
+  menu.classList.add("is-multi");
+  menu.removeAttribute("role");
+  const list = make("div", "nk-sel-list");
+  list.setAttribute("role", "listbox");
+  list.setAttribute("aria-multiselectable", "true");
+  const filter = make("input");
+  filter.type = "search";
+  filter.placeholder = "Filter";
+  filter.setAttribute("aria-label", "Filter options");
+  const filterBox = make("label", "nk-input is-small nk-sel-filter");
+  filterBox.append(icon("search"), filter);
+  const none = make("div", "nk-sel-none");
+  const clearCount = make("span", "nk-sel-clear-count");
+  const clear = make("button", "nk-sel-item nk-sel-clear");
+  clear.type = "button";
+  clear.tabIndex = -1;
+  clear.append(make("span", "nk-sel-item-label", "Clear"), clearCount);
+  menu.append(filterBox, list, none, clear);
+
+  const options = new Map();
+  const isOpen = () => menu.matches(":popover-open");
+  const close = (focus = false) => { if (isOpen()) menu.hidePopover(); if (focus) trigger.focus(); };
+  const values = () => [...select.selectedOptions].map((o) => o.value);
+  const announce = () => {
+    select.dispatchEvent(new Event("input", { bubbles: true }));
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    emit(select, "nk:change", { value: values() });
+  };
+  const sync = () => {
+    trigger.disabled = select.disabled;
+    const chosen = [...select.selectedOptions].map((o) => o.label), more = chosen.length - 2;
+    const value = make("span", "nk-sel-value", chosen.slice(0, 2).join(", ") || (select.dataset.placeholder ?? "Choose…"));
+    if (!chosen.length) value.classList.add("is-placeholder");
+    trigger.replaceChildren(value);
+    if (more > 0) trigger.append(make("span", "nk-sel-more", `+${more}`));
+    trigger.append(pathIcon(CHEVRON, "nk-sel-chev"));
+    list.setAttribute("aria-label", name());
+    trigger.setAttribute("aria-label", `${name()}: ${chosen.join(", ") || "none"}`);
+    for (const [item, option] of options) {
+      item.setAttribute("aria-selected", String(option.selected));
+      item.toggleAttribute("data-selected", option.selected);
+    }
+    clear.disabled = !chosen.length;
+    clearCount.textContent = fmtFraction(chosen.length, select.options.length);
+    if (select.disabled) close();
+  };
+  const visibleItems = () => [...options.keys()].filter((item) => !item.hidden && !item.disabled);
+  const applyFilter = () => {
+    const q = filter.value.trim().toLowerCase();
+    for (const item of options.keys()) item.hidden = !!q && !item.textContent.toLowerCase().includes(q);
+    for (const group of list.querySelectorAll(".nk-sel-group")) group.hidden = !group.querySelector(".nk-sel-item:not([hidden])");
+    none.textContent = q && !visibleItems().length ? `Nothing matches “${filter.value.trim()}”` : "";
+    none.hidden = !none.textContent;
+    if (isOpen()) place(menu, trigger);
+  };
+  const render = () => {
+    options.clear();
+    list.replaceChildren();
+    selectItems(select, list, menu.id, (item, option) => {
+      options.set(item, option);
+      const box = make("span", "nk-sel-box");
+      box.append(item.querySelector(".nk-sel-check"));
+      item.prepend(box);
+      item.addEventListener("focus", () => item.setAttribute("data-highlighted", ""));
+      item.addEventListener("blur", () => item.removeAttribute("data-highlighted"));
+      item.addEventListener("click", () => { option.selected = !option.selected; announce(); });
+    });
+    filterBox.hidden = select.options.length <= MULTI_FILTER_OVER;
+    applyFilter();
+  };
+  const open = (last = false) => {
+    if (select.disabled) return;
+    filter.value = "";
+    render();
+    sync();
+    menu.showPopover();
+    place(menu, trigger);
+    const items = visibleItems();
+    (filterBox.hidden ? (last ? items.at(-1) : items.find((i) => options.get(i).selected) || items[0]) : filter)?.focus({ preventScroll: true });
+  };
+  wire(open, () => close());
+  clear.addEventListener("click", () => {
+    for (const o of select.options) o.selected = false;
+    announce();
+    (filterBox.hidden ? visibleItems()[0] : filter)?.focus();
+  });
+  filter.addEventListener("input", applyFilter);
+  let query = "", queryTimer;
+  menu.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); return close(true); }
+    if (e.key === "Tab") return close(true);
+    const rows = [...visibleItems(), ...(clear.disabled ? [] : [clear])];
+    if (e.target === filter) {
+      if (e.key === "ArrowDown") { e.preventDefault(); rows[0]?.focus(); }
+      else if (e.key === "Enter") { e.preventDefault(); visibleItems()[0]?.click(); }
+      return;
+    }
+    const i = rows.indexOf(e.target), j = arrowIndex(e, i, rows.length, { axis: "y", loop: filterBox.hidden });
+    if (j != null) {
+      e.preventDefault();
+      if (e.key === "ArrowUp" && i === 0 && !filterBox.hidden) filter.focus(); else rows[j]?.focus();
+    } else if (e.key.length === 1 && e.key !== " " && !e.ctrlKey && !e.metaKey) {
+      if (!filterBox.hidden) return filter.focus();   // the keystroke lands in the filter
+      e.preventDefault();
+      clearTimeout(queryTimer);
+      query += e.key.toLowerCase();
+      rows.find((el) => el.textContent.toLowerCase().startsWith(query))?.focus();
+      queryTimer = setTimeout(() => (query = ""), 600);
+    }
+  });
+  select.addEventListener("change", sync);
+  select.nkSet = (v) => {
+    const on = new Set((Array.isArray(v) ? v : v == null ? [] : [v]).map(String));
+    for (const o of select.options) o.selected = on.has(o.value);
+    sync();
+  };
+  new MutationObserver(() => {
+    if (!isOpen()) return sync();
+    const at = options.get(document.activeElement);
+    render();
+    sync();
+    if (at) [...options].find(([, o]) => o === at)?.[0].focus({ preventScroll: true });
   }).observe(select, { attributes: true, childList: true, subtree: true, characterData: true });
   follow(menu, trigger);
   sync();
@@ -294,6 +513,7 @@ function placeTip(tip, el, pointerX) {
   tip.dataset.side = side;
   tip.style.left = `${Math.round(clamp(x, b.width, innerWidth))}px`;
   tip.style.top = `${Math.round(clamp(y, b.height, innerHeight))}px`;
+  return r;
 }
 function installTooltips() {
   if (document.getElementById("nk-tooltip")) return;
@@ -302,7 +522,7 @@ function installTooltips() {
   tip.setAttribute("role", "tooltip");
   tip.popover = "manual";
   document.body.append(tip);
-  let target = null, timer, pointerX = null;
+  let target = null, pending = null, anchor, timer, pointerX = null;
   const describe = (el, on) => {
     const ids = new Set((el.getAttribute("aria-describedby") || "").split(" ").filter(Boolean));
     on ? ids.add(tip.id) : ids.delete(tip.id);
@@ -310,21 +530,40 @@ function installTooltips() {
   };
   const hide = () => {
     clearTimeout(timer);
+    tipChanges.disconnect();
+    tipSize.disconnect();
     if (tip.matches(":popover-open")) tip.hidePopover();
     if (target) describe(target, false);
-    target = null;
+    target = pending = null;
   };
+  const visible = el => el?.isConnected && el.dataset.tooltip && !el.matches(":disabled") && el.getClientRects().length;
+  // A trigger can leave the layout without receiving pointerout or blur.
+  const tipSize = new ResizeObserver(() => {
+    if (!visible(target)) return hide();
+    anchor = placeTip(tip, target, pointerX);
+  });
+  // A keyboard toggle can keep focus as its action changes (Mute → Unmute).
+  const tipChanges = new MutationObserver(() => {
+    if (!visible(target)) return hide();
+    fillTip(tip, target);
+    anchor = placeTip(tip, target, pointerX);
+  });
   const show = (el, delay, x = null) => {
     hide();
     if (!el?.dataset.tooltip || el.matches(":disabled")) return;
+    pending = el;
+    anchor = el.getBoundingClientRect();
     pointerX = x;
     timer = setTimeout(() => {
-      if (!el.isConnected) return;
+      pending = null;
+      if (!visible(el) || !tip.isConnected) return;
       target = el;
+      tipSize.observe(el);
+      tipChanges.observe(el, { attributes: true, attributeFilter: ["data-tooltip", "data-tooltip-key", "data-tooltip-side", "disabled", "hidden"] });
       fillTip(tip, el);
       describe(el, true);
       tip.showPopover();
-      placeTip(tip, el, pointerX);
+      anchor = placeTip(tip, el, pointerX);
     }, delay);
   };
   document.addEventListener("pointerover", (e) => {
@@ -333,14 +572,41 @@ function installTooltips() {
     if (el && !el.contains(e.relatedTarget)) show(el, 400, e.clientX);
   });
   document.addEventListener("pointerout", (e) => {
+    if (e.pointerType !== "mouse") return;   // a lifted finger leaves too; its tooltip stays until the next touch
     const el = e.target.closest("[data-tooltip]");
     if (el && !el.contains(e.relatedTarget)) hide();
   });
-  document.addEventListener("focusin", (e) => show(e.target.closest?.("[data-tooltip]"), 100));
+  // A finger has no hover: a long press reads the tooltip, and that press
+  // then does nothing else. A tap focuses without one popping up after it.
+  let press = null, lastTouch = 0;
+  document.addEventListener("pointerdown", (e) => {
+    clearTimeout(press?.timer);
+    press = null;
+    if (e.pointerType === "mouse") return;
+    lastTouch = Date.now();
+    const el = e.target.closest("[data-tooltip]");
+    if (!el || el.closest("[data-context-menu]")) return;   // a context menu owns the long press there
+    press = { x: e.clientX, y: e.clientY, shown: false };
+    press.timer = setTimeout(() => { press.shown = true; show(el, 0, press.x); }, LONG_PRESS_MS);
+  });
+  document.addEventListener("pointermove", (e) => {
+    if (press && !press.shown && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 8) { clearTimeout(press.timer); press = null; }
+  });
+  for (const type of ["pointerup", "pointercancel"]) document.addEventListener(type, () => { if (press && !press.shown) { clearTimeout(press.timer); press = null; } });
+  document.addEventListener("click", (e) => { if (press?.shown) { e.preventDefault(); e.stopPropagation(); press = null; } }, true);
+  document.addEventListener("contextmenu", (e) => { if (press) e.preventDefault(); }, true);
+  document.addEventListener("focusin", (e) => { if (Date.now() - lastTouch > 800) show(e.target.closest?.("[data-tooltip]"), 100); });
   document.addEventListener("focusout", hide);
+  document.addEventListener("nk:tip", (e) => show(e.target, 0));   // a part changed its tooltip and it should be read now
   document.addEventListener("pointerdown", hide, true);
   document.addEventListener("keydown", (e) => e.key === "Escape" && hide(), true);
-  document.addEventListener("scroll", hide, true);
+  // Scroll anchoring or a different pane can scroll without moving the trigger.
+  document.addEventListener("scroll", () => {
+    const el = target || pending;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.left !== anchor.left || rect.top !== anchor.top) hide();
+  }, true);
 }
 function migrateTitles(root) {
   for (const el of [root, ...root.querySelectorAll("[title]")]) {
@@ -376,6 +642,32 @@ function enhancePill(btn) {
   });
 }
 
+/* One tab stop per bank. Re-evaluate availability on every move so a
+   disabled option never becomes the destination of an arrow press. */
+function bankKeys(bank, keys, state, pick, axis) {
+  const available = () => keys.filter(key => !disabled(key) && !key.hidden);
+  const syncEntry = () => {
+    const live = available();
+    const entry = live.find(key => key.getAttribute(state) === "true") ?? live[0];
+    for (const key of keys) key.tabIndex = key === entry ? 0 : -1;
+  };
+  syncEntry();
+  new MutationObserver(syncEntry).observe(bank, {
+    attributes: true, subtree: true, attributeFilter: ["disabled", "aria-disabled", "hidden"],
+  });
+  bank.addEventListener("keydown", (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
+    const items = available(), i = items.indexOf(e.target);
+    if (i < 0) return;
+    const direction = axis ?? (bank.getAttribute("aria-orientation") === "vertical" ? "y" : "x");
+    const j = arrowIndex(e, i, items.length, { axis: direction, rtl: isRtl(bank) });
+    if (j == null) return;
+    e.preventDefault();
+    items[j].focus();
+    pick(items[j]);
+  });
+}
+
 /* ---- Segmented tabs: hover a tab for 180 ms or click it. A tab with
    aria-controls shows its panel and hides its siblings'. ---- */
 function enhanceSegmented(bank) {
@@ -384,17 +676,24 @@ function enhanceSegmented(bank) {
   let timer;
   const pick = (tab) => {
     clearTimeout(timer);
+    // A click can follow a completed hover on the same tab.
+    if (disabled(tab) || tab.hidden || tab.getAttribute("aria-selected") === "true") return;
     for (const t of tabs) {
       const on = t === tab;
+      t.tabIndex = on ? 0 : -1;
       t.setAttribute("aria-selected", String(on));
       const panel = t.getAttribute("aria-controls") && document.getElementById(t.getAttribute("aria-controls"));
       if (panel) panel.hidden = !on;
     }
     emit(bank, "nk:change", { value: tab.dataset.value ?? tab.textContent.trim() });
   };
+  bankKeys(bank, tabs, "aria-selected", pick, "x");
   for (const tab of tabs) {
     tab.addEventListener("click", () => pick(tab));
-    tab.addEventListener("pointerenter", () => { clearTimeout(timer); timer = setTimeout(() => pick(tab), HOVER_SWITCH_MS); });
+    tab.addEventListener("pointerenter", (e) => {
+      clearTimeout(timer);
+      if (e.pointerType === "mouse" && !e.buttons) timer = setTimeout(() => pick(tab), HOVER_SWITCH_MS);
+    });
     tab.addEventListener("pointerleave", () => clearTimeout(timer));
   }
 }
@@ -404,27 +703,59 @@ function enhanceChoice(group) {
   if (!once(group, "nkChoice")) return;
   const btns = [...group.querySelectorAll(".nk-choice-btn")];
   const pick = (btn) => {
+    if (disabled(btn) || btn.hidden || btn.getAttribute("aria-checked") === "true") return;
     for (const b of btns) { const on = b === btn; b.setAttribute("aria-checked", String(on)); b.tabIndex = on ? 0 : -1; }
     emit(group, "nk:change", { value: btn.dataset.value ?? btn.textContent.trim() });
   };
-  btns.forEach((btn, i) => {
-    btn.addEventListener("click", () => pick(btn));
-    btn.addEventListener("keydown", (e) => {
-      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-      if (!step) return;
-      e.preventDefault();
-      const next = btns[(i + step + btns.length) % btns.length];
-      pick(next);
-      next.focus();
-    });
-  });
+  bankKeys(group, btns, "aria-checked", pick, "both");
+  for (const btn of btns) btn.addEventListener("click", () => pick(btn));
 }
 function enhanceSwitch(sw) {
   if (!once(sw, "nkSwitch")) return;
-  sw.addEventListener("click", () => {
+  sw.addEventListener("click", (e) => {
+    if (disabled(sw)) { e.preventDefault(); return; }
     const on = sw.getAttribute("aria-checked") !== "true";
     sw.setAttribute("aria-checked", String(on));
     emit(sw, "nk:change", { value: on });
+  });
+}
+
+/* The check-all input summarizes the enabled options in this fieldset.
+   The individual checkboxes keep their native names, values and form behavior. */
+function enhanceCheckGroup(group) {
+  const master = group.querySelector('input[type="checkbox"][data-check-all]');
+  if (!master || !once(group, "nkCheckGroup")) return;
+  const options = () => [...group.querySelectorAll('input[type="checkbox"]:not([data-check-all], :disabled)')]
+    .filter(c => c.closest(".nk-checkbox-group") === group);
+  const sync = (items = options()) => {
+    const values = items.filter(c => c.checked).map(c => c.value);
+    const n = values.length, total = items.length;
+    if (master.disabled !== (total === 0)) master.disabled = total === 0;
+    master.checked = total > 0 && n === total;
+    master.indeterminate = n > 0 && n < total;
+    const count = group.querySelector("[data-check-count]");
+    const text = `${n} / ${total}`;
+    if (count && count.textContent !== text) count.textContent = text;
+    return values;
+  };
+  group.addEventListener("change", (e) => {
+    const items = options();
+    if (e.target === master) {
+      if (master.matches(":disabled")) return;
+      for (const c of items) c.checked = master.checked;
+    } else if (!items.includes(e.target)) return;
+    emit(group, "nk:change", { value: sync(items) });
+  });
+  group.nkSet = (values) => {
+    const items = options();
+    const selected = new Set(Array.isArray(values) ? values.map(String) : []);
+    for (const c of items) c.checked = selected.has(c.value);
+    sync(items);
+  };
+  group.nkRefresh = () => sync();
+  sync();
+  new MutationObserver(group.nkRefresh).observe(group, {
+    childList: true, subtree: true, attributes: true, attributeFilter: ["disabled", "checked"],
   });
 }
 
@@ -474,17 +805,30 @@ function drawSeg(el) {
   segReading(el);
 }
 
-/* ---- Progress: .nk-progress data-value (of data-max, default 100) sets the
-   fill and what assistive tech hears; without data-value, --v still works
-   and no --v sweeps (indeterminate). ---- */
-function syncProgress(el) {
-  const max = Number(el.dataset.max) || 100, v = Number(el.dataset.value);
-  if (el.dataset.value == null || !Number.isFinite(v)) return;
-  const f = Math.max(0, Math.min(1, v / max));
-  el.style.setProperty("--v", (f * 100).toFixed(2));
+/* Use the same bounded number for the fill, the label and assistive tech.
+   Do not turn a missing or blank reading into an apparent zero. */
+function progressValue(el) {
+  const raw = el.dataset.value, number = Number(raw), limit = Number(el.dataset.max);
+  const max = Number.isFinite(limit) && limit > 0 ? limit : 100;
+  const ok = !!raw?.trim() && Number.isFinite(number);
+  const value = ok ? Math.min(max, Math.max(0, number)) : 0;
   el.setAttribute("role", "progressbar");
-  el.setAttribute("aria-valuemin", "0"); el.setAttribute("aria-valuemax", String(max)); el.setAttribute("aria-valuenow", String(v));
-  el.setAttribute("aria-valuetext", fmtPercent(f));
+  el.setAttribute("aria-valuemin", "0");
+  el.setAttribute("aria-valuemax", String(max));
+  if (ok) el.setAttribute("aria-valuenow", String(value));
+  else {
+    el.removeAttribute("aria-valuenow");
+    el.removeAttribute("aria-valuetext");
+  }
+  return { ok, value, fraction: value / max };
+}
+/* A bar driven solely by the CSS --v variable needs no enhancement. */
+function syncProgress(el) {
+  const { ok, fraction } = progressValue(el);
+  el.classList.toggle("is-indeterminate", !ok);
+  if (!ok) { el.style.removeProperty("--v"); return; }
+  el.style.setProperty("--v", (fraction * 100).toFixed(2));
+  el.setAttribute("aria-valuetext", fmtPercent(fraction));
 }
 /* ---- Busy dial: .nk-dial data-progress="42" (0–100) draws the arc and
    prints the slot's readout; data-progress="none" still spins. ---- */
@@ -496,15 +840,29 @@ function syncDial(el) {
 }
 /* ---- Stages: an <li data-progress=".62"> fills its rail and prints the
    percentage at the end of its sub-line (after any words you wrote). ---- */
+const stageReadings = new WeakMap();
 function syncStages(list) {
   for (const li of list.children) {
-    const p = Number(li.dataset.progress);
-    if (li.dataset.progress == null || !Number.isFinite(p)) continue;
+    const raw = li.dataset.progress, value = Number(raw);
+    const previous = stageReadings.get(li);
+    if (!raw?.trim() || !Number.isFinite(value)) {
+      if (previous) {
+        previous.pct.remove();
+        if (previous.wrapper && !previous.wrapper.hasChildNodes()) previous.wrapper.remove();
+        li.style.setProperty("--progress", previous.style);
+        stageReadings.delete(li);
+      }
+      continue;
+    }
+    const style = previous?.style ?? li.style.getPropertyValue("--progress");
+    const p = Math.min(1, Math.max(0, value));
     li.style.setProperty("--progress", String(p));
     let sub = [...li.children].find((c) => c.localName === "span");
+    const created = !sub;
     if (!sub) { sub = make("span"); li.append(sub); }
     let pct = sub.querySelector(".nk-stages-pct");
     if (!pct) { pct = make("span", "nk-stages-pct"); sub.append(pct); }
+    stageReadings.set(li, { style, pct, wrapper: created ? sub : previous?.wrapper });
     pct.textContent = fmtPercent(p);
     pct.toggleAttribute("data-sep", [...sub.childNodes].some((n) => n !== pct && n.textContent.trim()));
   }
@@ -629,36 +987,99 @@ function enhanceLevel(el) {
   step();
 }
 
-/* ---- Carousel: .nk-carousel with a .nk-carousel-rail of cards. Adds the
-   counter and previous/next; the rail stays a native scroll-snap list. ---- */
+/* ---- Carousel: a native rail of cards, with an optional counter and
+   previous/next controls. Compact strips stop when the last card fits. ---- */
 function enhanceCarousel(box) {
-  if (!once(box, "nkCarousel")) return;
   const rail = box.querySelector(".nk-carousel-rail");
-  if (!rail) return;
-  const cards = () => [...rail.children].filter((c) => c.matches(".nk-source-card"));
-  const count = box.querySelector("[data-count]");
-  let current = 0;
-  const show = () => { if (count) count.textContent = `${current + 1} / ${cards().length}`; };
-  const go = (d) => {
-    const list = cards();
-    current = (current + d + list.length) % list.length;
-    rail.scrollTo({ left: list[current].offsetLeft - list[0].offsetLeft, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
-    show();
-  };
-  box.querySelector("[data-prev]")?.addEventListener("click", () => go(-1));
-  box.querySelector("[data-next]")?.addEventListener("click", () => go(1));
-  let frame = 0;
-  rail.addEventListener("scroll", () => {
-    if (frame) return;
-    frame = requestAnimationFrame(() => {   // at most one measurement per frame
-      frame = 0;
-      const list = cards();
-      if (!list.length) return;
-      current = Math.min(list.length - 1, Math.round(rail.scrollLeft / (list[0].offsetWidth + 12)));
-      show();
+  if (!rail || !once(box, "nkCarousel")) return;
+  const compact = box.classList.contains("is-compact");
+  // A card can have actions and counters of its own.
+  const control = selector => [...box.querySelectorAll(selector)].find(el => !rail.contains(el));
+  const count = control("[data-count]"), prev = control("[data-prev]"), next = control("[data-next]");
+  let stops = [], current = 0, frame = 0, atStart = true;
+  const sync = () => {
+    const rects = [...rail.children].map(c => c.getBoundingClientRect()).filter(r => r.width);
+    const side = isRtl(rail) ? "right" : "left";
+    const view = rail.getBoundingClientRect();
+    const offset = Math.abs(rail.scrollLeft);
+    atStart = offset < 1;
+    // Each distinct snap is one step, even with mixed widths and a partial last page.
+    stops = rects.map(r => Math.abs(r[side] - rects[0][side]));
+    const max = rail.scrollWidth - rail.clientWidth;
+    const overflow = rects.length > 1 && (!compact || max > 1);
+    if (compact) {
+      stops = stops.filter(x => x < max - 1);
+      if (overflow) stops.push(max);
+      box.classList.toggle("is-overflowing", overflow);
+      prev?.setAttribute("aria-disabled", String(atStart));
+      next?.setAttribute("aria-disabled", String(offset >= max - 1));
+    } else {
+      // The looping form needs room to align even the final card at the start.
+      const tail = overflow ? view.width - rects.at(-1).width - parseFloat(getComputedStyle(rail).columnGap) : 0;
+      rail.classList.toggle("is-looping", tail > 0);
+      rail.style.setProperty("--nk-carousel-tail", Math.max(0, tail) + "px");
+    }
+    if (rail.tabIndex !== (overflow ? 0 : -1)) rail.tabIndex = overflow ? 0 : -1;
+    current = 0;
+    stops.forEach((x, i) => {
+      if (Math.abs(x - offset) < Math.abs(stops[current] - offset)) current = i;
     });
+    if (count) {
+      const shown = [];
+      if (compact) rects.forEach((r, i) => {
+        if (r.left >= view.left - 1 && r.right <= view.right + 1) shown.push(i + 1);
+      });
+      const first = shown[0] ?? (rects.length ? current + 1 : 0);
+      const range = shown.length > 1 ? fmtNum(first) + "–" + fmtNum(shown.at(-1)) : fmtNum(first);
+      const reading = range + " / " + fmtNum(rects.length);
+      if (count.textContent !== reading) count.textContent = reading;
+    }
+  };
+  const go = i => {
+    if (!stops.length) return;
+    current = compact ? Math.max(0, Math.min(i, stops.length - 1)) : (i + stops.length) % stops.length;
+    const left = stops[current] * (isRtl(rail) ? -1 : 1);
+    rail.scrollTo({ left, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+  };
+  prev?.addEventListener("click", () => { if (!disabled(prev)) go(current - 1); });
+  next?.addEventListener("click", () => { if (!disabled(next)) go(current + 1); });
+  rail.addEventListener("keydown", e => {
+    if (e.target !== rail || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    const i = arrowIndex(e, current, stops.length, { axis: "x", rtl: isRtl(rail), loop: !compact });
+    if (i != null) { e.preventDefault(); go(i); }
+  });
+  // Disable snapping for wheel ticks and mixed-axis pans. Touch and purely
+  // horizontal gestures still use the native snap list.
+  rail.addEventListener("wheel", e => {
+    if (!e.defaultPrevented && !e.ctrlKey && !e.metaKey) rail.classList.toggle("is-panning", !!e.deltaY);
   }, { passive: true });
-  show();
+  rail.addEventListener("pointerdown", e => {
+    if (e.pointerType === "touch") rail.classList.remove("is-panning");
+  });
+  tabWheelScroll(rail, { contain: true });
+  const schedule = () => {
+    if (!frame) frame = requestAnimationFrame(() => { frame = 0; sync(); });
+  };
+  rail.addEventListener("scroll", schedule, { passive: true });
+  const sizes = new ResizeObserver(schedule);
+  const observeCards = () => {
+    sizes.disconnect();
+    sizes.observe(rail);
+    for (const card of rail.children) sizes.observe(card);
+    schedule();
+  };
+  new MutationObserver(records => {
+    if (records.some(r => r.target === rail)) observeCards();
+    else if (records.some(r => r.attributeName === "hidden" && r.target.parentNode === rail)) schedule();
+    else return;
+    // Keep the leading edge in view when WebKit re-snaps a changed RTL row.
+    if (atStart && isRtl(rail)) {
+      rail.classList.add("is-panning");
+      rail.scrollLeft = 0;
+    }
+  }).observe(rail, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
+  observeCards();
+  sync();
 }
 
 /* ---- Dot matrix (an LED readout): <span class="nk-matrix" data-text="42.7">.
@@ -703,15 +1124,65 @@ function drawMatrix(el) {
    The dialog's returnValue carries the value of the button that closed it. ---- */
 function enhanceDialogTrigger(btn) {
   if (!once(btn, "nkDialog")) return;
-  btn.addEventListener("click", () => document.getElementById(btn.dataset.dialog)?.showModal());
+  btn.addEventListener("click", () => {
+    if (disabled(btn)) return;
+    const dialog = document.getElementById(btn.dataset.dialog);
+    if (!dialog?.showModal || dialog.open) return;
+    dialog.returnValue = "";
+    dialog.showModal();
+  });
+}
+function dismissDialog(d) {
+  if (d.requestClose) d.requestClose("");
+  else if (d.dispatchEvent(new Event("cancel", { cancelable: true }))) d.close("");
+}
+// Only the handle owns the pull gesture. Touching a form field or scrolling
+// the body of a long sheet must never dismiss it.
+function enhanceSheetGrip(grip) {
+  const d = grip.parentElement;
+  if (!d?.matches("dialog.nk-drawer") || !once(grip, "nkSheetGrip")) return;
+  let distance = 0, limit = 0;
+  const reset = () => {
+    distance = 0;
+    d.style.removeProperty("--nk-sheet-y");
+  };
+  d.addEventListener("close", reset);
+  grip.addEventListener("click", (e) => {
+    e.preventDefault();
+    if (d.open && !disabled(grip)) dismissDialog(d);
+  });
+  drag(d, {
+    handle: grip, threshold: 6, cls: "is-pulling",
+    start(e) {
+      if (!d.open || !e.isPrimary || disabled(grip)) return false;
+      limit = Math.min(96, Math.max(32, d.offsetHeight / 4));
+      distance = 0;
+    },
+    move(e, dx, dy) {
+      distance = Math.max(0, dy);
+      d.style.setProperty("--nk-sheet-y", distance + "px");
+    },
+    end(e, moved) {
+      const dismiss = moved && e.type === "pointerup" && distance >= limit;
+      reset();
+      if (dismiss && d.open && !disabled(grip)) dismissDialog(d);
+    }
+  });
 }
 function enhanceDialog(d) {
   if (!once(d, "nkDialogSelf")) return;
+  // Escape can leave the result from a previous opening intact.
+  d.addEventListener("cancel", () => { if (d.open) d.returnValue = ""; });
   d.addEventListener("click", (e) => {
+    if (!d.open || e.target.closest("dialog") !== d) return;
     const close = e.target.closest("[data-dialog-close]");
-    if (close) return d.close(close.value || close.dataset.dialogClose || "");
+    if (close) {
+      e.preventDefault();
+      if (!disabled(close)) d.close(close.value || close.dataset.dialogClose || "");
+      return;
+    }
     const r = d.getBoundingClientRect();
-    if (e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) d.close("");
+    if (e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) dismissDialog(d);
   });
   d.addEventListener("close", () => emit(d, "nk:change", { value: d.returnValue }));
 }
@@ -720,19 +1191,187 @@ function enhanceDialog(d) {
    anchors a [popover] .nk-menu / .nk-popover beside it. data-hover on the
    trigger opens a popover on hover (reading needs no click). Menu items
    emit nk:confirm with their data-action. ---- */
-function anchorTo(pop, trigger) {
-  follow(pop, trigger);
+function anchorTo(pop, trigger, anchor = trigger) {
+  follow(pop, anchor);
   pop.addEventListener("toggle", (e) => trigger.setAttribute("aria-expanded", String(e.newState === "open")));
 }
 // Up/Down/Home/End over a menu's items; true when the key was handled.
 function menuKeys(menu, e) {
-  const items = [...menu.querySelectorAll(".nk-menu-item:not(:disabled)")];
+  const items = [...menu.querySelectorAll(".nk-menu-item:not(:disabled, [hidden])")];
   const j = arrowIndex(e, items.indexOf(document.activeElement), items.length, { axis: "y" });
   if (j == null) return false;
   e.preventDefault();
   items[j].focus();
   return true;
 }
+/* ---- Picker: a button showing one choice, backed by a labelled radio menu.
+   .nk-modelpicker is the original quiet form, with data-models as its options. ---- */
+const PICKER_FILTER_OVER = 6;
+let pickerId = 0;
+function enhancePicker(btn) {
+  if (!once(btn, "nkPicker")) return;
+  const model = btn.classList.contains("nk-modelpicker");
+  const part = (key) => "nk-picker-" + key + (model ? " nk-modelpicker-" + key : "");
+  const options = () => json(model ? btn.dataset.models : btn.dataset.options, []);
+  btn.classList.add("nk-button", "nk-picker");
+  if (model) btn.classList.add("is-sm", "is-quiet");
+  btn.type = "button";
+  btn.setAttribute("aria-haspopup", "menu");
+  btn.setAttribute("aria-expanded", "false");
+  const name = make("span", part("name"));
+  const face = make("span", part("face"));   // the current choice's icon, when it has one
+  face.setAttribute("aria-hidden", "true");
+  face.hidden = true;
+  btn.replaceChildren(face, name, icon("chevron-down"));
+
+  const menu = make("div", "nk-menu " + part("menu")), list = make("div", part("list"));
+  menu.popover = "auto";
+  list.id = `nk-picker-list-${++pickerId}`;
+  list.tabIndex = -1;
+  list.setAttribute("role", "menu");
+  btn.setAttribute("aria-controls", list.id);
+  const field = make("label", "nk-input is-small"), filter = make("input");
+  filter.type = "text";
+  filter.autocomplete = "off";
+  field.append(filter);
+  menu.append(field, list);
+  btn.after(menu);
+
+  const render = () => {
+    const all = options();
+    field.hidden = all.length <= PICKER_FILTER_OVER;
+    const q = field.hidden ? "" : filter.value.trim().toLowerCase();
+    const focused = list.contains(document.activeElement) ? document.activeElement.dataset.value : null;
+    list.replaceChildren();
+    let group, parent = list;
+    for (const o of all) {
+      if (q && ![o.name, o.desc, o.meta, o.group].join(" ").toLowerCase().includes(q)) continue;
+      if (o.group !== group) {
+        group = o.group;
+        parent = list;
+        if (group) {
+          parent = make("div");
+          parent.setAttribute("role", "group");
+          parent.setAttribute("aria-label", group);
+          const title = make("div", "nk-menu-label", group);
+          title.setAttribute("aria-hidden", "true");
+          parent.append(title);
+          list.append(parent);
+        }
+      }
+      const checked = String(o.id) === btn.dataset.value;
+      const item = make("button", o.desc ? "nk-menu-item is-two-line" : "nk-menu-item");
+      item.type = "button";
+      item.disabled = !!o.disabled;
+      item.dataset.value = o.id;
+      item.setAttribute("role", "menuitemradio");
+      item.setAttribute("aria-checked", String(checked));
+      const text = make("span", "nk-menu-item-text");
+      text.append(make("span", "nk-menu-item-label", o.name));
+      if (o.desc) text.append(make("span", "nk-menu-item-desc", o.desc));
+      if (o.icon) item.append(icon(o.icon));
+      item.append(text);
+      if (o.meta) item.append(make("span", part("meta"), o.meta));
+      const check = make("span", "nk-menu-item-check");
+      if (checked) check.append(icon("check"));
+      item.append(check);
+      parent.append(item);
+    }
+    if (!list.childElementCount) {
+      const empty = make("div", "nk-menu-foot", all.length ? "No matches" : model ? "No models" : "No choices");
+      empty.setAttribute("role", "status");
+      list.append(empty);
+    }
+    if (focused != null) {
+      const item = [...list.querySelectorAll(".nk-menu-item:not(:disabled)")].find(i => i.dataset.value === focused);
+      (item ?? (field.hidden ? list : filter)).focus({ preventScroll: true });
+    }
+  };
+  let tip, toned = false;
+  const sync = () => {
+    const label = btn.dataset.label || (model ? "Model" : "Choice");
+    const chosen = options().find(o => String(o.id) === btn.dataset.value);
+    const shown = String(chosen?.name ?? UNKNOWN);
+    // An icon can stand for the choice: the choice's own, else the picker's
+    // (data-icon). .is-icon shows only that; the name then moves to the tooltip.
+    const glyph = chosen?.icon || btn.dataset.icon || "";
+    if (face.dataset.icon !== glyph) {
+      face.dataset.icon = glyph;
+      face.replaceChildren(...(glyph ? [icon(glyph)] : []));
+      face.hidden = !glyph;
+    }
+    const only = !!glyph && btn.classList.contains("is-icon");
+    name.hidden = only;
+    // A choice may carry a tone (a risky permission): the icon takes it.
+    if (chosen?.tone) { btn.dataset.tone = chosen.tone; toned = true; }
+    else if (toned) { delete btn.dataset.tone; toned = false; }
+    if (!model && !btn.title && btn.dataset.tooltip === tip) {
+      tip = only ? `${label} — ${shown}` : chosen?.desc ? `${label} — ${chosen.desc}` : label;
+      btn.dataset.tooltip = tip;
+    }
+    name.textContent = String(chosen?.face ?? shown);   // a shorter text for the button, when the choice gives one
+    btn.setAttribute("aria-label", shown.startsWith(label + ":") ? shown : `${label}: ${shown}`);
+    list.setAttribute("aria-label", label);
+    filter.placeholder = model ? "Filter models" : "Filter choices";
+    filter.setAttribute("aria-label", model ? filter.placeholder : `Filter ${label}`);
+    if (menu.matches(":popover-open")) {
+      if (disabled(btn)) return menu.hidePopover();
+      render();
+      place(menu, btn);
+    }
+  };
+  const open = (last = false) => {
+    if (disabled(btn)) return;
+    filter.value = "";
+    render();
+    menu.showPopover();
+    place(menu, btn);
+    const items = [...list.querySelectorAll(".nk-menu-item:not(:disabled)")];
+    const current = items.find(i => i.getAttribute("aria-checked") === "true");
+    const target = !field.hidden ? filter : last ? items.at(-1) : current ?? items[0];
+    (target ?? list).focus({ preventScroll: true });
+    list.scrollTop = 0;
+    (field.hidden ? target : current)?.scrollIntoView({ block: "nearest" });
+  };
+  const close = () => { menu.hidePopover(); btn.focus({ preventScroll: true }); };
+  anchorTo(menu, btn);
+  wirePopup(btn, menu, open, close);
+  btn.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      open(e.key === "ArrowUp");
+    }
+  });
+  menu.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); return; }
+    if (e.key === "Tab") { close(); return; }
+    if (e.target === filter) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") menuKeys(list, e);
+      if (e.key === "Enter" && !e.isComposing) {
+        e.preventDefault();
+        list.querySelector(".nk-menu-item:not(:disabled)")?.click();
+      }
+      return;
+    }
+    if (!menuKeys(list, e) && !field.hidden && e.key.length === 1 && e.key !== " " && !e.ctrlKey && !e.metaKey) filter.focus();
+  });
+  filter.addEventListener("input", () => { render(); place(menu, btn); });
+  menu.addEventListener("click", (e) => {
+    const item = e.target.closest(".nk-menu-item");
+    if (!item || item.disabled || disabled(btn)) return;
+    close();
+    btn.nkSet(item.dataset.value);
+    emit(btn, "nk:change", { value: item.dataset.value });
+  });
+  btn.nkSet = (v) => {
+    if (v == null) delete btn.dataset.value;
+    else btn.dataset.value = v;
+    sync();
+  };
+  sync();
+  watch(btn, sync, ["data-value", "data-label", "data-icon", "class", model ? "data-models" : "data-options", "disabled"]);
+}
+
 function enhanceMenuTrigger(btn) {
   if (!once(btn, "nkMenu")) return;
   const menu = document.getElementById(btn.dataset.menu);
@@ -741,12 +1380,25 @@ function enhanceMenuTrigger(btn) {
   menu.setAttribute("role", "menu");
   btn.setAttribute("aria-haspopup", "menu");
   btn.setAttribute("aria-expanded", "false");
-  anchorTo(menu, btn);
-  btn.addEventListener("click", () => { menu.togglePopover(); if (menu.matches(":popover-open")) menu.querySelector(".nk-menu-item:not(:disabled)")?.focus(); });
-  menu.addEventListener("keydown", (e) => { if (!menuKeys(menu, e) && e.key === "Escape") btn.focus(); });
+  const anchor = btn.closest(".nk-split-button") || btn;
+  anchorTo(menu, btn, anchor);
+  btn.setAttribute("aria-controls", menu.id);
+  wirePopup(btn, menu, () => {
+    menu.showPopover();
+    place(menu, anchor);
+    menu.querySelector(".nk-menu-item:not(:disabled, [hidden])")?.focus({ preventScroll: true });
+  }, () => menu.hidePopover());
+  menu.addEventListener("keydown", (e) => {
+    if (!e.target.closest(".nk-theme") && menuKeys(menu, e)) return;
+    if (e.key === "Escape" || e.key === "Tab") {
+      if (e.key === "Escape") e.preventDefault();
+      menu.hidePopover();
+      btn.focus();
+    }
+  });
   menu.addEventListener("click", (e) => {
     const item = e.target.closest(".nk-menu-item");
-    if (!item || item.disabled) return;
+    if (!item || disabled(item) || item.hidden) return;
     emit(item, "nk:confirm", { action: item.dataset.action ?? item.textContent.trim() });
     menu.hidePopover();
     btn.focus();
@@ -790,6 +1442,7 @@ function enhanceSlider(input) {
     if (out) out.textContent = input.dataset.unit ? `${input.value}${input.dataset.unit}` : input.value;
   };
   input.addEventListener("input", sync);
+  input.nkRefresh = sync;
   sync();
 }
 
@@ -799,11 +1452,34 @@ function enhanceStepper(box) {
   const input = box.querySelector("input");
   const [dec, inc] = box.querySelectorAll("button");
   if (!input || !dec || !inc) return;
-  const bound = () => { const v = Number(input.value); dec.disabled = input.min !== "" && v <= Number(input.min); inc.disabled = input.max !== "" && v >= Number(input.max); };
-  const bump = (d) => { d > 0 ? input.stepUp() : input.stepDown(); input.dispatchEvent(new Event("input", { bubbles: true })); input.dispatchEvent(new Event("change", { bubbles: true })); bound(); };
+  const locked = () => disabled(box) || disabled(input) || input.readOnly || input.type !== "number" || input.step.toLowerCase() === "any";
+  const bound = () => {
+    if (locked()) { dec.disabled = inc.disabled = true; return; }
+    // Let the browser resolve the step base and fractional grid without
+    // editing the live input (max 4, min 1, step 2 stops at 3).
+    const probe = input.cloneNode();
+    probe.stepDown();
+    dec.disabled = probe.value === input.value;
+    probe.value = input.value;
+    probe.stepUp();
+    inc.disabled = probe.value === input.value;
+  };
+  const bump = d => {
+    if (locked() || disabled(d > 0 ? inc : dec)) return;
+    const before = input.value;
+    if (d > 0) input.stepUp(); else input.stepDown();
+    if (before === input.value) { bound(); return; }
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+  dec.type = inc.type = "button";
   dec.addEventListener("click", () => bump(-1));
   inc.addEventListener("click", () => bump(1));
   input.addEventListener("input", bound);
+  box.nkRefresh = bound;
+  const limits = new MutationObserver(bound);
+  limits.observe(input, { attributeFilter: ["value", "min", "max", "step", "disabled", "readonly", "aria-disabled"] });
+  limits.observe(box, { attributeFilter: ["aria-disabled"] });
   bound();
 }
 
@@ -812,41 +1488,102 @@ function enhanceFilter(input) {
   if (!once(input, "nkFilter")) return;
   const list = document.getElementById(input.dataset.filter);
   if (!list) return;
-  const empty = list.querySelector(".nk-list-empty");
-  input.addEventListener("input", () => {
+  const filtered = new WeakSet();
+  const sync = () => {
+    const empty = list.querySelector(".nk-list-empty");
     const q = input.value.trim().toLowerCase();
     let shown = 0;
-    for (const item of list.querySelectorAll(".nk-list-item")) { const hit = item.textContent.toLowerCase().includes(q); item.hidden = !hit; shown += hit; }
+    for (const item of list.querySelectorAll(".nk-list-item")) {
+      if (item.hidden && !filtered.has(item)) continue;
+      const hit = item.textContent.toLowerCase().includes(q);
+      if (hit) { filtered.delete(item); shown++; }
+      else filtered.add(item);
+      item.hidden = !hit;
+    }
     if (empty) empty.hidden = shown > 0;
-  });
+  };
+  input.addEventListener("input", sync);
+  input.nkRefresh = sync;
+  new MutationObserver(sync).observe(list, { childList: true, subtree: true, characterData: true });
+  sync();
 }
 
-/* ---- Composer: grows with its text, switches to the card shape past one
-   line, Enter sends (nk:confirm with the text), Shift+Enter breaks a line. ---- */
+/* ---- Composer: expands from a pill, or stays a card with .is-card.
+   Enter sends (nk:confirm with the text), Shift+Enter breaks a line. ---- */
 function enhanceComposer(box) {
   if (!once(box, "nkComposer")) return;
   const ta = box.querySelector("textarea"), send = box.querySelector(".nk-send");
   if (!ta) return;
+  const locked = () => disabled(box) || disabled(ta) || ta.readOnly;
+  if (send) send.type = "button";
+  let width;
   const fit = () => {
+    // Measure from the native rows. The CSS max-height caps the field,
+    // including after a paste. Only the expanding pill changes layout.
+    const top = ta.scrollTop;
     ta.style.height = "auto";
-    ta.style.height = `${Math.min(ta.scrollHeight, 160)}px`;
-    box.classList.toggle("is-multiline", ta.value.includes("\n") || ta.scrollHeight > 44);
-    if (send) send.disabled = !ta.value.trim();
+    if (!box.classList.contains("is-card")) {
+      const cs = getComputedStyle(ta), line = parseFloat(cs.lineHeight) || 21;
+      const oneLine = line + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+      box.classList.toggle("is-multiline", ta.value.includes("\n") || (ta.value !== "" && ta.scrollHeight > oneLine + line / 2));
+    }
+    width = box.clientWidth;
+    ta.style.height = `${ta.scrollHeight}px`;
+    ta.scrollTop = top;
+    if (send) send.disabled = locked() || !ta.value.trim();
   };
-  const submit = () => { const text = ta.value.trim(); if (!text) return; emit(box, "nk:confirm", { action: "send", text }); ta.value = ""; fit(); };
+  const submit = () => {
+    const draft = ta.value, text = draft.trim();
+    if (!text || locked() || (send && disabled(send))) return;
+    if (!emitCancelable(box, "nk:confirm", { action: "send", text })) return;
+    if (ta.value === draft) ta.value = "";
+    fit();
+  };
+  const changes = new MutationObserver(fit);
+  changes.observe(ta, { attributeFilter: ["disabled", "readonly", "aria-disabled"] });
+  changes.observe(box, { attributeFilter: ["aria-disabled"] });
+  watch(box, () => { if (box.clientWidth !== width) fit(); });
+  box.nkRefresh = fit;
   ta.addEventListener("input", fit);
   ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); submit(); } });
   send?.addEventListener("click", submit);
   fit();
 }
 
+/* ---- Copy to the clipboard, for code blocks and .nk-copy. Outside https there is
+   no clipboard API, so it falls back to the old command on an unseen field.
+   True when it worked. ---- */
+let copySequence = 0;
+export async function copyText(text) {
+  const request = ++copySequence;
+  try { await navigator.clipboard.writeText(text); return true; } catch {}
+  // A late rejection cannot start a second write over a more recent copy.
+  if (request !== copySequence) return false;
+  const back = document.activeElement, area = make("textarea", "nk-sr-only");
+  area.value = text;
+  document.body.append(area);
+  area.select();
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch {}
+  area.remove();
+  back?.focus?.({ preventScroll: true });
+  return ok;
+}
+
 /* ---- Code block: a [data-copy] button copies the block's text. ---- */
 function enhanceCode(block) {
   if (!once(block, "nkCode")) return;
   const btn = block.querySelector("[data-copy]"), pre = block.querySelector("pre");
+  const label = btn?.textContent;
+  let latest = 0, timer;
   btn?.addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText(pre.textContent); btn.textContent = "Copied"; } catch { btn.textContent = "Select to copy"; }
-    setTimeout(() => (btn.textContent = "Copy"), 1400);
+    if (disabled(btn) || !pre) return;
+    const request = ++latest;
+    const ok = await copyText(pre.textContent);
+    if (request !== latest) return;
+    clearTimeout(timer);
+    btn.textContent = ok ? "Copied" : "Select to copy";
+    timer = setTimeout(() => (btn.textContent = label), 1400);
   });
 }
 
@@ -955,7 +1692,8 @@ function enhanceKnob(knob) {
     sync();
     return;
   }
-  const n = opts.length, spread = n > 1 ? 80 : 0;
+  // Keep the lamps apart on small knobs with many choices.
+  const n = opts.length, spread = n > 1 ? Math.min(270, Math.max(80, 24 * (n - 1))) : 0;
   const angle = (i) => (n > 1 ? -spread / 2 + (spread * i) / (n - 1) : 0);
   const detents = opts.map((o, i) => { const d = make("span", "nk-knob-detent"); d.style.setProperty("--a", `${angle(i)}deg`); d.style.setProperty("--c", o.color || "var(--muted)"); return d; });
   const glyph = make("span", "");
@@ -1010,7 +1748,7 @@ function enhanceRangeKnob(knob) {
   const m = valueModel(knob, { min: 0, max: 100, step: 1 });
   const { min, max, step, unit } = m;
   const def = Number(knob.dataset.default ?? (bipolar ? (min + max) / 2 : min));
-  const count = Number(knob.dataset.segments) || (Number(getComputedStyle(knob).getPropertyValue("--knob-size").replace("px", "")) < 44 ? 15 : 25);
+  const count = Number(knob.dataset.segments) || (cssPx(knob, "--knob-size") < 2.75 * remPx() ? 15 : 25);
   if (knob.dataset.color) knob.style.setProperty("--c", knob.dataset.color);
   const segs = Array.from({ length: count }, (_, i) => { const s = make("span", "nk-knob-seg"); s.style.setProperty("--a", `${-135 + (270 * i) / (count - 1) + 180}deg`); return s; });
   const cap = make("span", "nk-knob-cap");
@@ -1148,8 +1886,11 @@ function enhanceSplit(box) {
 }
 
 /* ---- Toast: NK.toast("ledger-api is unhealthy", "crit"). One plain
-   sentence, newest nearest the corner, at most 3, 5 s, then a 160 ms fade. ---- */
-export function toast(text, tone = "info", { host = document.body, ms = TOAST_MS } = {}) {
+   sentence, newest nearest the corner, at most 3, 5 s, then a 160 ms fade.
+   toast("Deleted hero shot v4", "info", { action: "Undo", onAction }) adds a quiet
+   button: hover or focus pauses the dismissal, pressing it calls onAction and
+   removes the toast. It never takes the focus. ---- */
+export function toast(text, tone = "info", { host = document.body, ms = TOAST_MS, action, onAction } = {}) {
   let stack = host.querySelector(":scope > .nk-toast-stack");
   if (!stack) { stack = make("div", "nk-toast-stack"); host.append(stack); }
   const t = make("div", "nk-toast");
@@ -1158,14 +1899,64 @@ export function toast(text, tone = "info", { host = document.body, ms = TOAST_MS
   led.dataset.tone = tone;
   t.append(led, make("span", "nk-toast-text", text));
   stack.prepend(t);
-  while (stack.children.length > 3) stack.lastElementChild.remove();
-  setTimeout(() => { t.classList.add("is-leaving"); setTimeout(() => t.remove(), 160); }, ms);
+  while (stack.children.length > 3) {
+    const oldest = [...stack.children].reverse().find(item => !item.hasAttribute("data-paused"));
+    if (!oldest) break;
+    oldest.remove();
+  }
+  const leave = () => {
+    t.inert = true;
+    t.classList.add("is-leaving");
+    setTimeout(() => t.remove(), 160);
+  };
+  let timer = setTimeout(leave, ms);
+  if (action) {
+    let left = ms, since = Date.now(), over = false, focused = false, back = null;
+    const pause = () => {
+      t.toggleAttribute("data-paused", true);
+      if (timer) { clearTimeout(timer); timer = 0; left -= Date.now() - since; }
+    };
+    const resume = () => {
+      if (timer || over || focused || !t.isConnected) return;
+      t.removeAttribute("data-paused");
+      since = Date.now();
+      timer = setTimeout(leave, Math.max(left, 0));
+    };
+    const b = make("button", "nk-button is-quiet is-sm nk-toast-action", action);
+    b.type = "button";
+    b.addEventListener("click", () => {
+      if (!t.isConnected || t.inert) return;
+      const restore = focused && back;
+      clearTimeout(timer);
+      t.remove();
+      restore?.focus?.({ preventScroll: true });
+      onAction?.();
+    }, { once: true });
+    t.append(b);
+    t.addEventListener("pointerenter", () => { over = true; pause(); });
+    t.addEventListener("pointerleave", () => { over = false; resume(); });
+    t.addEventListener("focusin", (e) => { focused = true; back = e.relatedTarget; pause(); });
+    t.addEventListener("focusout", () => { focused = false; resume(); });
+  }
   return t;
 }
 
 /* ---- Scroll area: .nk-scroll marks which edges still have content past
    them (data-more-start / data-more-end); the CSS fades those edges. ---- */
-const scrollSizes = new ResizeObserver((entries) => entries.forEach((e) => syncScroll(e.target.closest(".nk-scroll"))));
+// Revealing the arrow buttons changes the width of the observed tab list.
+// Batch measurements outside resize delivery so this doesn't trigger a loop.
+const pendingScroll = new Set();
+const scrollSizes = new ResizeObserver((entries) => {
+  for (const { target } of entries) {
+    const box = target.closest(".nk-scroll");
+    if (!box || pendingScroll.has(box)) continue;
+    pendingScroll.add(box);
+    requestAnimationFrame(() => {
+      pendingScroll.delete(box);
+      if (box.isConnected) syncScroll(box);
+    });
+  }
+});
 function syncScroll(box) {
   if (!box) return;
   const x = box.classList.contains("is-x");
@@ -1173,6 +1964,18 @@ function syncScroll(box) {
   const max = x ? box.scrollWidth - box.clientWidth : box.scrollHeight - box.clientHeight;
   box.toggleAttribute("data-more-start", pos > 1);
   box.toggleAttribute("data-more-end", pos < max - 1);
+  if (x && box.classList.contains("nk-doctabs-list")) {
+    box.style.setProperty("--overflow-start", `${Math.max(0, pos)}px`);
+    box.style.setProperty("--overflow-end", `${Math.max(0, max - pos)}px`);
+  }
+  if (box.nextElementSibling?.classList.contains("nk-doctabs-arrows")) {
+    const keys = box.nextElementSibling;
+    // Measure against the space available with both buttons removed.
+    // Otherwise the buttons themselves can keep an almost-full row overflowing.
+    keys.hidden = max <= keys.offsetWidth + 1;
+    keys.firstElementChild.setAttribute("aria-disabled", String(pos <= 1));
+    keys.lastElementChild.setAttribute("aria-disabled", String(pos >= max - 1));
+  }
 }
 function enhanceScroll(box) {
   if (!once(box, "nkScroll")) return;
@@ -1411,7 +2214,10 @@ function enhanceTabs(box) {
   if (!list) return;
   list.setAttribute("role", "tablist");
   const tabs = [...list.querySelectorAll(".nk-tab")];
+  if (!tabs.length) return;
+  const available = t => !disabled(t) && !t.hidden;
   const choose = (tab, announce = true) => {
+    if (announce && (!available(tab) || tab.getAttribute("aria-selected") === "true")) return;
     for (const t of tabs) {
       const on = t === tab;
       t.setAttribute("role", "tab");
@@ -1422,17 +2228,9 @@ function enhanceTabs(box) {
     }
     if (announce) emit(box, "nk:change", { value: tab.dataset.value ?? tab.getAttribute("aria-controls") ?? tabs.indexOf(tab) });
   };
-  choose(tabs.find((t) => t.getAttribute("aria-selected") === "true") ?? tabs[0], false);
-  list.addEventListener("click", (e) => { const t = e.target.closest(".nk-tab"); if (t && !t.disabled && t.getAttribute("aria-selected") !== "true") choose(t); });
-  list.addEventListener("keydown", (e) => {
-    const live = tabs.filter((t) => !t.disabled);
-    const i = live.indexOf(document.activeElement);
-    const j = i < 0 ? null : arrowIndex(e, i, live.length, { axis: "x", rtl: isRtl(list) });
-    if (j == null) return;
-    e.preventDefault();
-    live[j].focus();
-    choose(live[j]);
-  });
+  choose(tabs.find(t => !t.hidden && t.getAttribute("aria-selected") === "true") ?? tabs.find(available), false);
+  bankKeys(list, tabs, "aria-selected", choose);
+  for (const tab of tabs) tab.addEventListener("click", () => choose(tab));
   box.nkSet = (v) => { const t = tabs.find((t) => (t.dataset.value ?? t.getAttribute("aria-controls")) === v); if (t) choose(t, false); };
 }
 
@@ -1458,12 +2256,16 @@ function enhanceCombobox(box) {
   input.setAttribute("aria-controls", menu.id);
   input.setAttribute("aria-expanded", "false");
   const strict = box.dataset.strict != null;
+  const locked = () => input.readOnly || disabled(input) || disabled(box);
   let last = input.value, active = -1, items = [];
-  const options = () => [...source.options].map((o) => ({ value: o.value, label: o.label && o.label !== o.value ? o.label : "" }));
+  const options = () => [...source.options].filter(o => !o.matches(":disabled")).map((o) => ({ value: o.value, label: o.label && o.label !== o.value ? o.label : "" }));
   const highlight = (i) => {
     active = i;
     items.forEach((el, j) => el.toggleAttribute("data-highlighted", j === i));
-    if (items[i]) { input.setAttribute("aria-activedescendant", items[i].id); items[i].scrollIntoView({ block: "nearest" }); }
+    if (items[i]) {
+      input.setAttribute("aria-activedescendant", items[i].id);
+      if (menu.matches(":popover-open")) items[i].scrollIntoView({ block: "nearest" });
+    }
     else input.removeAttribute("aria-activedescendant");
   };
   const mark = (text, q) => {
@@ -1481,6 +2283,7 @@ function enhanceCombobox(box) {
       item.id = `${id}-o${i}`;
       item.setAttribute("role", "option");
       item.dataset.value = o.value;
+      item.setAttribute("aria-selected", String(o.value === input.value));
       if (o.value === input.value) item.setAttribute("data-selected", "");
       if (o.label) { item.classList.add("is-two-line"); const t = make("span", "nk-sel-item-text"); t.append(mark(o.value, q), make("span", "nk-sel-item-desc", o.label)); item.append(t); }
       else item.append(mark(o.value, q));
@@ -1488,14 +2291,18 @@ function enhanceCombobox(box) {
       return item;
     });
     menu.replaceChildren(...(items.length ? items : [make("div", "nk-sel-empty", strict ? "Nothing matches" : "No match — Enter keeps what you typed")]));
-    highlight(items.length && q ? 0 : -1);
+    // Enter should preserve an exact match even after an earlier substring hit.
+    const exact = found.findIndex(o => o.value === input.value);
+    highlight(exact >= 0 ? exact : items.length && q ? 0 : -1);
   };
   const open = () => {
+    if (locked()) return close();
     render();
     if (!menu.matches(":popover-open")) menu.showPopover();
     box.dataset.state = "open";
     input.setAttribute("aria-expanded", "true");
     place(menu, box);
+    items[active]?.scrollIntoView({ block: "nearest" });
   };
   const close = () => {
     if (menu.matches(":popover-open")) menu.hidePopover();
@@ -1504,21 +2311,33 @@ function enhanceCombobox(box) {
     input.removeAttribute("aria-activedescendant");
   };
   const commit = (v) => {
+    if (locked()) return close();
     const known = options().some((o) => o.value === v);
     if (strict && !known) v = last;
     input.value = v;
     if (v !== last) { last = v; input.dispatchEvent(new Event("change", { bubbles: true })); emit(input, "nk:change", { value: v }); }
     close();
   };
-  box.nkSet = (v) => { input.value = last = String(v ?? ""); };
+  box.nkSet = (v) => {
+    input.value = last = String(v ?? "");
+    if (menu.matches(":popover-open")) open();
+  };
+  box.nkRefresh = () => { last = input.value; close(); };
   input.addEventListener("focus", open);
   input.addEventListener("input", open);
   input.addEventListener("blur", () => commit(input.value));
   input.addEventListener("keydown", (e) => {
+    if (e.isComposing || locked()) return;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
-      if (!menu.matches(":popover-open")) return open();
-      if (items.length) highlight((active + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length);
+      if (!menu.matches(":popover-open")) {
+        open();
+        if (active >= 0) return;   // preserve a match, otherwise honor the opening arrow
+      }
+      if (items.length) {
+        const from = active < 0 && e.key === "ArrowUp" ? 0 : active;
+        highlight((from + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length);
+      }
     } else if (e.key === "Enter") {
       if (menu.matches(":popover-open")) { e.preventDefault(); commit(items[active]?.dataset.value ?? input.value); }
     } else if (e.key === "Escape") {
@@ -1594,7 +2413,8 @@ function enhanceCommandTrigger(btn) {
 }
 
 /* ---- Context menu: [data-context-menu="id"] opens that .nk-menu at the
-   pointer on right-click (or the menu key / Shift+F10, beside the element).
+   pointer on right-click or a long press (or the menu key / Shift+F10,
+   beside the element).
    Items emit nk:confirm with data-action and the element in detail.target. ---- */
 function enhanceContextMenu(area) {
   if (!once(area, "nkContext")) return;
@@ -1605,28 +2425,62 @@ function enhanceContextMenu(area) {
   menu.popover = "manual";
   menu.setAttribute("role", "menu");
   for (const item of menu.querySelectorAll(".nk-menu-item")) item.setAttribute("role", "menuitem");
-  area.addEventListener("contextmenu", (e) => {
-    e.preventDefault();
+  const open = (cx, cy) => {
+    if (disabled(area) || !area.isConnected || !menu.isConnected) return;
     menu.nkTarget = area;
     if (!menu.matches(":popover-open")) { menu.nkReturn = document.activeElement; menu.showPopover(); }   // re-aiming an open menu keeps where focus came from
     const r = area.getBoundingClientRect(), b = menu.getBoundingClientRect();
-    const x = e.clientX || r.left + 12, y = e.clientY || r.top + 12;   // keyboard-opened menus have no pointer
+    menu.nkOrigin = r;
+    const x = cx || r.left + 12, y = cy || r.top + 12;   // keyboard-opened menus have no pointer
     menu.style.left = `${Math.max(8, Math.min(x, innerWidth - b.width - 8))}px`;
     menu.style.top = `${Math.max(8, Math.min(y, innerHeight - b.height - 8))}px`;
-    menu.querySelector(".nk-menu-item:not(:disabled)")?.focus();
+    menu.querySelector(".nk-menu-item:not(:disabled, [hidden])")?.focus({ preventScroll: true });
+  };
+  area.addEventListener("contextmenu", (e) => { e.preventDefault(); open(e.clientX, e.clientY); });
+  area.addEventListener("keydown", (e) => {
+    if (e.key !== "ContextMenu" && !(e.shiftKey && e.key === "F10")) return;
+    e.preventDefault();
+    open();
   });
+  // A finger has no right button: a long press opens the menu (iOS never
+  // sends contextmenu for one), and the lift that ends it is not a tap.
+  let press = null;
+  area.addEventListener("pointerdown", (e) => {
+    clearTimeout(press?.timer);
+    press = null;
+    if (e.pointerType === "mouse" || !e.isPrimary || disabled(area)) return;
+    press = { id: e.pointerId, x: e.clientX, y: e.clientY, opened: false };
+    press.timer = setTimeout(() => { press.opened = true; open(press.x, press.y); }, LONG_PRESS_MS);
+  });
+  const cancel = () => { clearTimeout(press?.timer); press = null; };
+  area.addEventListener("pointermove", (e) => {
+    if (press?.id === e.pointerId && !press.opened && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 8) cancel();
+  });
+  for (const type of ["pointerup", "pointercancel"]) area.addEventListener(type, (e) => {
+    if (press?.id === e.pointerId && (!press.opened || e.type === "pointercancel")) cancel();
+  });
+  area.addEventListener("click", (e) => { if (press?.opened) { e.preventDefault(); e.stopPropagation(); } press = null; }, true);
   if (!once(menu, "nkContextMenu")) return;
   const close = () => { if (menu.matches(":popover-open")) menu.hidePopover(); };
-  const outside = (e) => { if (!menu.contains(e.target)) close(); };
+  const outside = (e) => {
+    if (menu.contains(e.target)) return;
+    menu.nkReturn = null;
+    close();
+  };
+  const moved = () => {
+    // Focusing a row can queue a scroll event before its menu opens.
+    const r = menu.nkTarget?.getBoundingClientRect();
+    if (!r || r.left !== menu.nkOrigin.left || r.top !== menu.nkOrigin.top) close();
+  };
   menu.addEventListener("toggle", (e) => {
     const open = e.newState === "open";
-    for (const [t, type, fn, opt] of [[document, "pointerdown", outside, true], [window, "blur", close], [window, "resize", close], [document, "scroll", close, true]]) (open ? t.addEventListener : t.removeEventListener).call(t, type, fn, opt);
+    for (const [t, type, fn, opt] of [[document, "pointerdown", outside, true], [window, "blur", close], [window, "resize", close], [document, "scroll", moved, true]]) (open ? t.addEventListener : t.removeEventListener).call(t, type, fn, opt);
     if (!open) menu.nkReturn?.focus?.({ preventScroll: true });
   });
   menu.addEventListener("keydown", (e) => { if (!menuKeys(menu, e) && (e.key === "Escape" || e.key === "Tab")) { e.preventDefault(); close(); } });
   menu.addEventListener("click", (e) => {
     const item = e.target.closest(".nk-menu-item");
-    if (!item || item.disabled) return;
+    if (!item || disabled(item) || item.hidden || !menu.matches(":popover-open")) return;
     emit(item, "nk:confirm", { action: item.dataset.action ?? item.textContent.trim(), target: menu.nkTarget });
     close();
   });
@@ -1640,7 +2494,9 @@ function enhanceButton(btn) {
   if (!once(btn, "nkButton")) return;
   const name = btn.dataset.icon || (btn.classList.contains("is-danger") ? "trash" : "");
   if (!name || btn.querySelector(":scope > .nk-button-icon")) return;
-  btn.prepend(icon(name, "nk-button-icon"));
+  const glyph = icon(name, "nk-button-icon");
+  if (btn.dataset.iconSide === "end") btn.append(glyph);
+  else btn.prepend(glyph);
   if (!btn.dataset.motion) btn.dataset.motion = ICON_MOTION[name] ?? "pop";
 }
 
@@ -1648,9 +2504,12 @@ function enhanceButton(btn) {
 function enhanceInputClear(btn) {
   if (!once(btn, "nkClear")) return;
   btn.type = "button";
+  // An empty hint enables :placeholder-shown even after a direct value assignment.
+  const field = btn.closest(".nk-input")?.querySelector("input");
+  if (field && !field.hasAttribute("placeholder")) field.placeholder = "";
   btn.addEventListener("click", () => {
     const input = btn.closest(".nk-input")?.querySelector("input");
-    if (!input) return;
+    if (!input || input.matches(":disabled") || input.readOnly || !input.value) return;
     input.value = "";
     input.dispatchEvent(new Event("input", { bubbles: true }));
     input.focus();
@@ -1701,6 +2560,14 @@ const rgbToHex = (r, g, b) => `#${[r, g, b].map((x) => Math.round(Math.max(0, Ma
 function enhanceColour(box) {
   if (!once(box, "nkColour")) return;
   let c = hexToHsv(box.dataset.value ?? "#e54866") ?? { h: 348, s: 0.69, v: 0.9 };
+  const initial = { ...c };
+  // A grey value has no hue. Keep the last meaningful angle for the
+  // next saturation edit, regardless of which input produced the grey.
+  const readHex = (value) => {
+    const n = hexToHsv(String(value));
+    if (n && !n.s) n.h = c.h;
+    return n;
+  };
   let was = hexToHsv(box.dataset.was ?? "") ? box.dataset.was.toLowerCase() : hsvToHex(c.h, c.s, c.v);
   let mode = box.dataset.mode === "rgb" ? "rgb" : "hsb";
 
@@ -1713,9 +2580,11 @@ function enhanceColour(box) {
     return l;
   });
   area.append(at); cap.append(area); dial.append(...lamps, rt, cap);
-  dial.tabIndex = area.tabIndex = 0;
-  dial.setAttribute("role", "slider"); dial.setAttribute("aria-label", "Hue"); dial.setAttribute("aria-valuemin", "0"); dial.setAttribute("aria-valuemax", "359");
+  // Keep the two controls separate in the accessibility tree.
+  rt.tabIndex = area.tabIndex = 0;
+  rt.setAttribute("role", "slider"); rt.setAttribute("aria-label", "Hue"); rt.setAttribute("aria-valuemin", "0"); rt.setAttribute("aria-valuemax", "359");
   area.setAttribute("role", "slider"); area.setAttribute("aria-label", "Saturation and brightness");
+  area.setAttribute("aria-valuemin", "0"); area.setAttribute("aria-valuemax", "100");
 
   // the readings
   const readings = make("div", "nk-colour-readings");
@@ -1730,7 +2599,7 @@ function enhanceColour(box) {
     const drop = make("button", "nk-icon-button");
     drop.type = "button"; drop.setAttribute("aria-label", "Pick a colour from the screen"); drop.dataset.tooltip = "Pick from the screen";
     drop.append(icon("pipette"));
-    drop.addEventListener("click", async () => { try { const r = await new window.EyeDropper().open(); const n = hexToHsv(r.sRGBHex); if (n) { c = n; paint(); } } catch {} });
+    drop.addEventListener("click", async () => { try { const r = await new window.EyeDropper().open(); const n = readHex(r.sRGBHex); if (n) { c = n; paint(); } } catch {} });
     row.append(drop);
   }
   const modes = make("div", "nk-choice");
@@ -1764,6 +2633,7 @@ function enhanceColour(box) {
   const showMode = () => { hsb.set.hidden = mode !== "hsb"; rgb.set.hidden = mode !== "rgb"; };
   const paint = (announce = true, typed = false) => {
     const value = hsvToHex(c.h, c.s, c.v), pure = `hsl(${c.h.toFixed(1)} 100% 50%)`;
+    const changed = value !== box.dataset.value;
     box.dataset.value = value;
     // the ring: the lamps nearest the hue light, the thumb rides to it
     const at_ = (c.h / 360) * LAMPS;
@@ -1787,9 +2657,10 @@ function enhanceColour(box) {
     track(rgb.fields[0], `linear-gradient(90deg, ${rgbToHex(0, g, b)}, ${rgbToHex(255, g, b)})`);
     track(rgb.fields[1], `linear-gradient(90deg, ${rgbToHex(r, 0, b)}, ${rgbToHex(r, 255, b)})`);
     track(rgb.fields[2], `linear-gradient(90deg, ${rgbToHex(r, g, 0)}, ${rgbToHex(r, g, 255)})`);
-    dial.setAttribute("aria-valuenow", String(H)); dial.setAttribute("aria-valuetext", `hue ${H}°`);
+    rt.setAttribute("aria-valuenow", String(H)); rt.setAttribute("aria-valuetext", `hue ${H}°`);
+    area.setAttribute("aria-valuenow", String(S));
     area.setAttribute("aria-valuetext", `saturation ${S}%, brightness ${B}%`);
-    if (announce) emit(box, "nk:change", { value });
+    if (announce && changed) emit(box, "nk:change", { value });
   };
 
   // the ring: drag it (not the cap), scroll it, or arrows when focused
@@ -1797,13 +2668,15 @@ function enhanceColour(box) {
   drag(dial, {
     start: (e) => {
       if (e.target.closest(".nk-colour-cap")) return false;
-      dial.focus({ preventScroll: true }); c.h = hueAt(e); paint();
+      rt.focus({ preventScroll: true }); c.h = hueAt(e); paint();
     },
     move: (e) => { c.h = hueAt(e); paint(); },
   });
   dial.addEventListener("wheel", (e) => { e.preventDefault(); c.h = (c.h + Math.sign(e.deltaY || e.deltaX) * (e.shiftKey ? 15 : 2) + 360) % 360; paint(); }, { passive: false });
-  dial.addEventListener("keydown", (e) => {
-    if (e.target !== dial) return;
+  rt.addEventListener("keydown", (e) => {
+    if (e.key === "Home" || e.key === "End") {
+      e.preventDefault(); c.h = e.key === "Home" ? 0 : 359; paint(); return;
+    }
     const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 30, PageDown: -30 }[e.key];
     if (d == null) return;
     e.preventDefault(); c.h = (c.h + d * (e.shiftKey && Math.abs(d) === 1 ? 15 : 1) + 360) % 360; paint();
@@ -1816,14 +2689,17 @@ function enhanceColour(box) {
   });
   const pickSV = (e) => { const r = area.getBoundingClientRect(); c.s = clamp01((e.clientX - r.left) / r.width); c.v = 1 - clamp01((e.clientY - r.top) / r.height); paint(); };
   area.addEventListener("keydown", (e) => {
+    if (e.key === "Home" || e.key === "End") {
+      e.preventDefault(); c.s = e.key === "Home" ? 0 : 1; paint(); return;
+    }
     const k = e.shiftKey ? 0.1 : 0.01;
     const d = { ArrowLeft: [-k, 0], ArrowRight: [k, 0], ArrowUp: [0, k], ArrowDown: [0, -k] }[e.key];
     if (d) { e.preventDefault(); e.stopPropagation(); c.s = clamp01(c.s + d[0]); c.v = clamp01(c.v + d[1]); paint(); }
   });
   // the readings speak to the colour; their own events stop here
-  wasLens.addEventListener("click", () => { const n = hexToHsv(was); if (n) { c = n; paint(); } });
-  hex.addEventListener("input", () => { const n = hexToHsv(hex.value); if (n && hex.value.replace("#", "").length >= 6) { c = n; paint(true, true); } });
-  hex.addEventListener("change", () => paint(false));
+  wasLens.addEventListener("click", () => { const n = readHex(was); if (n) { c = n; paint(); } });
+  hex.addEventListener("input", () => { const n = readHex(hex.value); if (n && hex.value.trim().replace("#", "").length === 6) { c = n; paint(true, true); } });
+  hex.addEventListener("change", () => { c = readHex(hex.value) ?? c; paint(); });
   readings.addEventListener("nk:change", (e) => {
     e.stopPropagation();
     if (e.target === modes) { mode = e.detail.value; box.dataset.mode = mode; showMode(); return; }
@@ -1832,12 +2708,12 @@ function enhanceColour(box) {
     if (chan === "h") c.h = v; else if (chan === "s") c.s = v / 100; else if (chan === "b") c.v = v / 100;
     else {
       const [r, g, b] = hexToRgb(hsvToHex(c.h, c.s, c.v));
-      const n = hexToHsv(rgbToHex(chan === "r" ? v : r, chan === "g" ? v : g, chan === "bl" ? v : b));
-      if (n) { if (n.s === 0 || n.v === 0) n.h = c.h; c = n; }   // grey has no hue: keep the one we had
+      c = readHex(rgbToHex(chan === "r" ? v : r, chan === "g" ? v : g, chan === "bl" ? v : b)) ?? c;
     }
     paint();
   });
-  box.nkSet = (v) => { const n = hexToHsv(String(v)); if (n) { c = n; paint(false); } };
+  box.nkSet = (v) => { const n = readHex(v); if (n) { c = n; paint(false); } };
+  box.nkRefresh = () => { c = { ...initial }; paint(false); };
   showMode();
   paint(false);
 }
@@ -1846,105 +2722,214 @@ function enhanceColour(box) {
    with data-from / data-to), data-min / data-max, data-week-start (0 = Sunday,
    default 1). Values are ISO dates; nk:change carries { value } or
    { from, to }. ---- */
-const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const parseIso = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s ?? ""); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
-const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const iso = (d) => `${String(d.getFullYear()).padStart(4, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+// Keep calendar days local across daylight saving changes and years 1–99.
+function localDay(year, month, day) {
+  const d = new Date(0);
+  d.setFullYear(year, month, day);
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
+function parseIso(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s ?? "");
+  if (!m || +m[1] === 0) return null;
+  const d = localDay(+m[1], +m[2] - 1, +m[3]);
+  return iso(d) === s ? d : null;
+}
+const addDays = (d, n) => localDay(d.getFullYear(), d.getMonth(), d.getDate() + n);
+function addMonths(d, n) {
+  const y = d.getFullYear(), m = d.getMonth() + n;
+  const last = localDay(y, m + 1, 0).getDate();
+  return localDay(y, m, Math.min(d.getDate(), last));
+}
 function enhanceCalendar(cal) {
   if (!once(cal, "nkCalendar")) return;
   const range = cal.dataset.mode === "range";
-  const weekStart = Number(cal.dataset.weekStart ?? 1);
-  const min = parseIso(cal.dataset.min), max = parseIso(cal.dataset.max);
+  const weekStart = /^[0-6]$/.test(cal.dataset.weekStart) ? Number(cal.dataset.weekStart) : 1;
+  const min = parseIso(cal.dataset.min) ?? localDay(1, 0, 1);
+  const max = parseIso(cal.dataset.max) ?? localDay(9999, 11, 31);
+  const limit = d => d < min ? min : d > max ? max : d;
   const locale = cal.dataset.locale || document.documentElement.lang || undefined;
   let value = parseIso(cal.dataset.value), from = parseIso(cal.dataset.from), to = parseIso(cal.dataset.to);
-  let focus = value ?? from ?? new Date();
-  let view = new Date(focus.getFullYear(), focus.getMonth(), 1);
+  let focus = limit(value ?? from ?? addDays(new Date(), 0));
+  let view = localDay(focus.getFullYear(), focus.getMonth(), 1);
   const head = make("div", "nk-cal-head"), title = make("span", "nk-cal-title");
   title.setAttribute("aria-live", "polite");
   const prev = make("button", "nk-cal-nav"), next = make("button", "nk-cal-nav is-next");
   prev.type = next.type = "button";
   prev.setAttribute("aria-label", "Previous month"); next.setAttribute("aria-label", "Next month");
-  head.append(title, prev, next);
+  const controls = make("div", "nk-cal-controls");
+  controls.append(prev, next);
+  head.append(title, controls);
   const grid = make("div", "nk-cal-grid");
   grid.setAttribute("role", "grid");
+  if (range) grid.setAttribute("aria-multiselectable", "true");
   cal.replaceChildren(head, grid);
-  const names = Array.from({ length: 7 }, (_, i) => new Intl.DateTimeFormat(locale, { weekday: "narrow" }).format(new Date(2024, 0, 7 + ((i + weekStart) % 7))));
-  const out = (d) => (min && d < min) || (max && d > max);
+  const shortDay = new Intl.DateTimeFormat(locale, { weekday: "narrow" });
+  const weekday = new Intl.DateTimeFormat(locale, { weekday: "long" });
+  const fullDate = new Intl.DateTimeFormat(locale, { dateStyle: "full" });
+  const month = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" });
+  const out = (d) => d < min || d > max;
   const same = (a, b) => a && b && a.getTime() === b.getTime();
+  const row = () => {
+    const r = make("div", "nk-cal-week");
+    r.setAttribute("role", "row");
+    return r;
+  };
+  const headers = row();
+  for (let i = 0; i < 7; i++) {
+    const date = new Date(2024, 0, 7 + ((i + weekStart) % 7));
+    const c = make("span", "nk-cal-wd", shortDay.format(date));
+    c.setAttribute("role", "columnheader");
+    c.setAttribute("aria-label", weekday.format(date));
+    headers.append(c);
+  }
+  grid.append(headers);
   const render = () => {
-    title.textContent = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(view);
+    if (title.textContent !== month.format(view)) {
+      title.replaceChildren(...month.formatToParts(view).map((part) => part.type === "year" ? make("span", "nk-cal-year", part.value) : document.createTextNode(part.value)));
+      grid.setAttribute("aria-label", title.textContent);
+    }
+    prev.setAttribute("aria-disabled", String(addDays(view, -1) < min));
+    next.setAttribute("aria-disabled", String(addMonths(view, 1) > max));
     const first = addDays(view, -((view.getDay() - weekStart + 7) % 7));
     const today = new Date(); today.setHours(0, 0, 0, 0);
-    const cells = names.map((n) => { const c = make("span", "nk-cal-wd", n); c.setAttribute("aria-hidden", "true"); return c; });
+    const weeks = Array.from({ length: 6 }, row);
     for (let i = 0; i < 42; i++) {
       const d = addDays(first, i), b = make("button", "nk-cal-day", String(d.getDate()));
       b.type = "button";
       b.dataset.date = iso(d);
       b.tabIndex = same(d, focus) ? 0 : -1;
       b.disabled = !!out(d);
-      b.setAttribute("aria-label", new Intl.DateTimeFormat(locale, { dateStyle: "full" }).format(d));
+      b.setAttribute("aria-label", fullDate.format(d));
       if (d.getMonth() !== view.getMonth()) b.classList.add("is-other");
       if (same(d, today)) { b.classList.add("is-today"); b.setAttribute("aria-current", "date"); }
       const chosen = range ? same(d, from) || same(d, to) : same(d, value);
-      b.setAttribute("aria-selected", String(!!chosen));
-      if (range && from && to && d > from && d < to) b.classList.add("is-in");
-      cells.push(b);
+      const inside = range && from && to && d > from && d < to;
+      const cell = make("div");
+      cell.setAttribute("role", "gridcell");
+      cell.setAttribute("aria-selected", String(!!(chosen || inside)));
+      if (inside) b.classList.add("is-in");
+      cell.append(b);
+      weeks[Math.floor(i / 7)].append(cell);
     }
-    grid.replaceChildren(...cells);
+    grid.replaceChildren(headers, ...weeks);
   };
   const moveTo = (d, keepFocus = true) => {
-    if (out(d)) return;
-    focus = d;
-    if (d.getMonth() !== view.getMonth() || d.getFullYear() !== view.getFullYear()) view = new Date(d.getFullYear(), d.getMonth(), 1);
+    focus = limit(d);
+    view = localDay(focus.getFullYear(), focus.getMonth(), 1);
     render();
-    if (keepFocus) grid.querySelector(`[data-date="${iso(d)}"]`)?.focus();
+    if (keepFocus) grid.querySelector('.nk-cal-day[tabindex="0"]:enabled')?.focus();
   };
   const choose = (d) => {
+    if (!d || out(d)) return;
     if (range) {
       if (!from || to || d < from) { from = d; to = null; } else to = d;
       cal.dataset.from = from ? iso(from) : ""; cal.dataset.to = to ? iso(to) : "";
-      focus = d; render(); grid.querySelector(`[data-date="${iso(d)}"]`)?.focus();
+      moveTo(d);
       if (to) emit(cal, "nk:change", { from: iso(from), to: iso(to) });
     } else {
-      value = d; cal.dataset.value = iso(d); focus = d; render();
-      grid.querySelector(`[data-date="${iso(d)}"]`)?.focus();
+      value = d; cal.dataset.value = iso(d); moveTo(d);
       emit(cal, "nk:change", { value: iso(d) });
     }
   };
-  prev.addEventListener("click", () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); render(); });
-  next.addEventListener("click", () => { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); render(); });
+  prev.addEventListener("click", () => { if (!disabled(prev)) moveTo(addMonths(focus, -1), false); });
+  next.addEventListener("click", () => { if (!disabled(next)) moveTo(addMonths(focus, 1), false); });
+  grid.addEventListener("focusin", (e) => {
+    const day = e.target.closest(".nk-cal-day:enabled");
+    if (!day || day.tabIndex === 0) return;
+    for (const other of grid.querySelectorAll('[tabindex="0"]')) other.tabIndex = -1;
+    day.tabIndex = 0;
+    focus = parseIso(day.dataset.date);
+  });
   grid.addEventListener("click", (e) => { const b = e.target.closest(".nk-cal-day"); if (b && !b.disabled) choose(parseIso(b.dataset.date)); });
   grid.addEventListener("keydown", (e) => {
     const rtl = isRtl(cal);
     const d = { ArrowLeft: rtl ? 1 : -1, ArrowRight: rtl ? -1 : 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
     let t = null;
     if (d) t = addDays(focus, d);
-    else if (e.key === "PageUp" || e.key === "PageDown") { const k = e.key === "PageUp" ? -1 : 1; t = new Date(focus.getFullYear() + (e.shiftKey ? k : 0), focus.getMonth() + (e.shiftKey ? 0 : k), Math.min(focus.getDate(), 28)); }
+    else if (e.key === "PageUp" || e.key === "PageDown") t = addMonths(focus, (e.key === "PageUp" ? -1 : 1) * (e.shiftKey ? 12 : 1));
     else if (e.key === "Home") t = addDays(focus, -((focus.getDay() - weekStart + 7) % 7));
     else if (e.key === "End") t = addDays(focus, 6 - ((focus.getDay() - weekStart + 7) % 7));
     else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); return choose(focus); }
     if (t) { e.preventDefault(); moveTo(t); }
   });
   cal.nkSet = (v) => {
-    if (range) { from = parseIso(v?.from); to = parseIso(v?.to); focus = from ?? focus; }
-    else { value = parseIso(v); focus = value ?? focus; }
-    view = new Date(focus.getFullYear(), focus.getMonth(), 1);
-    render();
+    if (range) {
+      from = parseIso(v?.from); to = parseIso(v?.to);
+      cal.dataset.from = from ? iso(from) : ""; cal.dataset.to = to ? iso(to) : "";
+    } else {
+      value = parseIso(v);
+      cal.dataset.value = value ? iso(value) : "";
+    }
+    moveTo((range ? from : value) ?? focus, grid.contains(document.activeElement));
   };
   render();
 }
 
 /* ---- Date picker: <label class="nk-input nk-datepicker"><input value="2026-09-27"></label>.
    A calendar button opens a calendar under the field; the field stays
-   typeable (ISO). ---- */
+   typeable (ISO). With data-range the field reads "2026-11-01 → 2026-11-07" and the
+   calendar picks a range; the value is { from, to }, in nk:change's detail.value
+   and for nkSet. ---- */
+const parseDateRange = (s) => {
+  const [a, b, more] = (s ?? "").match(/\d{4}-\d{2}-\d{2}/g) ?? [];
+  if (!parseIso(a) || !parseIso(b) || more) return null;
+  return a <= b ? { from: a, to: b } : { from: b, to: a };
+};
+const printDateRange = (v) => (v?.from && v?.to ? `${v.from} → ${v.to}` : "");
+function dateCorrection(text, range) {
+  for (const [date, year, month] of text.matchAll(/(\d{4})-(\d{2})-\d{2}/g)) {
+    if (parseIso(date)) continue;
+    if (+month < 1 || +month > 12) return "Choose a month from 01 to 12.";
+    if (+year) return `Choose a day from 1 to ${localDay(+year, +month, 0).getDate()} for ${year}-${month}.`;
+  }
+  return range ? "Enter two valid dates in YYYY-MM-DD → YYYY-MM-DD format." : "Enter a valid date in YYYY-MM-DD format.";
+}
+let dateErrorId = 0;
 function enhanceDatepicker(box) {
   if (!once(box, "nkDatepicker")) return;
   const input = box.querySelector("input");
   if (!input) return;
-  input.placeholder ||= "YYYY-MM-DD";
+  const range = box.dataset.range != null;
+  const min = parseIso(box.dataset.min), max = parseIso(box.dataset.max);
+  let error;
+  const report = (message) => {
+    if (!message && !error) return;
+    if (!error) {
+      error = make("p", "nk-field-error");
+      error.id = `nk-date-error-${++dateErrorId}`;
+      error.setAttribute("aria-live", "polite");
+      pop.after(error);
+    }
+    box.classList.toggle("has-error", !!message);
+    error.hidden = !message;
+    error.textContent = message;
+    const ids = new Set((input.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean));
+    if (message) {
+      ids.add(error.id);
+      input.setAttribute("aria-invalid", "true");
+    } else {
+      ids.delete(error.id);
+      input.removeAttribute("aria-invalid");
+    }
+    if (ids.size) input.setAttribute("aria-describedby", [...ids].join(" "));
+    else input.removeAttribute("aria-describedby");
+  };
+  const read = () => {
+    const text = input.value.trim();
+    const value = range ? (text ? parseDateRange(text) : { from: null, to: null }) : text;
+    if (!text) return { value };
+    if (range ? !value : !parseIso(text)) return { message: dateCorrection(text, range) };
+    if (min && (range ? value.from : value) < iso(min)) return { message: `Choose a date on or after ${iso(min)}.` };
+    if (max && (range ? value.to : value) > iso(max)) return { message: `Choose a date on or before ${iso(max)}.` };
+    return { value };
+  };
+  input.placeholder ||= range ? "YYYY-MM-DD → YYYY-MM-DD" : "YYYY-MM-DD";
   input.autocomplete = "off";
   const btn = make("button", "nk-datepicker-btn");
   btn.type = "button";
-  btn.setAttribute("aria-label", "Choose a date");
+  btn.setAttribute("aria-label", range ? "Choose dates" : "Choose a date");
   btn.setAttribute("aria-haspopup", "dialog");
   btn.innerHTML = '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>';
   box.append(btn);
@@ -1952,33 +2937,48 @@ function enhanceDatepicker(box) {
   pop.popover = "auto";
   const cal = make("div", "nk-calendar");
   for (const k of ["min", "max", "weekStart", "locale"]) if (box.dataset[k]) cal.dataset[k] = box.dataset[k];
-  cal.dataset.value = input.value;
+  if (range) {
+    const v = parseDateRange(input.value);
+    cal.dataset.mode = "range";
+    if (v) { cal.dataset.from = v.from; cal.dataset.to = v.to; input.value = printDateRange(v); }
+  } else cal.dataset.value = input.value;
   pop.append(cal);
   box.after(pop);
   anchorTo(pop, box);
   enhanceCalendar(cal);
+  // the value both ways: a date string, or with data-range { from, to }
+  const announce = (v) => emit(box, "nk:change", { value: v });
   btn.addEventListener("click", () => {
+    if (input.matches(":disabled") || input.readOnly) return;
     if (pop.matches(":popover-open")) return pop.hidePopover();
-    cal.nkSet(input.value);
+    cal.nkSet(range ? parseDateRange(input.value) ?? {} : input.value);
     pop.showPopover();
     (cal.querySelector('.nk-cal-day[tabindex="0"]'))?.focus();
   });
   cal.addEventListener("nk:change", (e) => {
     e.stopPropagation();
-    input.value = e.detail.value;
+    const v = range ? { from: e.detail.from, to: e.detail.to } : e.detail.value;
+    report("");
+    input.value = range ? printDateRange(v) : v;
     input.dispatchEvent(new Event("change", { bubbles: true }));
-    emit(box, "nk:change", { value: input.value });
+    announce(v);
     pop.hidePopover();
     input.focus();
   });
   pop.addEventListener("keydown", (e) => { if (e.key === "Escape") { pop.hidePopover(); btn.focus(); } });
+  input.addEventListener("input", () => {
+    if (error && !error.hidden && !read().message) report("");
+  });
   input.addEventListener("change", (e) => {
     if (!e.isTrusted) return;
-    const ok = !input.value || parseIso(input.value);
-    box.classList.toggle("has-error", !ok);
-    if (ok) emit(box, "nk:change", { value: input.value });
+    const { message, value } = read();
+    report(message || "");
+    if (message) return;
+    input.value = range ? printDateRange(value) : value;
+    announce(value);
   });
-  box.nkSet = (v) => { input.value = v ?? ""; box.classList.remove("has-error"); };
+  box.nkRefresh = () => report(read().message || "");
+  box.nkSet = (v) => { input.value = range ? printDateRange(v) : v ?? ""; box.nkRefresh(); };
 }
 
 /* ---- Range slider: .nk-range with two input[type=range]. Keeps them from
@@ -1989,18 +2989,24 @@ function enhanceRange(box) {
   if (!lo || !hi) return;
   const out = box.parentElement?.querySelector("output");
   const unit = box.dataset.unit ?? "";
-  const min = Number(lo.min || 0), max = Number(lo.max || 100), span = max - min || 1;
+  let low, high;
   const sync = (moved) => {
+    const min = Number(lo.min || 0), max = Number(lo.max || 100), span = max - min || 1;
     if (Number(lo.value) > Number(hi.value)) { if (moved === lo) lo.value = hi.value; else hi.value = lo.value; }
     box.style.setProperty("--lo", String(((lo.value - min) / span) * 100));
     box.style.setProperty("--hi", String(((hi.value - min) / span) * 100));
     // the upper thumb sits on top unless both are at the top end
     hi.style.zIndex = Number(hi.value) >= max && Number(lo.value) >= max ? "0" : "1";
     if (out) out.textContent = `${lo.value}–${hi.value}${unit}`;
+    const changed = low !== lo.value || high !== hi.value;
+    low = lo.value;
+    high = hi.value;
+    if (moved && changed) emit(box, "nk:change", { value: [Number(low), Number(high)] });
   };
   for (const input of [lo, hi]) {
-    input.addEventListener("input", () => { sync(input); emit(box, "nk:change", { value: [Number(lo.value), Number(hi.value)] }); });
+    input.addEventListener("input", () => sync(input));
   }
+  box.nkRefresh = () => sync();
   box.nkSet = (v) => { if (Array.isArray(v)) { lo.value = v[0]; hi.value = v[1]; sync(); } };
   sync();
 }
@@ -2024,22 +3030,33 @@ function enhanceOtp(box) {
   cells.forEach((c, i) => { if (group && i && i % group === 0) { const s = make("span", "nk-otp-sep"); s.setAttribute("aria-hidden", "true"); parts.push(s); } parts.push(c); });
   box.replaceChildren(...parts);
   const ok = (ch) => (box.dataset.alpha != null ? /^[0-9a-z]$/i.test(ch) : /^\d$/.test(ch));
-  const code = () => cells.map((c) => c.value).join("");
-  const report = () => {
-    const v = code();
+  let previous = cells.map(() => "");
+  const report = (notify = true) => {
+    const next = cells.map(c => c.value);
+    if (notify && next.every((ch, i) => ch === previous[i])) return;
+    previous = next;
+    const v = next.join("");
     box.dataset.value = v;
     box.classList.remove("has-error");
+    if (!notify) return;
     emit(box, "nk:change", { value: v });
     if (v.length === n) emit(box, "nk:confirm", { action: v });
   };
   const fill = (from, text) => {
-    const chars = [...text].filter(ok).slice(0, n - from);
+    const chars = [...text].filter(ok).slice(0, n);
+    if (!chars.length) { cells[from].value = previous[from]; return; }
+    if (chars.length === n) from = 0;
+    chars.length = Math.min(chars.length, n - from);
     chars.forEach((ch, k) => { cells[from + k].value = ch; });
     cells[Math.min(n - 1, from + chars.length)].focus();
-    if (chars.length) report();
+    report();
   };
   cells.forEach((c, i) => {
-    c.addEventListener("input", () => { const v = c.value; c.value = ""; fill(i, v); });
+    c.addEventListener("input", e => {
+      if (e.isComposing) return;
+      if (!c.value) { report(); return; }
+      fill(i, e.data?.length === 1 ? e.data : c.value);
+    });
     c.addEventListener("paste", (e) => { e.preventDefault(); fill(i, e.clipboardData.getData("text")); });
     c.addEventListener("focus", () => c.select());
     c.addEventListener("keydown", (e) => {
@@ -2048,7 +3065,12 @@ function enhanceOtp(box) {
       if (j != null && e.key !== "Home" && e.key !== "End") { e.preventDefault(); cells[j].focus(); }
     });
   });
-  box.nkSet = (v) => { cells.forEach((c, i) => { c.value = String(v ?? "")[i] ?? ""; }); box.dataset.value = code(); };
+  box.nkRefresh = () => report(false);
+  box.nkSet = (v) => {
+    const chars = [...String(v ?? "")].filter(ok);
+    cells.forEach((c, i) => { c.value = chars[i] ?? ""; });
+    report(false);
+  };
 }
 
 /* ---- Password reveal: a .nk-input-reveal button in an .nk-input shows and
@@ -2058,14 +3080,14 @@ function enhanceReveal(btn) {
   const input = btn.closest(".nk-input")?.querySelector("input");
   if (!input) return;
   btn.type = "button";
-  btn.setAttribute("aria-pressed", "false");
+  btn.setAttribute("aria-pressed", String(input.type === "text"));
   btn.setAttribute("aria-label", btn.getAttribute("aria-label") || "Show password");
   if (!btn.firstElementChild) btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="nk-reveal-slash" d="M4 4l16 16"/></svg>';
   btn.addEventListener("click", () => {
+    if (input.matches(":disabled")) return;
     const show = input.type === "password";
     input.type = show ? "text" : "password";
     btn.setAttribute("aria-pressed", String(show));
-    btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
     input.focus();
   });
 }
@@ -2133,28 +3155,72 @@ function enhanceMenubar(bar) {
   const items = [...bar.querySelectorAll("[data-menu]")];
   const menuOf = (item) => document.getElementById(item.dataset.menu);
   const openOne = () => items.find((it) => menuOf(it)?.matches(":popover-open"));
-  items.forEach((it, i) => {
+  // An aria-disabled item can take focus. A native disabled button cannot.
+  const focusable = () => items.filter(it => it.isConnected && !it.matches(":disabled, [hidden]"));
+  const setEntry = (target) => {
+    for (const it of items) it.tabIndex = it === target ? 0 : -1;
+  };
+  const refresh = () => {
+    const live = focusable();
+    setEntry(live.find(it => it.tabIndex === 0) ?? live[0]);
+  };
+  refresh();
+  new MutationObserver(refresh).observe(bar, {
+    attributes: true, subtree: true, attributeFilter: ["disabled", "hidden"],
+  });
+  const neighbour = (it, e) => {
+    const live = focusable();
+    const j = arrowIndex(e, live.indexOf(it), live.length, { axis: "x", rtl: isRtl(bar) });
+    return live[j];
+  };
+  // Protect diagonal travel into the open menu without blocking clicks.
+  // Refresh the origin on each move. Only a pause over a neighbour waits.
+  let previous, pending;
+  const cancel = () => { clearTimeout(pending); previous = null; };
+  for (const name of ["pointerleave", "pointercancel", "keydown"]) {
+    bar.addEventListener(name, cancel);
+  }
+  bar.addEventListener("pointerdown", (e) => {
+    cancel();
+    if (e.pointerType === "mouse") previous = { x: e.clientX, y: e.clientY };
+  });
+  bar.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse" || e.buttons) return;
+    clearTimeout(pending);
+    const from = previous;
+    previous = { x: e.clientX, y: e.clientY };
+    const next = e.target.closest("[data-menu]");
+    if (!items.includes(next) || disabled(next)) return;
+    const current = openOne();
+    if (!current || current === next) return;
+    const menu = menuOf(current);
+    const switchTo = () => {
+      if (!next.isConnected || next.hidden || disabled(next) || !menu.matches(":popover-open")) return;
+      menu.hidePopover();
+      next.click();
+    };
+    if (headsTo(from, previous, menu.getBoundingClientRect())) pending = setTimeout(switchTo, 50);
+    else switchTo();
+  });
+  items.forEach((it) => {
     it.setAttribute("role", "menuitem");
-    it.tabIndex = i ? -1 : 0;
-    it.addEventListener("pointerenter", () => {
-      const current = openOne();
-      if (current && current !== it) { menuOf(current).hidePopover(); it.click(); }
-    });
-    it.addEventListener("focus", () => items.forEach((x) => { x.tabIndex = x === it ? 0 : -1; }));
+    it.addEventListener("focus", () => setEntry(it));
     it.addEventListener("keydown", (e) => {
       if (e.key === "ArrowDown") { e.preventDefault(); if (!menuOf(it)?.matches(":popover-open")) it.click(); return; }
-      const j = arrowIndex(e, i, items.length, { axis: "x", rtl: isRtl(bar) });
-      if (j != null) { e.preventDefault(); items[j].focus(); }
+      const next = neighbour(it, e);
+      if (next) { e.preventDefault(); next.focus(); }
     });
     // inside an open menu, Left/Right close it and open the neighbour's
     menuOf(it)?.addEventListener("keydown", (e) => {
+      // Popovers can be siblings of the bar, outside its keydown path.
+      cancel();
       if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
       e.preventDefault();
-      const d = (e.key === "ArrowRight") !== isRtl(bar) ? 1 : -1;
-      const next = items[(i + d + items.length) % items.length];
+      const next = neighbour(it, e);
+      if (!next || next === it) return;
       menuOf(it).hidePopover();
       next.focus();
-      next.click();
+      if (!disabled(next)) next.click();
     });
   });
 }
@@ -2207,11 +3273,18 @@ function enhanceSortable(list) {
   live.setAttribute("aria-live", "assertive");
   list.after(live);
   const say = (row, verb) => { const all = rows(); live.textContent = `${row.textContent.trim()}, ${verb}, position ${all.indexOf(row) + 1} of ${all.length}`; };
-  const finish = (row, before) => {
+  // Move neighbours around the grip. Detaching the active row can trigger
+  // blur or lostpointercapture and drop it in the middle of a move.
+  const placeRow = (all, row, index) => {
+    const from = all.indexOf(row);
+    for (let i = from + 1; i <= index && i < all.length; i++) list.insertBefore(all[i], row);
+    for (let i = from - 1; i >= index && i >= 0; i--) list.insertBefore(all[i], row.nextSibling);
+  };
+  const finish = (row, before, cancel = false) => {
+    if (cancel) placeRow(rows(), row, before);
     row.classList.remove("is-lifted");
     row.querySelector(".nk-sortable-grip")?.setAttribute("aria-pressed", "false");
-    const now = order();
-    if (now.join("\u0000") !== before.join("\u0000")) emit(list, "nk:change", { value: now });
+    if (!cancel && rows().indexOf(row) !== before) emit(list, "nk:change", { value: order() });
   };
   for (const row of rows()) {
     const grip = row.querySelector(".nk-sortable-grip");
@@ -2223,35 +3296,38 @@ function enhanceSortable(list) {
     // drag: the row follows the pointer between its neighbours' midlines
     drag(row, {
       handle: grip, cls: "is-lifted",
-      start: () => { before = order(); document.body.classList.add("nk-sorting"); },
+      start: () => {
+        if (lifted || row.classList.contains("is-lifted")) return false;
+        before = rows().indexOf(row);
+        document.body.classList.add("nk-sorting");
+        grip.setAttribute("aria-pressed", "true");
+      },
       move: (e) => {
-        const others = rows().filter((r) => r !== row);
-        const after = others.find((r) => { const b = r.getBoundingClientRect(); return e.clientY < b.top + b.height / 2; });
-        if (after ? row.nextElementSibling !== after : list.lastElementChild !== row) list.insertBefore(row, after ?? null);
+        const all = rows(), others = all.filter((r) => r !== row);
+        const index = others.findIndex((r) => { const b = r.getBoundingClientRect(); return e.clientY < b.top + b.height / 2; });
+        placeRow(all, row, index < 0 ? others.length : index);
         grip.focus({ preventScroll: true });
       },
-      end: () => { document.body.classList.remove("nk-sorting"); finish(row, before); },
+      end: (e) => { document.body.classList.remove("nk-sorting"); finish(row, before, e.type !== "pointerup"); },
     });
     // keyboard: lift, move, drop
     grip.addEventListener("keydown", (e) => {
       if (e.key === " " || e.key === "Enter") {
         e.preventDefault();
-        if (!lifted) { lifted = true; before = order(); row.classList.add("is-lifted"); grip.setAttribute("aria-pressed", "true"); say(row, "lifted"); }
+        if (e.repeat || (!lifted && row.classList.contains("is-lifted"))) return;
+        if (!lifted) { lifted = true; before = rows().indexOf(row); row.classList.add("is-lifted"); grip.setAttribute("aria-pressed", "true"); say(row, "lifted"); }
         else { lifted = false; finish(row, before); say(row, "dropped"); }
       } else if (lifted && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
         e.preventDefault();
-        if (e.key === "ArrowUp" && row.previousElementSibling) list.insertBefore(row, row.previousElementSibling);
-        else if (e.key === "ArrowDown" && row.nextElementSibling) list.insertBefore(row.nextElementSibling, row);
-        grip.focus();
+        const all = rows();
+        placeRow(all, row, all.indexOf(row) + (e.key === "ArrowUp" ? -1 : 1));
+        row.scrollIntoView({ block: "nearest", inline: "nearest" });
         say(row, "moved");
       } else if (lifted && e.key === "Escape") {
         e.preventDefault();
         lifted = false;
-        const all = rows();
-        before.forEach((v) => list.append(all.find((r) => (r.dataset.value ?? r.textContent.trim()) === v)));
-        row.classList.remove("is-lifted");
-        grip.setAttribute("aria-pressed", "false");
-        grip.focus();
+        finish(row, before, true);
+        row.scrollIntoView({ block: "nearest", inline: "nearest" });
         say(row, "put back");
       }
     });
@@ -2267,6 +3343,7 @@ function enhanceSortable(list) {
    or arrow keys read any point; null is a gap. el.nkSet(series) replaces the
    data; el.nkPush(v, …) appends one reading per series and drops the oldest. ---- */
 const SERIES = ["var(--text)", "var(--muted)", "var(--dim)"];
+const chartSummaries = new WeakMap();
 let chartId = 0;
 function niceStep(span) {
   const raw = span / 3, mag = 10 ** Math.floor(Math.log10(raw || 1)), f = raw / mag;
@@ -2274,7 +3351,8 @@ function niceStep(span) {
 }
 function chartData(el) {
   let series = json(el.dataset.series, null);
-  if (!series) series = [{ name: el.getAttribute("aria-label") || "", values: json(el.dataset.values, []) }];
+  const label = el.getAttribute("aria-label");
+  if (!series) series = [{ name: label && label !== chartSummaries.get(el) ? label : "", values: json(el.dataset.values, []) }];
   return series.map((s, i) => ({ name: s.name ?? "", values: s.values ?? [], colour: s.tone ? `var(--${{ crit: "err", ok: "ok", warn: "warn", info: "info" }[s.tone] ?? s.tone})` : SERIES[Math.min(i, SERIES.length - 1)] }));
 }
 function drawChart(el) {
@@ -2285,7 +3363,19 @@ function drawChart(el) {
   const n = Math.max(0, ...series.map((s) => s.values.length));
   el.setAttribute("role", "figure");
   if (!el.hasAttribute("tabindex")) el.tabIndex = 0;
-  if (!nums.length || n < 2) { el.replaceChildren(make("p", "nk-chart-empty", "No readings yet")); return; }
+  // Only replace a summary the kit wrote. Applications can name a chart at any time.
+  const label = el.getAttribute("aria-label");
+  const automatic = !label || label === chartSummaries.get(el);
+  if (!automatic) chartSummaries.delete(el);
+  if (!nums.length || n < 2) {
+    if (automatic) el.removeAttribute("aria-label");
+    chartSummaries.delete(el);
+    el._nkChartN = 0;
+    el._nkChartShow = el._nkChartX = null;
+    delete el.dataset.at;
+    el.replaceChildren(make("p", "nk-chart-empty", "No readings yet"));
+    return;
+  }
   const id = el.dataset.chartId ||= `nkc${++chartId}`;
   const start = el.dataset.start ? (isNaN(el.dataset.start) ? Date.parse(el.dataset.start) : Number(el.dataset.start)) : null;
   const stepMs = (Number(el.dataset.step) || 60) * 1000;
@@ -2369,7 +3459,7 @@ function drawChart(el) {
   const dots = series.map((se) => { const c = svg("circle", { r: 3.5, class: "nk-chart-dot", style: `--series:${se.colour}` }); cursor.append(c); return c; });
 
   const show = (i) => {
-    if (i == null) { cursor.style.visibility = "hidden"; readout.hidden = true; return; }
+    if (i == null) { cursor.style.visibility = "hidden"; readout.hidden = true; delete el.dataset.at; return; }
     const px = x(i);
     cline.setAttribute("x1", px); cline.setAttribute("x2", px);
     series.forEach((se, k) => { const v = se.values[i]; dots[k].style.display = typeof v === "number" ? "" : "none"; if (typeof v === "number") { dots[k].setAttribute("cx", px); dots[k].setAttribute("cy", y(v)); } });
@@ -2384,16 +3474,24 @@ function drawChart(el) {
       readout.append(row);
     }
     readout.hidden = false;
-    const flip = px > left + pw * 0.62;
-    readout.style.setProperty("--rx", flip ? `calc(${px - 12}px - 100%)` : `${px + 12}px`);
+    // Percentages in translate() refer to the readout's own width.
+    const side = px > W / 2 ? `${px - 12}px - 100%` : `${px + 12}px`;
+    readout.style.setProperty("--rx", `clamp(0px, ${side}, ${W}px - 100%)`);
     readout.style.setProperty("--ry", `${top}px`);
     el.dataset.at = i;
   };
   el._nkChartShow = show;
-  if (el.dataset.at != null && el.matches(":hover, :focus-visible")) show(Math.min(n - 1, Number(el.dataset.at)));
-  if (!el.getAttribute("aria-label")) {
-    const f = series[0], known = f.values.filter((v) => typeof v === "number");
-    el.setAttribute("aria-label", `${f.name}: ${val(known[0])} to ${val(known.at(-1))}, low ${val(Math.min(...known))}, high ${val(Math.max(...known))}${limit != null ? `, limit ${val(limit)}` : ""}`);
+  if (el.dataset.at != null && el.matches(":hover, :focus")) show(Math.min(n - 1, Number(el.dataset.at)));
+  if (automatic) {
+    const readings = series.map(({ name, values }) => {
+      const known = values.filter(Number.isFinite);
+      if (!known.length) return `${name || "Series"}, no readings`;
+      return `${name || "Series"}, ${val(known[0])} to ${val(known.at(-1))}, low ${val(Math.min(...known))}, high ${val(Math.max(...known))}`;
+    });
+    if (limit != null) readings.push(`Limit ${val(limit)}`);
+    const summary = readings.join(". ");
+    chartSummaries.set(el, summary);
+    if (summary !== label) el.setAttribute("aria-label", summary);
   }
   el._nkChartN = n; el._nkChartX = (clientX) => { const r = s.getBoundingClientRect(); return Math.round(((clientX - r.left) * (W / r.width) - left) / pw * (n - 1)); };
 }
@@ -2416,7 +3514,8 @@ function enhanceChart(el) {
   el.nkPush = (...vals) => {
     const series = json(el.dataset.series, null);
     if (!series) return;
-    const keep = Number(el.dataset.keep) || Math.max(...series.map((s) => s.values.length));
+    const requested = Number(el.dataset.keep);
+    const keep = Number.isInteger(requested) && requested > 0 ? requested : Math.max(2, ...series.map((s) => s.values.length));
     let dropped = 0;
     series.forEach((s, k) => { s.values.push(vals[k] ?? null); while (s.values.length > keep) { s.values.shift(); dropped = 1; } });
     if (dropped && el.dataset.start) {   // the window slides: its start moves forward one step
@@ -2504,7 +3603,7 @@ function enhanceLog(box) {
   count.setAttribute("aria-live", "polite");
 
   let lines = [], view = [], q = "", only = "all", follow = true, unseen = 0, errors = 0;
-  const rowH = () => parseFloat(getComputedStyle(box).getPropertyValue("--log-row")) || 20;
+  const rowH = () => cssPx(box, "--log-row") || 20;
   const matches = (l) => (only === "all" || (only === "warn" ? l.level === "warn" || l.level === "error" : l.level === "error")) && (!q || l.plain.toLowerCase().includes(q));
   const row = (l) => {
     const r = make("div", "nk-log-line");
@@ -2565,18 +3664,1468 @@ function enhanceLog(box) {
 
 /* ---- init: enhance what is there, redraw on resize, follow additions. ---- */
 const drawn = new WeakSet();
+/* ---- Toggle group: .nk-toggle-group of button[aria-pressed] data-value. Many of
+   many, or data-single for at most one. nk:change carries an array, with
+   data-single a string or null; nkSet takes the same. One Tab stop, arrows move
+   (inside a .nk-toolbar the toolbar owns the arrows). Unlike .nk-segmented,
+   nothing has to be on. ---- */
+function enhanceToggleGroup(group) {
+  if (!once(group, "nkToggleGroup")) return;
+  if (!group.getAttribute("role")) group.setAttribute("role", "group");
+  const single = group.dataset.single != null;
+  const keys = () => [...group.querySelectorAll(":scope > button[aria-pressed]")];
+  const live = () => keys().filter((k) => !k.disabled);
+  const isOn = (k) => k.getAttribute("aria-pressed") === "true";
+  const valueOf = (k) => k.dataset.value ?? k.textContent.trim();
+  const read = () => { const on = keys().filter(isOn).map(valueOf); return single ? on[0] ?? null : on; };
+  const roving = !group.closest(".nk-toolbar");
+  const rove = (to) => { if (roving) keys().forEach((k) => { k.tabIndex = k === to ? 0 : -1; }); };
+  for (const k of keys()) k.type = "button";
+  rove(live().find(isOn) ?? live()[0]);
+  group.addEventListener("click", (e) => {
+    const k = e.target.closest("button[aria-pressed]");
+    if (!k || k.parentElement !== group || k.disabled) return;
+    const on = !isOn(k);
+    if (single && on) keys().forEach((o) => o.setAttribute("aria-pressed", "false"));
+    k.setAttribute("aria-pressed", String(on));
+    rove(k);
+    emit(group, "nk:change", { value: read() });
+  });
+  if (roving) group.addEventListener("keydown", (e) => {
+    const list = live(), j = arrowIndex(e, list.indexOf(e.target), list.length, { axis: "x", rtl: isRtl(group) });
+    if (j == null) return;
+    e.preventDefault();
+    rove(list[j]);
+    list[j].focus();
+  });
+  group.nkSet = (v) => {
+    const on = new Set(Array.isArray(v) ? v : v == null ? [] : [v]);
+    for (const k of keys()) k.setAttribute("aria-pressed", String(on.has(valueOf(k))));
+    rove(live().find(isOn) ?? live()[0]);
+  };
+}
+
+/* ---- Copy: <button class="nk-copy nk-icon-button" aria-label="Copy URL"
+   data-copy-text="…"> or data-copy-from="#id" (a field's value, or an element's
+   text). The icon is a check for 1.5 s; on failure the tooltip says so and the
+   icon goes crit. In a .nk-copy-field it copies the .nk-copy-value beside it:
+   <div class="nk-copy-field"><code class="nk-copy-value">…</code><button class="nk-copy nk-icon-button is-ghost" aria-label="Copy"></button></div> ---- */
+function enhanceCopy(btn) {
+  if (!once(btn, "nkCopy")) return;
+  if (!btn.children.length && !btn.textContent.trim()) btn.append(icon("copy"));
+  btn.type = "button";
+  const label = btn.getAttribute("aria-label"), tip = btn.dataset.tooltip;
+  const rest = [...btn.childNodes];
+  const source = () => {
+    if (btn.dataset.copyText != null) return btn.dataset.copyText;
+    let from;
+    try {
+      from = btn.dataset.copyFrom ? document.querySelector(btn.dataset.copyFrom) : btn.closest(".nk-copy-field")?.querySelector(".nk-copy-value");
+    } catch { return null; }
+    return from ? from.value ?? from.textContent.trim() : null;
+  };
+  let timer, latest = 0;
+  const settle = () => {
+    btn.classList.remove("is-copied", "is-failed");
+    btn.replaceChildren(...rest);
+    if (label == null) btn.removeAttribute("aria-label"); else btn.setAttribute("aria-label", label);
+    if (tip == null) delete btn.dataset.tooltip; else btn.dataset.tooltip = tip;
+  };
+  btn.addEventListener("click", async () => {
+    if (disabled(btn)) return;
+    const request = ++latest, value = source();
+    const ok = value != null && await copyText(value);
+    if (request !== latest) return;
+    clearTimeout(timer);
+    settle();
+    btn.classList.add(ok ? "is-copied" : "is-failed");
+    if (ok) { btn.setAttribute("aria-label", "Copied"); btn.replaceChildren(icon("check")); }
+    else {
+      btn.setAttribute("aria-label", "Couldn't copy");
+      btn.dataset.tooltip = "Couldn't copy — select it and copy by hand";
+      emit(btn, "nk:tip");
+    }
+    timer = setTimeout(settle, ok ? COPIED_MS : COPIED_MS * 2);
+  });
+}
+
+/* ---- Hold to confirm: <button class="nk-button nk-hold" data-hold="1200"
+   data-tone="crit" data-action="purge">Hold to purge</button>. While held, by
+   pointer or Space/Enter, a fill sweeps across the face; let go early and it
+   recedes; at the end nk:confirm fires, once per hold. The fill says how long is
+   left, so it is painted here and runs under reduced motion too. A click with no
+   press behind it (a screen reader's) confirms directly: it can't hold. ---- */
+const HOLD_MS = 1200, HOLD_BACK_MS = 200;
+function enhanceHold(btn) {
+  if (!once(btn, "nkHold")) return;
+  btn.type = "button";
+  const label = btn.textContent.trim();
+  const ms = () => Number(btn.dataset.hold) || HOLD_MS;
+  const fill = make("span", "nk-hold-fill");
+  fill.setAttribute("aria-hidden", "true");
+  btn.prepend(fill);
+  btn.setAttribute("aria-description", `Hold for ${ms() / 1000} s`);
+  let p = 0, dir = 0, last = 0, frame = 0, spent = false, key = null;
+  const confirm = () => { if (!disabled(btn) && btn.isConnected) emit(btn, "nk:confirm", { action: btn.dataset.action ?? label }); };
+  const tick = (now) => {
+    frame = 0;
+    if (disabled(btn) || !btn.isConnected) dir = -1;
+    now = Math.max(last, now);
+    p = Math.max(0, Math.min(1, p + (dir * (now - last)) / (dir > 0 ? ms() : HOLD_BACK_MS)));
+    last = now;
+    fill.style.width = `${p * 100}%`;
+    if (dir > 0 && p >= 1) { spent = true; dir = 0; confirm(); }
+    else if (dir < 0 && p <= 0) dir = 0;
+    if (dir) frame = requestAnimationFrame(tick);
+  };
+  const run = (d) => { dir = d; last = performance.now(); frame ||= requestAnimationFrame(tick); };
+  const press = () => {
+    if (spent || dir > 0 || disabled(btn)) return false;
+    // A new hold starts from zero even while the old fill is receding.
+    p = 0;
+    fill.style.width = "0%";
+    run(1);
+  };
+  // A quick tap can end before the first frame paints any progress.
+  const release = () => { spent = false; run(-1); };
+  drag(btn, {
+    start: press, end: release, cls: "is-holding",
+    move: (e) => {                                  // sliding off the button is letting go
+      const r = btn.getBoundingClientRect();
+      if (dir > 0 && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) run(-1);
+    },
+  });
+  btn.addEventListener("contextmenu", (e) => { if (btn.classList.contains("is-holding")) e.preventDefault(); });   // a finger held down
+  btn.addEventListener("keydown", (e) => {
+    if (e.key !== " " && e.key !== "Enter") return;
+    e.preventDefault();
+    if (e.repeat || key) return;
+    key = e.key;
+    btn.classList.add("is-holding");
+    press();
+  });
+  const letGo = () => { btn.classList.remove("is-holding"); release(); setTimeout(() => { key = null; }); };
+  btn.addEventListener("keyup", (e) => { if (e.key === key) { e.preventDefault(); letGo(); } });
+  btn.addEventListener("blur", () => { if (key) letGo(); });
+  btn.addEventListener("click", (e) => { if (e.detail === 0 && !key) confirm(); });
+}
+
+/* ---- Status button: .nk-button[data-state="busy|done|failed"]. Busy prints a
+   spinner, sets aria-busy and ignores clicks; done a check; failed a crit tone.
+   The width is held from the moment a state is set. busy(button, promise,
+   { done, failed }) does the whole round: busy, then done or failed (with those
+   words if given), idle again after 2 s. It returns the promise. ---- */
+const STATE_MS = 2000;
+const buttonWidths = new WeakMap();
+function syncButtonState(btn) {
+  const state = btn.dataset.state;
+  if (state === "busy") btn.setAttribute("aria-busy", "true"); else btn.removeAttribute("aria-busy");
+  if (state && !buttonWidths.has(btn) && !btn.style.getPropertyPriority("width") && btn.getClientRects().length) {
+    buttonWidths.set(btn, btn.style.width);
+    btn.style.width = getComputedStyle(btn).width;
+  } else if (!state && buttonWidths.has(btn)) {
+    btn.style.width = buttonWidths.get(btn);
+    buttonWidths.delete(btn);
+  }
+}
+let guarding = false;
+function guardBusyButtons() {
+  if (guarding) return;
+  guarding = true;
+  document.addEventListener("click", (e) => {
+    if (e.target.closest?.('.nk-button[data-state="busy"]')) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+}
+export function busy(btn, promise, { done, failed } = {}) {
+  guardBusyButtons();
+  clearTimeout(btn.nkStateTimer);
+  btn.nkRestState?.();
+  const set = (state) => { if (state) btn.dataset.state = state; else delete btn.dataset.state; syncButtonState(btn); };
+  const rest = [...btn.childNodes];
+  // Only the most recent request owns this button's label and reset timer.
+  const restore = () => {
+    if (btn.nkRestState !== restore) return;
+    btn.nkRestState = null;
+    set(null);
+    btn.replaceChildren(...rest);
+  };
+  btn.nkRestState = restore;
+  set("busy");
+  const settle = (state, words) => {
+    if (btn.nkRestState !== restore) return;
+    set(state);
+    if (words) btn.replaceChildren(make("span", "nk-button-said", words));
+    btn.nkStateTimer = setTimeout(restore, STATE_MS);
+  };
+  const p = Promise.resolve(promise);
+  p.then(() => settle("done", done), () => settle("failed", failed));
+  return p;
+}
+
+/* ---- Theme: <div class="nk-theme" aria-label="Theme"></div> prints three detents,
+   Light / Dark / System; <button class="nk-theme is-toggle nk-icon-button"> is one
+   key that flips light and dark. Sets <html data-theme>, stores under localStorage
+   nk-theme, follows prefers-color-scheme in System, and every switcher on the page
+   stays in step. nk:change carries the mode; nkSet takes it. ---- */
+const THEMES = { light: "Light", dark: "Dark", system: "System" };
+const themeSwitches = new Set();
+const systemDark = matchMedia("(prefers-color-scheme: dark)");
+let themeMode = null;
+const resolveTheme = (mode) => (mode === "system" ? (systemDark.matches ? "dark" : "light") : mode);
+function setTheme(mode, store = true) {
+  themeMode = mode;
+  document.documentElement.dataset.theme = resolveTheme(mode);
+  if (store) try { localStorage.setItem("nk-theme", mode); } catch {}
+  themeSwitches.forEach((draw) => draw());
+}
+function installTheme() {
+  if (themeMode) return;
+  let stored = null;
+  try { stored = localStorage.getItem("nk-theme"); } catch {}
+  setTheme(THEMES[stored] ? stored : THEMES[document.documentElement.dataset.theme] ? document.documentElement.dataset.theme : "system", false);
+  systemDark.addEventListener("change", () => { if (themeMode === "system") setTheme("system", false); });
+  // something else on the page set the theme: believe it
+  new MutationObserver(() => {
+    const now = document.documentElement.dataset.theme;
+    if (THEMES[now] && now !== resolveTheme(themeMode)) { themeMode = now; themeSwitches.forEach((draw) => draw()); }
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+}
+function enhanceTheme(box) {
+  if (!once(box, "nkTheme")) return;
+  installTheme();
+  const change = (mode) => { setTheme(mode); emit(box, "nk:change", { value: mode }); };
+  box.nkSet = (mode) => { if (THEMES[mode]) setTheme(mode); };
+  if (box.classList.contains("is-toggle")) {
+    box.type = "button";
+    const draw = () => {
+      const to = resolveTheme(themeMode) === "dark" ? "light" : "dark";
+      box.replaceChildren(icon(to === "light" ? "sun" : "moon"));
+      box.setAttribute("aria-label", `Switch to ${to} theme`);
+      box.dataset.tooltip = `Switch to ${to}`;
+    };
+    box.addEventListener("click", () => change(resolveTheme(themeMode) === "dark" ? "light" : "dark"));
+    themeSwitches.add(draw);
+    draw();
+    return;
+  }
+  box.setAttribute("role", "radiogroup");
+  if (!box.getAttribute("aria-label")) box.setAttribute("aria-label", "Theme");
+  const btns = Object.entries(THEMES).map(([mode, name]) => {
+    const b = make("button", "nk-segmented-btn", name);
+    b.type = "button";
+    b.setAttribute("role", "radio");
+    b.dataset.value = mode;
+    b.addEventListener("click", () => change(mode));
+    return b;
+  });
+  box.replaceChildren(...btns);
+  box.addEventListener("keydown", (e) => {
+    const j = arrowIndex(e, btns.indexOf(e.target), btns.length, { rtl: isRtl(box) });
+    if (j == null) return;
+    e.preventDefault();
+    btns[j].focus();
+    change(btns[j].dataset.value);
+  });
+  const draw = () => btns.forEach((b) => { const on = b.dataset.value === themeMode; b.setAttribute("aria-checked", String(on)); b.tabIndex = on ? 0 : -1; });
+  themeSwitches.add(draw);
+  draw();
+}
+
+/* ---- Confirm popover: <button data-ask="Delete 3 renders?" data-ask-yes="Delete"
+   data-ask-no="Keep" data-tone="crit" data-action="delete-renders">. A small face
+   beside the trigger with the question and two buttons, the safe one first and
+   focused. Yes fires nk:confirm on the trigger; Escape, an outside click or
+   leaving it cancels. For where a two-step pill doesn't fit. ---- */
+function enhanceAsk(btn) {
+  if (!once(btn, "nkAsk")) return;
+  const label = btn.textContent.trim() || btn.getAttribute("aria-label");
+  btn.setAttribute("aria-haspopup", "dialog");
+  btn.setAttribute("aria-expanded", "false");
+  let pop = null;
+  const open = () => {
+    pop = make("div", "nk-popover nk-ask");
+    pop.popover = "auto";
+    pop.setAttribute("role", "alertdialog");
+    pop.setAttribute("aria-label", btn.dataset.ask);
+    const no = make("button", "nk-button is-sm", btn.dataset.askNo || "Cancel"), yes = make("button", "nk-button is-sm nk-ask-yes", btn.dataset.askYes || "Confirm");
+    no.type = yes.type = "button";
+    yes.dataset.tone = btn.dataset.tone || "accent";
+    const row = make("div", "nk-ask-actions");
+    row.append(no, yes);
+    pop.append(make("p", "nk-ask-text", btn.dataset.ask), row);
+    (btn.closest("dialog") ?? document.body).append(pop);   // a modal makes the rest of the page inert
+    const shown = pop;
+    anchorTo(shown, btn);
+    shown.addEventListener("toggle", (e) => { if (e.newState === "closed") { shown.remove(); if (pop === shown) pop = null; } });
+    const close = (focus) => { if (shown.matches(":popover-open")) shown.hidePopover(); if (focus) btn.focus(); };
+    no.addEventListener("click", () => close(true));
+    yes.addEventListener("click", () => { close(true); emit(btn, "nk:confirm", { action: btn.dataset.action ?? label }); });
+    shown.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); return close(true); }
+      const list = [no, yes], j = arrowIndex(e, list.indexOf(e.target), 2, { axis: "x", rtl: isRtl(shown) });
+      if (j != null) { e.preventDefault(); list[j].focus(); }
+    });
+    shown.addEventListener("focusout", (e) => { if (e.relatedTarget && !shown.contains(e.relatedTarget)) close(); });
+    shown.showPopover();
+    place(shown, btn);
+    no.focus({ preventScroll: true });
+  };
+  let wasOpen = false;
+  btn.addEventListener("pointerdown", () => { wasOpen = !!pop; });   // the press has already closed it
+  btn.addEventListener("click", () => {
+    if (!wasOpen && !pop?.matches(":popover-open")) open();
+    else if (pop?.matches(":popover-open")) pop.hidePopover();
+    wasOpen = false;
+  });
+}
+
+/* ---- Inline edit: <span class="nk-inline-edit" data-label="Run name"
+   data-placeholder="Name this run">hero shot v4</span>. A click, or Enter when
+   focused, swaps in a field in the same type and box. Enter or blur commits
+   (nk:change), Escape reverts; empty keeps the old value unless data-allow-empty.
+   One line. nkSet takes a value. ---- */
+function enhanceInlineEdit(box) {
+  if (!once(box, "nkInlineEdit")) return;
+  const placeholder = box.dataset.placeholder ?? "";
+  const name = box.dataset.label || "Edit";
+  let value = box.textContent.trim(), input = null;
+  const text = make("span", "nk-inline-edit-text");
+  const pencil = icon("edit", "nk-inline-edit-pencil");
+  box.replaceChildren(text, pencil);
+  const draw = () => {
+    text.textContent = value || placeholder;
+    box.classList.toggle("is-empty", !value);
+    box.setAttribute("aria-label", `${name}: ${value || "empty"}`);
+  };
+  box.tabIndex = 0;
+  box.setAttribute("role", "button");
+  const finish = (commit, focus) => {
+    if (!input) return;
+    const next = input.value.trim(), field = input;
+    input = null;
+    field.remove();
+    box.classList.remove("is-editing");
+    box.tabIndex = 0;
+    const changed = commit && next !== value && (next || box.dataset.allowEmpty != null);
+    if (changed) value = next;
+    draw();
+    if (focus) box.focus();
+    if (changed) emit(box, "nk:change", { value });
+  };
+  const edit = () => {
+    if (input || disabled(box)) return;
+    input = make("input", "nk-inline-edit-field");
+    input.value = value;
+    input.placeholder = placeholder;
+    input.setAttribute("aria-label", name);
+    input.autocomplete = "off";
+    box.classList.add("is-editing");
+    box.removeAttribute("tabindex");
+    box.append(input);
+    input.addEventListener("input", () => { text.textContent = input.value || placeholder || " "; });
+    input.addEventListener("keydown", (e) => {
+      e.stopPropagation();
+      if (e.key === "Enter") { e.preventDefault(); finish(true, true); }
+      else if (e.key === "Escape") { e.preventDefault(); finish(false, true); }
+    });
+    input.addEventListener("blur", () => finish(true, false));
+    input.focus();
+    input.select();
+  };
+  box.addEventListener("click", edit);
+  box.addEventListener("keydown", (e) => { if (e.target === box && e.key === "Enter") { e.preventDefault(); edit(); } });
+  box.nkSet = (v) => { finish(false, false); value = String(v ?? "").trim(); draw(); };
+  draw();
+}
+
+/* ---- Shortcut recorder: <button class="nk-shortcut" aria-label="Open palette"
+   data-value="Ctrl+K" data-taken='{"Ctrl+S":"Save"}'></button>. A click arms it;
+   the next combination is recorded as "Ctrl+Shift+K". Escape, Tab or leaving it
+   cancels, Backspace clears. A taken combination says who has it and isn't
+   committed. nk:change carries the combination ("" when cleared); nkSet takes one. ---- */
+const KEY_NAMES = { " ": "Space", "+": "Plus", ArrowUp: "Up", ArrowDown: "Down", ArrowLeft: "Left", ArrowRight: "Right" };
+const heldMods = (e) => [e.ctrlKey && "Ctrl", e.altKey && "Alt", e.shiftKey && "Shift", e.metaKey && "Meta"].filter(Boolean);
+const keyName = (e) => {
+  const m = /^(?:Key|Digit)(.)$/.exec(e.code);     // the key itself, not what Shift or Alt made of it
+  return m ? m[1] : KEY_NAMES[e.key] ?? (e.key.length === 1 ? e.key.toUpperCase() : e.key);
+};
+function enhanceShortcut(btn) {
+  if (!once(btn, "nkShortcut")) return;
+  btn.type = "button";
+  const name = btn.getAttribute("aria-label") || "Shortcut";
+  let value = btn.dataset.value ?? "", armed = false;
+  const caps = (combo) => combo.split("+").map((k) => make("kbd", "nk-kbd", k));
+  const draw = (live = "", clash = "") => {
+    btn.classList.toggle("is-armed", armed);
+    btn.classList.toggle("has-clash", !!clash);
+    const parts = armed ? (live ? caps(live) : [make("span", "nk-shortcut-hint", "Press keys")]) : value ? caps(value) : [make("span", "nk-shortcut-hint", "Not set")];
+    if (clash) {
+      const note = make("span", "nk-shortcut-note", clash);
+      note.setAttribute("role", "status");
+      parts.push(note);
+    }
+    btn.replaceChildren(...parts);
+    btn.setAttribute("aria-label", `${name}: ${armed ? "press keys" : value || "not set"}`);
+  };
+  const stop = () => { armed = false; draw(); };
+  const commit = (combo) => {
+    const changed = combo !== value;
+    value = combo;
+    btn.dataset.value = combo;
+    stop();
+    if (changed) emit(btn, "nk:change", { value });
+  };
+  btn.addEventListener("click", () => { armed = !armed; draw(); });
+  btn.addEventListener("blur", () => { if (armed) stop(); });
+  btn.addEventListener("keydown", (e) => {
+    if (!armed) return;
+    if (e.key === "Tab") return stop();
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.repeat) return;
+    const mods = heldMods(e);
+    if (e.key === "Escape") return stop();
+    if ((e.key === "Backspace" || e.key === "Delete") && !mods.length) return commit("");
+    if (["Control", "Alt", "Shift", "Meta", "AltGraph", "Dead"].includes(e.key)) return draw(mods.join("+"));
+    const combo = [...mods, keyName(e)].join("+");
+    const owner = json(btn.dataset.taken, {})?.[combo];
+    if (owner && combo !== value) return draw(combo, `Already used by ${owner}`);
+    commit(combo);
+  });
+  btn.addEventListener("keyup", (e) => {
+    if (armed && !btn.classList.contains("has-clash")) draw(heldMods(e).join("+"));
+    if (e.key === " ") e.preventDefault();
+  });
+  btn.nkSet = (v) => { value = v ?? ""; btn.dataset.value = value; stop(); };
+  draw();
+}
+
+/* ---- Time picker: <label class="nk-input nk-timepicker" data-step="15"><input
+   type="time" value="06:00" aria-label="Peak starts"></label>. The same shape as the
+   date picker: typeable, with a popover of hour and minute columns. A native time
+   field prints 12-hour in some locales, so it becomes a text field; the value is
+   always 24-hour HH:MM. Picking a minute closes it. nk:change; nkSet. ---- */
+const parseTime = (s) => {
+  const m = /^(\d{1,2})(?::?(\d{2}))?$/.exec(String(s ?? "").trim());
+  if (!m || +m[1] > 23 || +(m[2] ?? 0) > 59) return null;
+  return `${m[1].padStart(2, "0")}:${m[2] ?? "00"}`;
+};
+function enhanceTimepicker(box) {
+  if (!once(box, "nkTimepicker")) return;
+  const input = box.querySelector("input");
+  if (!input) return;
+  input.type = "text";
+  input.inputMode = "numeric";
+  input.placeholder ||= "HH:MM";
+  input.autocomplete = "off";
+  const btn = make("button", "nk-datepicker-btn");
+  btn.type = "button";
+  btn.setAttribute("aria-label", "Choose a time");
+  btn.setAttribute("aria-haspopup", "dialog");
+  btn.append(icon("clock"));
+  box.append(btn);
+  const pop = make("div", "nk-datepicker-pop nk-timepicker-pop");
+  pop.popover = "auto";
+  const pad = (n) => String(n).padStart(2, "0");
+  const step = Math.max(1, Math.min(60, Number(box.dataset.step) || 5));
+  const column = (label, values) => {
+    const col = make("div", "nk-time-col");
+    col.setAttribute("role", "listbox");
+    col.setAttribute("aria-label", label);
+    col.append(...values.map((v) => {
+      const b = make("button", "nk-time-opt", v);
+      b.type = "button";
+      b.setAttribute("role", "option");
+      return b;
+    }));
+    return col;
+  };
+  const hours = column("Hours", Array.from({ length: 24 }, (_, i) => pad(i)));
+  const minutes = column("Minutes", Array.from({ length: Math.ceil(60 / step) }, (_, i) => pad(i * step)));
+  pop.append(hours, minutes);
+  box.after(pop);
+  anchorTo(pop, box);
+  const draw = () => {
+    const [h, m] = (parseTime(input.value) ?? "").split(":");
+    for (const [col, on] of [[hours, h], [minutes, m]]) {
+      const opts = [...col.children], hit = opts.find((o) => o.textContent === on);
+      for (const o of opts) { o.setAttribute("aria-selected", String(o === hit)); o.tabIndex = o === (hit ?? opts[0]) ? 0 : -1; }
+      if (hit) col.scrollTop = hit.offsetTop - (col.clientHeight - hit.offsetHeight) / 2;
+    }
+  };
+  const set = (v) => {
+    if (v === input.value) return;
+    input.value = v;
+    box.classList.remove("has-error");
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    emit(box, "nk:change", { value: v });
+  };
+  const close = (back) => { pop.hidePopover(); back.focus(); };
+  pop.addEventListener("click", (e) => {
+    const o = e.target.closest(".nk-time-opt");
+    if (!o) return;
+    const [h, m] = (parseTime(input.value) ?? "00:00").split(":");
+    if (o.parentElement === hours) { set(`${o.textContent}:${m}`); draw(); o.focus(); }
+    else { set(`${h}:${o.textContent}`); close(input); }
+  });
+  pop.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { e.preventDefault(); return close(btn); }
+    const o = e.target.closest(".nk-time-opt");
+    if (!o) return;
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      e.preventDefault();
+      (o.parentElement === hours ? minutes : hours).querySelector('[tabindex="0"]').focus();
+      return;
+    }
+    const opts = [...o.parentElement.children], j = arrowIndex(e, opts.indexOf(o), opts.length, { axis: "y", loop: false });
+    if (j == null) return;
+    e.preventDefault();
+    opts.forEach((x, i) => { x.tabIndex = i === j ? 0 : -1; });
+    opts[j].focus();
+  });
+  btn.addEventListener("click", () => {
+    if (pop.matches(":popover-open")) return pop.hidePopover();
+    pop.showPopover();
+    draw();
+    hours.querySelector('[tabindex="0"]').focus({ preventScroll: true });
+  });
+  input.addEventListener("change", (e) => {
+    if (!e.isTrusted) return;
+    const v = input.value.trim() ? parseTime(input.value) : "";
+    box.classList.toggle("has-error", v == null);
+    if (v == null) return;
+    input.value = v;
+    emit(box, "nk:change", { value: v });
+  });
+  box.nkSet = (v) => { input.value = parseTime(v) ?? ""; box.classList.remove("has-error"); };
+}
+
+/* ---- Password strength: <div class="nk-strength" data-for="#password"></div>. Four
+   segments, a word (Too short, Weak, Fair, Good, Strong) and one specific fact, from
+   a small estimator: length, character classes, repeats, runs, a short common list.
+   data-min sets the shortest allowed (8). Empty prints nothing. strength(text) gives
+   the same verdict to code. ---- */
+const COMMON_PASSWORDS = new Set("password passw0rd p@ssw0rd pass qwerty qwertyuiop azerty asdfgh asdfghjkl zxcvbn zxcvbnm letmein admin administrator welcome login master monkey dragon sunshine princess football baseball shadow superman batman trustno1 iloveyou abc123 abcdef abcd1234 changeme secret hello freedom whatever 123456 1234567 12345678 123456789 1234567890 111111 000000 654321".split(" "));
+const STRENGTH = [["Too short", "crit"], ["Weak", "crit"], ["Fair", "warn"], ["Good", "ok"], ["Strong", "ok"]];
+export function strength(text, min = 8) {
+  if (!text) return null;
+  const lower = text.toLowerCase();
+  const classes = [/[a-z]/, /[A-Z]/, /\d/, /[^a-zA-Z\d]/].map((re) => re.test(text));
+  const pool = [26, 26, 10, 33].reduce((sum, n, i) => sum + (classes[i] ? n : 0), 0);
+  const repeats = /(.)\1\1/.test(text);
+  // runs of neighbouring characters (abcd, 4321) and repeats count as one character each
+  let run = 1, dir = 0, longest = 1, plain = 1;
+  for (let i = 1; i < lower.length; i++) {
+    const d = lower.charCodeAt(i) - lower.charCodeAt(i - 1);
+    if (Math.abs(d) <= 1 && (run === 1 || d === dir)) { dir = d; run++; }
+    else { run = 1; dir = 0; }
+    if (run < 3) plain++;
+    longest = Math.max(longest, d === 0 ? 0 : run);
+  }
+  const bits = plain * Math.log2(pool);
+  const common = COMMON_PASSWORDS.has(lower) || COMMON_PASSWORDS.has(lower.replace(/[\d!?.@#$]+$/, ""));
+  const verdict = (level, fact) => ({ level, word: STRENGTH[level][0], tone: STRENGTH[level][1], fact });
+  if (common) return verdict(1, "Common password");
+  if (text.length < min) return verdict(0, `Add ${plural(min - text.length, "more character", "more characters")}`);
+  const level = bits < 36 ? 1 : bits < 52 ? 2 : bits < 80 ? 3 : 4;
+  if (level === 4) return verdict(4, `${plural(text.length, "character")} from ${plural(classes.filter(Boolean).length, "class", "classes")}`);
+  if (repeats) return verdict(level, "Repeats a character three times");
+  if (longest >= 4) return verdict(level, "Contains a run like abcd or 1234");
+  if (!classes[2] && !classes[3]) return verdict(level, "Add a digit or a symbol");
+  if (!classes[3]) return verdict(level, "Add a symbol");
+  if (!classes[0] || !classes[1]) return verdict(level, classes[1] ? "Add a lowercase letter" : "Add a capital letter");
+  return verdict(level, `Add ${plural(Math.ceil((80 - bits) / Math.log2(pool)), "more character", "more characters")}`);
+}
+function enhanceStrength(box) {
+  if (!once(box, "nkStrength")) return;
+  const input = document.querySelector(box.dataset.for);
+  if (!input) return;
+  const segs = Array.from({ length: 4 }, () => make("span", "nk-strength-seg"));
+  const bar = make("span", "nk-strength-bar"), word = make("span", "nk-strength-word"), fact = make("span", "nk-strength-fact");
+  bar.setAttribute("aria-hidden", "true");
+  bar.append(...segs);
+  box.setAttribute("aria-live", "polite");
+  box.replaceChildren(bar, word, fact);
+  const draw = () => {
+    const v = strength(input.value, Number(box.dataset.min) || 8);
+    if (v) box.dataset.tone = v.tone; else delete box.dataset.tone;
+    segs.forEach((s, i) => s.classList.toggle("on", !!v && i < Math.max(1, v.level)));
+    word.textContent = v?.word ?? "";
+    fact.textContent = v?.fact ?? "";
+  };
+  box.nkRefresh = draw;
+  input.addEventListener("input", draw);
+  draw();
+}
+
+/* ---- Rating: <div class="nk-rating" data-value="3" aria-label="Render quality"></div>
+   prints five square lamps as native radios, so the keyboard works by itself, and
+   the reading beside them. data-readonly data-value="3.5" only displays, half lit
+   by a half lamp; data-name names the radios for a form. nk:change carries the
+   number; nkSet takes one (null clears). ---- */
+let ratingId = 0;
+function enhanceRating(box) {
+  if (!once(box, "nkRating")) return;
+  const readonly = box.dataset.readonly != null;
+  const name = box.dataset.name || `nk-rating-${++ratingId}`;
+  const lamps = [1, 2, 3, 4, 5].map((n) => {
+    const face = make("span", "nk-rating-face");
+    if (readonly) { const lamp = make("span", "nk-rating-lamp"); lamp.append(face); return lamp; }
+    const lamp = make("label", "nk-rating-lamp"), radio = make("input");
+    radio.type = "radio";
+    radio.name = name;
+    radio.value = n;
+    radio.disabled = box.dataset.disabled != null;
+    radio.setAttribute("aria-label", `${n} of 5`);
+    lamp.append(radio, face);
+    return lamp;
+  });
+  const out = make("span", "nk-rating-reading");
+  box.replaceChildren(...lamps, out);
+  box.setAttribute("role", readonly ? "img" : "radiogroup");
+  const label = box.getAttribute("aria-label") || "Rating";
+  if (!readonly && !box.hasAttribute("aria-labelledby")) box.setAttribute("aria-label", label);
+  const draw = (raw) => {
+    const number = Number(raw);
+    const known = number > 0 && number <= 5 && (readonly || Number.isInteger(number));
+    const v = known ? number : null, half = known ? Math.round(v * 2) / 2 : 0;
+    lamps.forEach((lamp, i) => {
+      lamp.classList.toggle("is-on", half >= i + 1);
+      lamp.classList.toggle("is-half", half === i + .5);
+      const radio = lamp.querySelector("input");
+      if (radio) radio.checked = known && v === i + 1;
+    });
+    out.textContent = fmtFraction(v, 5);
+    if (known) box.dataset.value = v; else delete box.dataset.value;
+    if (readonly) box.setAttribute("aria-label", `${label}: ${known ? `${fmtNum(v)} of 5` : "no rating"}`);
+  };
+  box.addEventListener("change", (e) => {
+    if (!e.target.matches?.("input[type=radio]")) return;
+    draw(e.target.value);
+    emit(box, "nk:change", { value: Number(e.target.value) });
+  });
+  box.nkSet = draw;
+  draw(box.dataset.value);
+  if (!readonly) {
+    for (const radio of box.querySelectorAll("input")) radio.defaultChecked = radio.checked;
+    box.nkRefresh = () => draw(box.querySelector("input:checked")?.value);
+  }
+}
+
+/* ---- Filter bar: .nk-filterbar data-filters='["status: failed"]' holds a search
+   .nk-input, a .nk-filterbar-tags row the kit fills with removable tags, an "Add
+   filter" [data-menu] whose items carry data-filter="status: running", a
+   .nk-filterbar-clear and a .nk-filterbar-count the page writes. Adding or removing
+   emits nk:change with the filters left; nkSet takes an array. ---- */
+function enhanceFilterbar(bar) {
+  if (!once(bar, "nkFilterbar")) return;
+  const row = bar.querySelector(".nk-filterbar-tags"), clear = bar.querySelector(".nk-filterbar-clear");
+  let filters = json(bar.dataset.filters, []) ?? [];
+  const draw = () => {
+    row.replaceChildren(...filters.map((f) => {
+      const tag = make("span", "nk-taginput-tag", f), x = make("button");
+      x.type = "button";
+      x.dataset.remove = f;
+      x.setAttribute("aria-label", `Remove ${f}`);
+      tag.append(x);
+      return tag;
+    }));
+    row.hidden = !filters.length;
+    if (clear) clear.hidden = !filters.length;
+  };
+  const change = () => { draw(); emit(bar, "nk:change", { value: [...filters] }); };
+  row.addEventListener("click", (e) => {
+    const x = e.target.closest("[data-remove]");
+    if (!x) return;
+    const i = filters.indexOf(x.dataset.remove);
+    filters = filters.filter((f) => f !== x.dataset.remove);
+    change();
+    // the focus stays in the bar, on the neighbouring tag or the search
+    (row.querySelectorAll("[data-remove]")[Math.min(i, filters.length - 1)] ?? bar.querySelector("input"))?.focus();
+  });
+  clear?.addEventListener("click", () => { filters = []; change(); bar.querySelector("input")?.focus(); });
+  bar.addEventListener("nk:confirm", (e) => {
+    const f = e.target.dataset?.filter;
+    if (!f || filters.includes(f)) return;
+    filters = [...filters, f];
+    change();
+  });
+  bar.nkSet = (v) => { filters = [...(v ?? [])]; draw(); };
+  draw();
+}
+
+/* ---- Document tabs: .nk-doctabs of <button role="tab" data-value="router.ts">
+   (class is-dirty, is-pinned; aria-selected="true" on the open one). The kit
+   wraps each in .nk-doctab with its lamp and close, and adds the new-tab key
+   (data-add="false" leaves it out). Click, or arrows, chooses; Shift+arrows move
+   the tab, as does dragging it (a mouse or pen: a finger scrolls the row); Delete or
+   a middle click closes. Pinned tabs have
+   no close and stay ahead of the rest. nk:change { value, order }; nk:add;
+   nk:close { value } is cancelable (ask about a dirty tab, then el.nkClose(value)).
+   el.nkSet(value) chooses, el.nkAdd({ value, label, dirty, pinned, controls }) opens one;
+   neither emits. ---- */
+let docStripIds = 0;
+function enhanceDocTabs(box) {
+  if (!once(box, "nkDoctabs")) return;
+  const list = make("div", "nk-doctabs-list nk-scroll is-x");
+  list.setAttribute("role", "tablist");
+  list.tabIndex = -1;
+  if (box.hasAttribute("aria-label")) { list.setAttribute("aria-label", box.getAttribute("aria-label")); box.removeAttribute("aria-label"); }
+  const wraps = () => [...list.children];
+  const tabOf = (w) => w.querySelector("[role=tab]");
+  const valueOf = (w) => tabOf(w).dataset.value ?? w.querySelector(".nk-doctab-name").textContent.trim();
+  const panelOf = (w) => {
+    const id = tabOf(w).getAttribute("aria-controls");
+    return id ? document.getElementById(id) : null;
+  };
+  const order = () => wraps().map(valueOf);
+  const current = () => wraps().find((w) => tabOf(w).getAttribute("aria-selected") === "true") ?? null;
+  const announce = () => { const w = current(); emit(box, "nk:change", { value: w ? valueOf(w) : null, order: order() }); };
+  const reveal = (w) => {
+    if (box.hasAttribute("data-scroll-keys")) syncScroll(list);
+    const l = list.getBoundingClientRect(), r = w.getBoundingClientRect();
+    const edge = Math.max(0, Math.min(1.5 * remPx(), (l.width - r.width) / 2));
+    if (r.left < l.left + edge) list.scrollLeft -= l.left + edge - r.left;
+    else if (r.right > l.right - edge) list.scrollLeft += r.right - l.right + edge;
+    syncScroll(list);
+  };
+  const choose = (w) => {
+    for (const o of wraps()) {
+      const t = tabOf(o), on = o === w;
+      t.setAttribute("aria-selected", String(on));
+      t.tabIndex = on ? 0 : -1;
+      const panel = panelOf(o);
+      if (panel) panel.hidden = !on;
+    }
+    if (w) reveal(w);
+  };
+  // the neighbours step round the moved tab, so it never leaves the page and keeps its pointer
+  const swap = (w, next) => { if (next) list.insertBefore(w.nextElementSibling, w); else list.insertBefore(w.previousElementSibling, w.nextElementSibling); };
+  const canSwap = (w, o) => o && o.classList.contains("is-pinned") === w.classList.contains("is-pinned");
+  const remove = (w) => {
+    const all = wraps(), i = all.indexOf(w), wasCurrent = w === current(), panel = panelOf(w);
+    const hadFocus = w.contains(document.activeElement) || panel?.contains(document.activeElement);
+    if (panel) panel.hidden = true;
+    w.remove();
+    const next = all[i + 1] ?? all[i - 1] ?? null;
+    if (wasCurrent) choose(next);
+    if (hadFocus) {
+      const selected = current();
+      const target = selected ? tabOf(selected) : box.querySelector(".nk-doctabs-add") ?? list;
+      target.focus({ preventScroll: true });
+    }
+    syncScroll(list);
+  };
+  const close = (w) => {
+    if (w.classList.contains("is-pinned")) return;
+    if (emitCancelable(box, "nk:close", { value: valueOf(w) })) { remove(w); announce(); }
+  };
+  const dress = (tab) => {
+    const w = make("div", "nk-doctab");
+    w.setAttribute("role", "presentation");
+    for (const c of ["is-dirty", "is-pinned"]) if (tab.classList.contains(c)) w.classList.add(c);
+    tab.className = "nk-doctab-tab";
+    tab.type = "button";
+    tab.setAttribute("role", "tab");
+    tab.setAttribute("aria-keyshortcuts", "Delete");
+    const name = make("span", "nk-doctab-name");
+    name.append(...tab.childNodes);
+    const lamp = make("span", "nk-led nk-doctab-lamp");
+    lamp.append(make("span", "nk-sr-only", "unsaved"));
+    tab.append(icon("pin", "nk-icon nk-doctab-pin"), name, lamp);
+    const x = make("button", "nk-doctab-close");
+    x.type = "button";
+    x.tabIndex = -1;
+    x.setAttribute("aria-label", `Close ${name.textContent.trim()}`);
+    x.append(icon("x"));
+    w.append(tab, x);
+    let before = null;
+    drag(w, {
+      threshold: 4, cls: "is-lifted",
+      start: (e) => { if (e.target.closest(".nk-doctab-close")) return false; before = order().join("\u0000"); },
+      move: (e) => {
+        const l = list.getBoundingClientRect(), edge = 1.5 * remPx();
+        if (e.clientX < l.left + edge) list.scrollLeft -= 6; else if (e.clientX > l.right - edge) list.scrollLeft += 6;
+        const mid = (o) => { const b = o.getBoundingClientRect(); return b.left + b.width / 2; };
+        const rtl = isRtl(list), past = (o) => (rtl ? e.clientX < mid(o) : e.clientX > mid(o)), back = (o) => (rtl ? e.clientX > mid(o) : e.clientX < mid(o));
+        while (canSwap(w, w.nextElementSibling) && past(w.nextElementSibling)) swap(w, true);
+        while (canSwap(w, w.previousElementSibling) && back(w.previousElementSibling)) swap(w, false);
+      },
+      end: (e, moved) => {
+        if (!moved) return;
+        const changed = order().join("\u0000") !== before, was = current();
+        choose(w);
+        tab.focus({ preventScroll: true });
+        if (changed || was !== w) announce();
+      },
+    });
+    return w;
+  };
+  const tabs = [...box.querySelectorAll(":scope > [role=tab]")];
+  tabs.sort((a, b) => Number(b.classList.contains("is-pinned")) - Number(a.classList.contains("is-pinned")));
+  list.append(...tabs.map(dress));
+  box.replaceChildren(list);
+  if (box.hasAttribute("data-scroll-keys")) {
+    list.id = `nk-files-${++docStripIds}`;
+    const keys = make("div", "nk-doctabs-arrows");
+    keys.hidden = true;
+    for (const step of [-1, 1]) {
+      const key = make("button", "nk-icon-button is-ghost");
+      key.type = "button";
+      key.setAttribute("aria-controls", list.id);
+      key.setAttribute("aria-label", step < 0 ? box.dataset.backLabel ?? "Scroll to earlier files" : box.dataset.forwardLabel ?? "Scroll to later files");
+      key.append(icon("chevron-right"));
+      key.addEventListener("click", () => {
+        if (key.getAttribute("aria-disabled") === "true") return;
+        list.scrollLeft += (isRtl(list) ? -step : step) * Math.max(1, list.clientWidth * .8);
+        syncScroll(list);
+      });
+      keys.append(key);
+    }
+    box.append(keys);
+  }
+  if (box.dataset.add !== "false") {
+    const add = make("button", "nk-doctabs-add nk-icon-button is-ghost");
+    add.type = "button";
+    add.setAttribute("aria-label", box.dataset.addLabel ?? "New tab");
+    add.dataset.tooltip = box.dataset.addLabel ?? "New tab";
+    add.append(icon("plus"));
+    add.addEventListener("click", () => emit(box, "nk:add", {}));
+    box.append(add);
+  }
+  choose(wraps().find((w) => tabOf(w).getAttribute("aria-selected") === "true") ?? wraps()[0] ?? null);
+  list.addEventListener("click", (e) => {
+    const w = e.target.closest(".nk-doctab");
+    if (!w) return;
+    if (e.target.closest(".nk-doctab-close")) { close(w); return; }
+    tabOf(w).focus({ preventScroll: true });
+    if (w !== current()) { choose(w); announce(); }
+  });
+  list.addEventListener("mousedown", (e) => { if (e.button === 1 && e.target.closest(".nk-doctab")) e.preventDefault(); });   // no autoscroll puck
+  list.addEventListener("auxclick", (e) => { const w = e.target.closest(".nk-doctab"); if (w && e.button === 1) { e.preventDefault(); close(w); } });
+  list.addEventListener("keydown", (e) => {
+    const w = e.target.closest?.(".nk-doctab");
+    if (!w) return;
+    if (e.key === "Delete") { e.preventDefault(); close(w); return; }
+    const all = wraps(), i = all.indexOf(w), j = arrowIndex(e, i, all.length, { axis: "x", rtl: isRtl(list), loop: !e.shiftKey });
+    if (j == null) return;
+    e.preventDefault();
+    if (e.shiftKey) {
+      if (j === i || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+      if (canSwap(w, all[j])) { swap(w, j > i); tabOf(w).focus(); reveal(w); announce(); }
+    } else {
+      const changed = current() !== all[j];
+      choose(all[j]);
+      tabOf(all[j]).focus();
+      if (changed) announce();
+    }
+  });
+  tabWheelScroll(list);
+  enhanceScroll(list);
+  const find = (v) => wraps().find((w) => valueOf(w) === v);
+  box.nkSet = (v) => { const w = find(v); if (w) choose(w); };
+  box.nkClose = (v) => { const w = find(v); if (w) remove(w); };
+  box.nkAdd = ({ value, label = value, dirty = false, pinned = false, controls }, select = true) => {
+    const t = make("button", "", label);
+    t.dataset.value = value;
+    if (controls) t.setAttribute("aria-controls", controls);
+    const w = dress(t);
+    w.classList.toggle("is-dirty", dirty);
+    w.classList.toggle("is-pinned", pinned);
+    tabOf(w).setAttribute("aria-selected", "false");
+    tabOf(w).tabIndex = -1;
+    const before = pinned ? list.querySelector(".nk-doctab:not(.is-pinned)") : null;
+    list.insertBefore(w, before);
+    if (select || !current()) choose(w);
+    else if (panelOf(w)) panelOf(w).hidden = true;
+    syncScroll(list);
+    return w;
+  };
+}
+
+/* ---- Progress ring: <div class="nk-ring" data-value="62"></div>, of data-max
+   (100). The kit draws the arc and prints the centre: "62%", or with data-unit the
+   amount; an empty value prints "—", no data-value at all is indeterminate. .is-sm
+   has no centre: the reading goes to its tooltip and assistive tech. ---- */
+function syncRing(el) {
+  if (!el.querySelector(":scope > svg")) {
+    const s = svg("svg", { viewBox: "0 0 100 100", "aria-hidden": "true" });
+    s.append(svg("circle", { class: "nk-ring-arc", cx: 50, cy: 50, r: 42.5, pathLength: 100 }));
+    el.prepend(s);
+  }
+  const small = el.classList.contains("is-sm");
+  let centre = el.querySelector(":scope > .nk-ring-value");
+  if (!centre && !small) centre = el.appendChild(make("span", "nk-ring-value"));
+  const none = el.dataset.value == null;
+  const { ok, value: v, fraction: f } = progressValue(el);
+  el.classList.toggle("is-indeterminate", none);
+  el.classList.toggle("is-unknown", !none && !ok);
+  el.style.setProperty("--ring-v", (f * 100).toFixed(2));
+  const text = none ? "" : ok ? (el.dataset.unit ? fmtUnit(v, el.dataset.unit) : fmtPercent(f)) : fmtUnit(null);
+  if (ok) el.setAttribute("aria-valuetext", text);
+  reading(centre, text);
+  if (small && (el.dataset.nkTip || !el.dataset.tooltip)) { el.dataset.nkTip = "1"; if (text) el.dataset.tooltip = text; else delete el.dataset.tooltip; }
+}
+
+/* ---- Countdown: <time class="nk-countdown" datetime="2026-11-08T12:00Z"> prints
+   "3 d 02:14:09". data-warn="600" tones warn for the last 600 s; at zero it prints
+   data-done and takes data-tone-done (crit when bare), and emits nk:done once.
+   data-since (with a date, or bare to use datetime) counts up instead, data-warn then
+   meaning "after this long". A bad date prints "—". One 1 s timer for them all,
+   which stops when none are left on the page. ---- */
+const countdowns = new Set();
+const expiredTimers = new WeakSet();
+let countdownTimer = 0;
+const span = (s) => {
+  const p = (n) => String(n).padStart(2, "0"), d = Math.floor(s / 86400);
+  return `${d ? `${d} d ` : ""}${p(Math.floor(s / 3600) % 24)}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`;
+};
+// Each animated column contains only its current digit. The previous
+// digit is a decorative CSS row, so copy/paste retains the exact time.
+function rollTime(el, text) {
+  const digit = (value) => {
+    const frame = make("span", "nk-countdown-digit");
+    frame.append(make("span", "", value));
+    return frame;
+  };
+  if (el.childNodes.length !== text.length || !el.querySelector(".nk-countdown-digit")) {
+    el.replaceChildren(...Array.from(text, c => /[0-9]/.test(c) ? digit(c) : c));
+    return;
+  }
+  for (const [i, frame] of el.childNodes.entries()) {
+    if (frame.textContent === text[i] || frame.nodeType !== 1) continue;
+    const next = make("span", "", text[i]);
+    next.dataset.previous = frame.textContent;
+    frame.replaceChildren(next);
+  }
+}
+function syncCountdown(el) {
+  const since = el.dataset.since != null, at = Date.parse((since && el.dataset.since) || el.getAttribute("datetime") || "");
+  const warn = Number(el.dataset.warn);
+  let text, tone = null;
+  if (!Number.isFinite(at)) { text = fmtUnit(null); delete el.dataset.nkDone; expiredTimers.delete(el); }
+  else if (since) {
+    // Elapsed time can use the same timestamp without completing it again.
+    delete el.dataset.nkDone;
+    const s = Math.max(0, Math.floor((Date.now() - at) / 1000));   // time only moves forward
+    text = span(s);
+    if (warn > 0 && s >= warn) tone = "warn";
+  } else {
+    const s = Math.ceil((at - Date.now()) / 1000);
+    if (s > 0) {
+      text = span(s);
+      delete el.dataset.nkDone;
+      expiredTimers.delete(el);
+      if (warn > 0 && s <= warn) tone = "warn";
+    } else {
+      text = el.dataset.done ?? span(0);
+      if (el.dataset.toneDone != null) tone = el.dataset.toneDone || "crit";
+      // Editing an already expired deadline cannot complete the job twice.
+      if (!expiredTimers.has(el)) {
+        expiredTimers.add(el);
+        queueMicrotask(() => emit(el, "nk:done", {}));
+      }
+      if (!el.dataset.nkDone) el.dataset.nkDone = "1";
+    }
+  }
+  // Keep the plain text path for ordinary timers, unknowns and done labels.
+  if (tone === "warn" && !el.dataset.nkDone && el.hasAttribute("data-roll") &&
+      matchMedia("(prefers-reduced-motion: no-preference)").matches) rollTime(el, text);
+  else if (el.firstChild?.nodeType === 3 && !el.firstChild.nextSibling) el.firstChild.nodeValue = text;
+  else el.textContent = text;
+  if (tone) el.dataset.tone = tone; else delete el.dataset.tone;
+}
+function enhanceCountdown(el) {
+  if (once(el, "nkCountdown") && !el.hasAttribute("role")) el.setAttribute("role", "timer");
+  syncCountdown(el);
+  countdowns.add(el);
+  countdownTimer ||= setInterval(() => {
+    for (const c of countdowns) if (c.isConnected) syncCountdown(c); else countdowns.delete(c);
+    if (!countdowns.size) { clearInterval(countdownTimer); countdownTimer = 0; }
+  }, 1000);
+}
+
+/* ---- Expand: <p class="nk-expand" style="--lines:3">, or a <pre>. A Show more
+   key follows it, only when the text is really clamped, re-checked on resize.
+   data-more and data-less rename the key. ---- */
+function enhanceExpand(el) {
+  if (!once(el, "nkExpand")) return;
+  const key = make("button", "nk-expand-toggle nk-button is-quiet is-sm");
+  key.type = "button";
+  key.hidden = true;
+  el.id ||= `nk-expand-${++expandIds}`;
+  key.setAttribute("aria-controls", el.id);
+  el.after(key);
+  const label = (open) => {
+    key.textContent = open ? el.dataset.less ?? "Show less" : el.dataset.more ?? "Show more";
+    key.setAttribute("aria-expanded", String(open));
+  };
+  const check = () => {
+    const open = el.classList.contains("is-open");
+    el.classList.remove("is-open");                       // measured clamped, in one go: nothing paints
+    const clamped = el.scrollHeight > el.clientHeight + 1;
+    el.classList.toggle("is-open", open);
+    key.hidden = !clamped;
+  };
+  key.addEventListener("click", () => label(el.classList.toggle("is-open")));
+  label(false);
+  check();
+  watch(el, check);
+}
+let expandIds = 0;
+
+/* ---- Table of contents: <nav class="nk-toc" data-target="#article"> builds its
+   links from the target's h2 and h3 (data-levels="2,3", ids added where missing),
+   or takes hand-written <a href="#id">. The heading you are reading is marked with
+   a lit lamp and aria-current="true"; a click scrolls to it (instantly under reduced
+   motion) and leaves focus alone. el.nkRefresh() rebuilds after the text changes.
+   One observer per scroller, however many contents lists. ---- */
+const tocScrollers = new Map();
+function scrollerOf(el) {
+  for (let p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+    if (/auto|scroll/.test(getComputedStyle(p).overflowY)) return p;
+  }
+  return null;
+}
+function syncToc(state) {
+  if (state.hold) return;
+  const box = state.root?.getBoundingClientRect() ?? { top: 0, height: innerHeight };
+  const line = box.top + box.height * (state.atEnd ? 1 : .3);
+  let now = null;
+  for (const l of state.links) if (l.h.getBoundingClientRect().top <= line + 1) now = l;
+  markToc(state, now);
+}
+function markToc(state, now) {
+  for (const l of state.links) {
+    if (l === now) l.a.setAttribute("aria-current", "true"); else l.a.removeAttribute("aria-current");
+  }
+}
+function tocWatchers(root) {
+  let w = tocScrollers.get(root);
+  if (w) return w;
+  // A desktop rail and a mobile outline can follow the same heading.
+  const lists = new WeakMap();
+  const each = (entries, before) => {
+    const seen = new Set();
+    for (const e of entries) for (const state of lists.get(e.target) ?? []) {
+      before?.(state, e);
+      seen.add(state);
+    }
+    seen.forEach(syncToc);
+  };
+  w = {
+    band: new IntersectionObserver((es) => each(es), { root, rootMargin: "0px 0px -70% 0px" }),
+    end: new IntersectionObserver((es) => each(es, (s, e) => { s.atEnd = e.isIntersecting; }), { root, rootMargin: "0px 0px 4px 0px" }),
+    add(el, state) {
+      if (!lists.has(el)) {
+        lists.set(el, new Set());
+        (el === state.end ? w.end : w.band).observe(el);
+      }
+      lists.get(el).add(state);
+    },
+    remove(el, state) {
+      const users = lists.get(el);
+      if (users?.delete(state) && !users.size) {
+        (el === state.end ? w.end : w.band).unobserve(el);
+        lists.delete(el);
+      }
+    },
+  };
+  tocScrollers.set(root, w);
+  return w;
+}
+function enhanceToc(toc) {
+  if (!once(toc, "nkToc")) return;
+  if (!toc.hasAttribute("aria-label") && !toc.hasAttribute("aria-labelledby")) toc.setAttribute("aria-label", "On this page");
+  const state = { links: [], root: null, atEnd: false, hold: false, end: null, watch: null };
+  const hand = !!toc.querySelector("a[href^='#']");
+  const build = () => {
+    for (const l of state.links) state.watch.remove(l.h, state);
+    if (state.end) { state.watch.remove(state.end, state); state.end.remove(); state.end = null; }
+    state.hold = state.atEnd = false;
+    const target = toc.dataset.target ? document.querySelector(toc.dataset.target) : null;
+    if (!hand && target) {
+      const levels = (toc.dataset.levels ?? "2,3").match(/[1-6]/g) ?? ["2", "3"];
+      const links = [...target.querySelectorAll(levels.map((n) => `h${n}`).join(","))].map((h) => {
+        if (!h.id) {
+          const slug = h.textContent.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "section";
+          let id = slug, n = 1;
+          while (document.getElementById(id)) id = `${slug}-${++n}`;
+          h.id = id;
+        }
+        const a = make("a", "nk-toc-link", h.textContent.trim());
+        a.href = `#${h.id}`;
+        a.dataset.level = String(levels.indexOf(h.tagName[1]) + 1);
+        return a;
+      });
+      toc.replaceChildren(...links);
+    }
+    state.links = [...toc.querySelectorAll("a[href^='#']")].map((a) => {
+      a.classList.add("nk-toc-link");
+      a.dataset.level ??= "1";
+      return { a, h: document.getElementById(decodeURIComponent(a.hash.slice(1))) };
+    }).filter((l) => l.h);
+    const first = state.links[0]?.h;
+    if (!first) return;
+    state.root = scrollerOf(first);
+    state.watch = tocWatchers(state.root);
+    for (const l of state.links) state.watch.add(l.h, state);
+    state.end = make("span", "nk-toc-end");
+    state.end.setAttribute("aria-hidden", "true");
+    (target ?? first.parentElement).append(state.end);
+    state.watch.add(state.end, state);
+    syncToc(state);
+  };
+  toc.addEventListener("click", (e) => {
+    const a = e.target.closest?.("a"), l = a && state.links.find((x) => x.a === a);
+    if (!l || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
+    if (state.root) {
+      const margin = parseFloat(getComputedStyle(l.h).scrollMarginTop) || 0;
+      state.root.scrollTo({ top: state.root.scrollTop + l.h.getBoundingClientRect().top - state.root.getBoundingClientRect().top - margin, behavior });
+    } else l.h.scrollIntoView({ behavior, block: "start" });
+    history.replaceState(history.state, "", a.hash);
+    // the clicked heading stays lit until the scroll lands, even one too near the end to reach the top
+    markToc(state, l);
+    state.hold = true;
+    const release = () => { state.hold = false; };
+    (state.root ?? window).addEventListener("scrollend", release, { once: true });
+    setTimeout(release, 1500);
+  });
+  toc.nkRefresh = build;
+  build();
+}
+
+/* ---- Checklist: .nk-checklist > .nk-checklist-head (a title) + .nk-checklist-item
+   rows with data-value: a .nk-checkbox with the name, an optional .nk-checklist-line
+   and action. The kit counts "2 of 5" and draws the meter; the first undone row is
+   open. data-persist="key" keeps it in localStorage. All done, it says so and offers
+   Dismiss (nk:dismiss). nk:change { value: [ids], done }; el.nkSet([ids]) doesn't. ---- */
+function enhanceChecklist(box) {
+  if (!once(box, "nkChecklist")) return;
+  const rows = [...box.querySelectorAll(".nk-checklist-item")];
+  const inputOf = (r) => r.querySelector("input[type=checkbox]");
+  const idOf = (r) => r.dataset.value ?? r.textContent.trim();
+  const head = box.querySelector(".nk-checklist-head") ?? box.insertBefore(make("div", "nk-checklist-head"), box.firstChild);
+  const count = make("span", "nk-checklist-count"), seg = make("div", "nk-seg");
+  seg.setAttribute("aria-hidden", "true");
+  head.append(count, seg);
+  const foot = make("div", "nk-checklist-done");
+  foot.hidden = true;
+  const said = make("span"), dismiss = make("button", "nk-button is-quiet is-sm", "Dismiss");
+  dismiss.type = "button";
+  const lamp = make("span", "nk-led");
+  lamp.dataset.tone = "ok";
+  foot.append(lamp, said, dismiss);
+  box.append(foot);
+  const key = box.dataset.persist;
+  const stored = () => { if (!key) return null; try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
+  const store = (dismissed) => { if (!key) return; try { localStorage.setItem(key, JSON.stringify({ done: done(), dismissed })); } catch {} };
+  const complete = (r) => {
+    const c = inputOf(r);
+    return !!c?.checked && !c.indeterminate;
+  };
+  const done = () => rows.filter(complete).map(idOf);
+  const sync = () => {
+    const ids = done(), n = rows.length, all = n > 0 && ids.length === n;
+    let opened = false;
+    for (const r of rows) {
+      const isDone = complete(r), open = !isDone && !opened;
+      opened ||= open;
+      r.classList.toggle("is-done", isDone);
+      r.classList.toggle("is-open", open);
+    }
+    count.textContent = `${ids.length} of ${n}`;
+    seg.dataset.frac = String(n ? ids.length / n : 0);
+    drawSeg(seg);
+    foot.hidden = !all;
+    said.textContent = `All ${n} done.`;
+    return { ids, all };
+  };
+  const put = (ids) => {
+    for (const r of rows) {
+      const c = inputOf(r);
+      if (c) { c.indeterminate = false; c.checked = ids.includes(idOf(r)); }
+    }
+  };
+  const saved = stored();
+  if (saved?.done) put(saved.done);
+  if (saved?.dismissed) box.hidden = true;
+  box.addEventListener("change", (e) => {
+    const row = e.target.closest?.(".nk-checklist-item");
+    if (!rows.includes(row) || e.target !== inputOf(row)) return;
+    const { ids, all } = sync();
+    store(false);
+    emit(box, "nk:change", { value: ids, done: all });
+  });
+  dismiss.addEventListener("click", () => { box.hidden = true; store(true); emit(box, "nk:dismiss", {}); });
+  box.nkSet = (ids) => { put(Array.isArray(ids) ? ids : []); box.hidden = false; sync(); store(false); };
+  box.nkRefresh = () => { sync(); store(false); };
+  drawn.add(seg);
+  sizes.observe(seg);
+  sync();
+}
+
+/* ---- Avatar upload: <label class="nk-avatar-upload" data-max-bytes="2097152">
+   <input type="file" accept="image/*"><span class="nk-avatar is-large">SA</span></label>.
+   Choose or drop a picture and the avatar shows it; a file too large says so. A
+   Remove key appears once one is set. nk:change { value: File|null };
+   el.nkSet(url|null) doesn't emit. ---- */
+function enhanceAvatarUpload(label) {
+  if (!once(label, "nkAvatarUpload")) return;
+  const input = label.querySelector("input[type=file]"), avatar = label.querySelector(".nk-avatar");
+  if (!input || !avatar) return;
+  const initials = [...avatar.childNodes].filter((n) => n.nodeName !== "IMG");
+  const box = make("div", "nk-avatar-upload-box");
+  label.before(box);
+  const edit = make("span", "nk-avatar-upload-edit");
+  edit.setAttribute("aria-hidden", "true");
+  edit.append(icon("edit"));
+  const remove = make("button", "nk-avatar-upload-remove nk-button is-quiet is-sm", "Remove");
+  remove.type = "button";
+  const error = make("p", "nk-field-error");
+  error.hidden = true;
+  error.setAttribute("aria-live", "polite");
+  error.id = `nk-avatar-error-${++avatarIds}`;
+  input.setAttribute("aria-describedby", error.id);
+  label.append(edit);
+  box.append(label, remove, error);
+  const fail = (text) => { error.textContent = text; error.hidden = !text; if (text) input.setAttribute("aria-invalid", "true"); else input.removeAttribute("aria-invalid"); };
+  const show = (url, file) => {
+    if (!url) { avatar.replaceChildren(...initials); remove.hidden = true; return; }
+    // the picture goes in once it has decoded, when it needs its object URL no longer; a bad file changes nothing
+    const img = make("img");
+    img.alt = "";
+    img.addEventListener("load", () => {
+      if (file) URL.revokeObjectURL(url);
+      avatar.replaceChildren(img);
+      remove.hidden = false;
+      if (file) emit(label, "nk:change", { value: file });
+    }, { once: true });
+    img.addEventListener("error", () => {
+      if (file) URL.revokeObjectURL(url);
+      fail(file ? `${file.name} can't be read as an image.` : "That picture could not be loaded.");
+    }, { once: true });
+    img.src = url;
+  };
+  const take = (file) => {
+    if (!file) return;
+    const max = Number(label.dataset.maxBytes);
+    if (/^image\//.test(input.accept) && !file.type.startsWith("image/")) { fail(`${file.name} is not an image.`); return; }
+    if (max > 0 && file.size > max) { fail(`${file.name} is ${bytes(file.size)}; the limit is ${bytes(max)}.`); return; }
+    fail("");
+    show(URL.createObjectURL(file), file);
+  };
+  input.addEventListener("change", () => { take(input.files[0]); input.value = ""; });
+  ["dragenter", "dragover"].forEach((t) => label.addEventListener(t, (e) => { e.preventDefault(); if (!input.disabled) label.classList.add("is-over"); }));
+  ["dragleave", "drop"].forEach((t) => label.addEventListener(t, (e) => { e.preventDefault(); label.classList.remove("is-over"); }));
+  label.addEventListener("drop", (e) => { if (!input.disabled) take(e.dataTransfer.files[0]); });
+  remove.addEventListener("click", () => { show(null); fail(""); input.focus(); emit(label, "nk:change", { value: null }); });
+  label.nkSet = (url) => { fail(""); show(url || null); };
+  remove.hidden = !avatar.querySelector("img");
+}
+let avatarIds = 0;
+
+/* ---- Signature pad: <div class="nk-signature" aria-label="Sign for rig-01"></div>.
+   Pen pressure, or speed for a mouse or finger, sets the width. Ink follows --text
+   and repaints when the theme flips; the strokes are kept as points, so a resize
+   only rescales them. el.nkValue("svg"|"png") gives dark ink on transparent whatever
+   the theme, and null when empty. nk:change { empty, strokes } after each stroke,
+   Undo or Clear; el.nkSet(null) clears without it. aria-disabled="true" locks it. ---- */
+const EXPORT_INK = "#161616";    // paper is not a theme: an export is dark ink on nothing
+const signaturePads = new Set();
+let signatureTheme = null;
+function signaturePiece(pts, i) {
+  const n = pts.length, at = (j) => pts[Math.min(j, n - 1)];
+  const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const c = at(i - 1), a = i < 2 ? pts[0] : mid(pts[i - 2], c);
+  let b = i >= n ? pts[n - 1] : mid(c, pts[i]);
+  if (a[0] === b[0] && a[1] === b[1]) b = [b[0] + .01, b[1]];   // a dot is a very short line
+  return { a, c, b, w: (c[2] + at(i)[2]) / 2 };
+}
+function signatureInk(ctx, pts, from = 1, to = pts.length, floor = 0) {
+  for (let i = from; i <= to; i++) {
+    const { a, c, b, w } = signaturePiece(pts, i);
+    ctx.beginPath();
+    ctx.moveTo(a[0], a[1]);
+    ctx.quadraticCurveTo(c[0], c[1], b[0], b[1]);
+    ctx.lineWidth = Math.max(w, floor);
+    ctx.stroke();
+  }
+}
+function enhanceSignature(box) {
+  if (box.nkRepaint) { signaturePads.add(box); return; }
+  const pad = make("div", "nk-signature-pad"), canvas = box.querySelector("canvas") ?? make("canvas");
+  const line = make("span", "nk-signature-line"), x = make("span", "nk-signature-x", "x");
+  line.setAttribute("aria-hidden", "true");
+  x.setAttribute("aria-hidden", "true");
+  pad.append(line, x, canvas);
+  const keys = make("div", "nk-signature-actions");
+  const button = (text, fn) => { const b = make("button", "nk-button is-quiet is-sm", text); b.type = "button"; b.addEventListener("click", fn); keys.append(b); return b; };
+  const name = box.getAttribute("aria-label") ?? "Signature";
+  box.removeAttribute("aria-label");
+  box.setAttribute("role", "group");
+  box.setAttribute("aria-label", name);
+  canvas.setAttribute("role", "img");
+  const ctx = canvas.getContext("2d");
+  const BASELINE = .72;    // where the printed line sits, a share of the height (signature.css)
+  let strokes = [], cur = null, base = null, rect = null, last = null;
+  // base: the pad's size at the first stroke. Points stay in it; only the view scales.
+  const view = () => {
+    const w = pad.clientWidth, h = pad.clientHeight;
+    if (!base) return { k: 1, oy: 0 };
+    const k = Math.min(1, w / base.w, h / base.h) || 1;
+    return { k, oy: h * BASELINE - base.h * BASELINE * k };
+  };
+  const pen = () => {
+    const dpr = devicePixelRatio || 1, { k, oy } = view();
+    ctx.setTransform(dpr * k, 0, 0, dpr * k, 0, dpr * oy);
+    ctx.strokeStyle = getComputedStyle(box).color;
+    ctx.lineCap = ctx.lineJoin = "round";
+  };
+  const repaint = () => {
+    const dpr = devicePixelRatio || 1, w = Math.round(pad.clientWidth * dpr), h = Math.round(pad.clientHeight * dpr);
+    if (!w || !h) return;
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    pen();
+    for (const s of strokes) signatureInk(ctx, s, 1, s.length, 1 / view().k);    // scaled down, ink never goes below a hairline
+  };
+  const refresh = () => {
+    const empty = !strokes.length, off = disabled(box);
+    box.classList.toggle("is-empty", empty);
+    undo.disabled = clear.disabled = empty || off;
+    canvas.setAttribute("aria-label", empty ? `${name}: empty` : `${name}: signed`);
+  };
+  const changed = () => { refresh(); emit(box, "nk:change", { empty: !strokes.length, strokes: strokes.length }); };
+  const undo = button("Undo stroke", () => { strokes.pop(); if (!strokes.length) base = null; repaint(); changed(); });
+  const clear = button("Clear", () => { strokes = []; base = null; repaint(); changed(); });
+  box.replaceChildren(pad, keys);
+  const add = (e) => {
+    const { k, oy } = view(), px = (e.clientX - rect.left) / k, py = (e.clientY - rect.top - oy) / k, t = e.timeStamp;
+    const prev = cur[cur.length - 1];
+    if (prev && Math.hypot(px - prev[0], py - prev[1]) < .75) return;
+    const room = 2.4 * remPx() / 16;
+    let width;
+    if (e.pointerType === "pen" && e.pressure > 0) width = room * (.4 + e.pressure * 1.3);
+    else {
+      const speed = prev ? Math.hypot(px - prev[0], py - prev[1]) / Math.max(1, t - last) : 0;
+      width = room * Math.max(.45, 1.15 - speed * .32);
+    }
+    last = t;
+    cur.push([+px.toFixed(1), +py.toFixed(1), +(prev ? prev[2] * .7 + width * .3 : width).toFixed(2)]);
+    pen();
+    // live, each piece is inked once, up to the midpoint it now has; the stroke's tail waits for the release
+    const piece = Math.max(1, cur.length - 1);
+    signatureInk(ctx, cur, piece, piece);
+  };
+  drag(box, {
+    handle: canvas, cls: "is-signing",
+    start: (e) => {
+      if (cur) return false;
+      rect = canvas.getBoundingClientRect();
+      base ??= { w: pad.clientWidth, h: pad.clientHeight };
+      cur = [];
+      strokes.push(cur);
+      add(e);
+    },
+    move: (e) => { for (const c of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) add(c); },
+    end: () => { if (!cur) return; cur = null; repaint(); changed(); },
+  });
+  box.nkValue = (kind = "svg") => {
+    if (!strokes.length) return null;
+    if (kind === "png") {
+      const out = document.createElement("canvas"), c = out.getContext("2d"), scale = 2;
+      out.width = base.w * scale;
+      out.height = base.h * scale;
+      c.scale(scale, scale);
+      c.strokeStyle = EXPORT_INK;
+      c.lineCap = c.lineJoin = "round";
+      for (const s of strokes) signatureInk(c, s);
+      return out.toDataURL("image/png");
+    }
+    const paths = strokes.flatMap((s) => {
+      const out = [];
+      for (let i = 1; i <= s.length; i++) {
+        const { a, c, b, w } = signaturePiece(s, i);
+        out.push(`<path d="M${a[0]} ${a[1]}Q${c[0]} ${c[1]} ${+b[0].toFixed(2)} ${+b[1].toFixed(2)}" stroke-width="${+w.toFixed(2)}"/>`);
+      }
+      return out;
+    });
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${base.w} ${base.h}" width="${base.w}" height="${base.h}" fill="none" stroke="${EXPORT_INK}" stroke-linecap="round" stroke-linejoin="round">${paths.join("")}</svg>`;
+  };
+  box.nkSet = (v) => { if (v == null) { strokes = []; base = null; cur = null; repaint(); refresh(); } };
+  box.nkRepaint = repaint;
+  signaturePads.add(box);
+  signatureTheme ??= new MutationObserver(() => {
+    for (const p of signaturePads) if (p.isConnected) p.nkRepaint(); else signaturePads.delete(p);
+  });
+  signatureTheme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  watch(pad, repaint);
+  watch(box, refresh, ["aria-disabled"]);
+  refresh();
+}
+
+/* ---- Opt-in modules (js/charts.js, js/tools.js, js/viewers.js, js/planning.js,
+   js/ai.js) add their behaviours with register(selector, fn), and reach the
+   kit's shared parts through helpers, so no module grows its own copy of
+   pointer, arrow-key or popover logic. Import them before or after init();
+   either way what is already on the page gets enhanced. ---- */
+const registered = [];
+let started = false;
+export function register(selector, fn) {
+  registered.push([selector, fn]);
+  if (started) document.querySelectorAll(selector).forEach(fn);
+}
+// Redraw el when it changes size or one of the named attributes changes, at
+// most once a frame. One observer of each kind for the whole page.
+const watchers = new WeakMap();
+const watchSizes = new ResizeObserver((entries) => { for (const e of entries) watchers.get(e.target)?.(); });
+const watchAttrs = new MutationObserver((records) => { for (const r of records) watchers.get(r.target)?.(); });
+function watch(el, draw, attrs = []) {
+  let frame = 0;
+  watchers.set(el, () => { frame ||= requestAnimationFrame(() => { frame = 0; draw(el); }); });
+  watchSizes.observe(el);
+  if (attrs.length) watchAttrs.observe(el, { attributes: true, attributeFilter: attrs });
+}
+
+// Browsers match :focus-visible on clicked text fields too. Keep the caret
+// and native focus, but reserve the ring for keyboard navigation. Capture
+// before a picker or dialog can move focus in its own event handler.
+let trackingFocus = false;
+function trackFocus() {
+  trackingFocus = true;
+  let keyboard = false;
+  const sync = () => document.documentElement.toggleAttribute("data-nk-quiet-focus", !keyboard);
+  sync(); // Initial autofocus is quiet.
+  document.addEventListener("pointerdown", () => { keyboard = false; sync(); }, true);
+  document.addEventListener("keydown", e => {
+    if (e.isComposing || ["Shift", "Control", "Alt", "Meta"].includes(e.key)) return;
+    keyboard = true;
+    // Typing in a clicked field leaves it quiet until focus actually moves.
+    if (!e.target.matches?.(":read-write")) sync();
+  }, true);
+  document.addEventListener("focusin", sync, true);
+}
+
 function enhance(root) {
   if (!(root instanceof Element || root instanceof Document)) return;
+  if (!trackingFocus) trackFocus();
   const all = (sel) => [...(root.matches?.(sel) ? [root] : []), ...root.querySelectorAll(sel)];
-  all("select.nk-select").forEach(enhanceSelect);
+  all("select.nk-select:not([multiple])").forEach(enhanceSelect);
+  all("select.nk-select[multiple]").forEach(enhanceMultiSelect);
+  all(".nk-picker, .nk-modelpicker").forEach(enhancePicker);
   all(".nk-pill-button").forEach(enhancePill);
   all(".nk-segmented").forEach(enhanceSegmented);
   all(".nk-choice").forEach(enhanceChoice);
   all(".nk-switch").forEach(enhanceSwitch);
+  all(".nk-checkbox-group").forEach(enhanceCheckGroup);
   all(".nk-seg").forEach(segReading);
   for (const el of all(".nk-seg[data-frac], .nk-seg[data-max], .nk-bars[data-values], .nk-chips")) if (!drawn.has(el)) { drawn.add(el); sizes.observe(el); }
   all(".nk-spark[data-values]").forEach(drawSpark);
-  all(".nk-progress[data-value]").forEach(syncProgress);
+  all(".nk-progress[data-value], .nk-progress.is-indeterminate").forEach(syncProgress);
   all(".nk-dial[data-progress]").forEach(syncDial);
   all(".nk-stages").forEach(syncStages);   // an SVG in a viewBox: scales without a redraw
   all(".nk-donut[data-segments]").forEach(drawDonut);
@@ -2585,6 +5134,7 @@ function enhance(root) {
   all(".nk-matrix").forEach(drawMatrix);
   all("[data-dialog]").forEach(enhanceDialogTrigger);
   all("dialog.nk-dialog, dialog.nk-drawer").forEach(enhanceDialog);
+  all("button.nk-drawer-grip").forEach(enhanceSheetGrip);
   all("[data-menu]").forEach(enhanceMenuTrigger);
   all("[data-popover]").forEach(enhancePopoverTrigger);
   all(".nk-notice").forEach(enhanceNotice);
@@ -2605,6 +5155,7 @@ function enhance(root) {
   all(".nk-scale").forEach(enhanceScale);
   all(".nk-knob-frame").forEach(enhanceKnobFrame);
   all(".nk-scrub").forEach(enhanceScrub);
+  all('.nk-tabs-list:not([aria-orientation="vertical"])').forEach(list => tabWheelScroll(list));
   all(".nk-tabs").forEach(enhanceTabs);
   all(".nk-combobox").forEach(enhanceCombobox);
   all("dialog.nk-command").forEach(enhanceCommand);
@@ -2625,6 +5176,28 @@ function enhance(root) {
   all(".nk-colour").forEach(enhanceColour);
   all(".nk-chart").forEach(enhanceChart);
   all(".nk-log").forEach(enhanceLog);
+  all(".nk-toggle-group").forEach(enhanceToggleGroup);
+  all(".nk-copy").forEach(enhanceCopy);
+  all(".nk-hold").forEach(enhanceHold);
+  guardBusyButtons();
+  all(".nk-button[data-state]").forEach(syncButtonState);
+  all(".nk-theme").forEach(enhanceTheme);
+  all("[data-ask]").forEach(enhanceAsk);
+  all(".nk-inline-edit").forEach(enhanceInlineEdit);
+  all(".nk-shortcut").forEach(enhanceShortcut);
+  all(".nk-timepicker").forEach(enhanceTimepicker);
+  all(".nk-strength").forEach(enhanceStrength);
+  all(".nk-rating").forEach(enhanceRating);
+  all(".nk-filterbar").forEach(enhanceFilterbar);
+  all(".nk-doctabs").forEach(enhanceDocTabs);
+  all(".nk-ring").forEach(syncRing);
+  all(".nk-countdown").forEach(enhanceCountdown);
+  all(".nk-expand").forEach(enhanceExpand);
+  all(".nk-toc").forEach(enhanceToc);
+  all(".nk-checklist").forEach(enhanceChecklist);
+  all(".nk-avatar-upload").forEach(enhanceAvatarUpload);
+  all(".nk-signature").forEach(enhanceSignature);
+  for (const [selector, fn] of registered) all(selector).forEach(fn);
   all(".nk-panel-body, .nk-page").forEach(alignMeters);
   if (root instanceof Element) migrateTitles(root); else migrateTitles(document.body);
 }
@@ -2650,9 +5223,23 @@ const sizes = new ResizeObserver((entries) => {
 let forwarding = false;
 export function init(root = document, { icons } = {}) {
   if (icons) SPRITE = icons;
+  started = true;
   // el.dispatchEvent(new CustomEvent("nk:set", { detail: { value } })) is the
   // same as el.nkSet(value), for code that only has events to hand
-  if (!forwarding) { forwarding = true; document.addEventListener("nk:set", (e) => e.target.nkSet?.(e.detail?.value)); }
+  if (!forwarding) {
+    forwarding = true;
+    document.addEventListener("nk:set", (e) => e.target.nkSet?.(e.detail?.value));
+    // Reset fires before the browser restores the children's default values.
+    document.addEventListener("reset", (e) => {
+      const groups = e.target.querySelectorAll?.([
+        ".nk-checkbox-group", ".nk-checklist", ".nk-datepicker", ".nk-stepper", ".nk-composer",
+        ".nk-rating", "input[data-filter]", ".nk-combobox", "input.nk-slider", ".nk-range", ".nk-otp", ".nk-strength", ".nk-colour",
+      ].join(","));
+      if (groups?.length) setTimeout(() => {
+        if (!e.defaultPrevented) groups.forEach(group => group.nkRefresh?.());
+      });
+    });
+  }
   installTooltips();
   enhance(root);
   document.fonts?.ready.then(() => root.querySelectorAll?.(".nk-panel-body, .nk-page").forEach(alignMeters));
@@ -2660,10 +5247,13 @@ export function init(root = document, { icons } = {}) {
     for (const r of records) {
       if (r.type === "attributes") {
         const el = r.target;
-        if (el.matches(".nk-seg")) drawSeg(el);
+        if (r.attributeName === "data-state") { if (el.matches(".nk-button")) syncButtonState(el); }
+        else if (el.matches(".nk-seg")) drawSeg(el);
         else if (el.matches(".nk-bars")) drawBars(el);
         else if (el.matches(".nk-donut")) drawDonut(el);
-        else if (el.matches(".nk-progress")) syncProgress(el);
+        else if (el.matches(".nk-progress") && (r.attributeName === "data-value" || el.hasAttribute("data-value") || el.classList.contains("is-indeterminate"))) syncProgress(el);
+        else if (el.matches(".nk-ring")) syncRing(el);
+        else if (el.matches(".nk-countdown")) syncCountdown(el);
         else if (el.matches(".nk-dial")) syncDial(el);
         else if (el.matches(".nk-stages > li")) syncStages(el.parentElement);
         else if (el.matches(".nk-matrix")) drawMatrix(el);
@@ -2674,9 +5264,10 @@ export function init(root = document, { icons } = {}) {
     }
   }).observe(root === document ? document.body : root, {
     subtree: true, childList: true, attributes: true,
-    attributeFilter: ["data-frac", "data-values", "data-highlight", "data-segments", "data-center", "data-amount-unit", "data-value", "data-max", "data-progress", "data-text", "data-series", "data-limit", "data-unit", "title"],
+    attributeFilter: ["data-frac", "data-values", "data-highlight", "data-segments", "data-center", "data-amount-unit", "data-value", "data-max", "data-progress", "data-text", "data-series", "data-limit", "data-unit", "data-state", "title", "datetime", "data-since", "data-roll", "data-warn"],
   });
 }
 
 export { enhance, drawSeg, drawDonut, drawBars, drawMatrix, drawSpark, drawChart, alignMeters };
+export const helpers = { make, svg, emit, once, json, disabled, isRtl, remPx, cssPx, pathIcon, arrowIndex, drag, follow, place, menuKeys, valueModel, sliderAria, watch };
 export * as format from "./format.js";

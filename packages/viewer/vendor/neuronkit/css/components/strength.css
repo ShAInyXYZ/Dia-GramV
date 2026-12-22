@@ -1,0 +1,18 @@
+/* Password strength — four segments, a word and one specific fact, read from the
+   field named in data-for. Toned crit, warn, ok. Empty prints nothing, and its room
+   stays, so typing the first character moves nothing.
+
+   <div class="nk-strength" data-for="#password"></div> */
+.nk-strength {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .25rem .625rem;
+  min-width: 0;
+  font-size: var(--fs-small);
+}
+.nk-strength-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; }
+.nk-strength-seg { height: .625rem; background: var(--line2); }
+.nk-strength-seg.on { background: var(--tone, var(--muted)); }
+.nk-strength-word { min-width: 4.5rem; min-height: 1.3em; color: var(--tone, var(--dim)); font: 400 var(--fs-small)/1.3 var(--font-mono); text-align: end; }
+.nk-strength-fact { grid-column: 1 / -1; min-height: 1.3em; color: var(--muted); font: 400 var(--fs-small)/1.3 var(--font-sans); }

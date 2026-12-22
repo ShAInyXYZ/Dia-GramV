@@ -1,0 +1,43 @@
+/* Picker — an .nk-button showing the current choice. Give it data-label for
+   the name of the menu and data-options for the rows. Each has an id and name,
+   optionally desc, group, meta and disabled. A filter appears over six choices.
+   .is-sm for toolbars, .is-quiet for a text-only face. A choice may carry an
+   icon (and a tone, for a risky one); data-icon gives the picker one of its
+   own. .is-icon shows the icon alone: the name is then read in the tooltip
+   and by assistive tech. .is-bare is the choice alone, with no face and no
+   arrow, for a row of settings in a message box: a toned choice lights its
+   name as well as its icon. A choice may give face, a shorter text for the
+   button than its name in the menu. The original
+   .nk-modelpicker is the quiet picker with data-models and the label Model.
+   <button class="nk-picker" data-label="Layout" data-value="rows"
+     data-options='[{"id":"rows","name":"Rows","desc":"One file per line"}]'></button>
+   nk:change reports the id. nkSet(id) changes it silently. */
+@media (pointer: fine) { .nk-picker { min-width: 0; } }
+.nk-picker-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nk-picker > .nk-icon { margin-inline-start: auto; }
+.nk-picker-face { display: inline-grid; place-items: center; flex: none; color: var(--muted); }
+.nk-picker-face[hidden], .nk-picker-name[hidden] { display: none; }
+.nk-picker-face .nk-icon, .nk-picker.is-sm .nk-picker-face .nk-icon { width: 1rem; height: 1rem; }
+.nk-picker:hover:not(:disabled) .nk-picker-face, .nk-picker[aria-expanded="true"] .nk-picker-face { color: inherit; }
+.nk-picker[data-tone] .nk-picker-face { color: var(--tone); }
+.nk-picker[data-tone="accent"] .nk-picker-face { color: var(--accent); }
+.nk-picker.is-icon { gap: var(--sp-1); padding-inline: var(--control-px-sm) var(--sp-2); }
+.nk-picker.is-quiet { font-weight: 400; }
+.nk-picker.is-quiet:hover:not(:disabled) { background: var(--shell); }
+.nk-picker.is-bare { padding-inline: var(--control-px-sm); background: transparent; color: var(--muted); font-weight: 400; }
+.nk-picker.is-bare > .nk-icon { display: none; }
+.nk-picker.is-bare:hover:not(:disabled) { background: var(--shell); color: var(--text); }
+.nk-picker.is-bare[data-tone] .nk-picker-name { color: var(--tone); }
+.nk-picker.is-bare[data-tone="accent"] .nk-picker-name { color: var(--accent); }
+.nk-picker[aria-expanded="true"] { color: var(--accent); background: var(--inset); }
+.nk-picker.is-sm .nk-icon { width: .75rem; height: .75rem; }
+.nk-picker-menu { width: min(19rem, calc(100vw - 1.5rem)); max-width: none; }
+.nk-picker-menu:popover-open { display: flex; flex-direction: column; }
+.nk-picker-menu .nk-input { flex: none; margin-bottom: var(--bank-pad); }
+.nk-picker-menu .nk-input[hidden] { display: none; }
+.nk-picker-list { overflow-y: auto; overscroll-behavior: contain; }
+.nk-picker-menu .nk-menu-item { font-weight: 400; }
+.nk-picker-menu .nk-menu-item-label { font-weight: 600; }
+.nk-picker-menu :is(.nk-menu-item-label, .nk-menu-item-desc, .nk-menu-label) { white-space: normal; overflow-wrap: anywhere; }
+.nk-picker-meta { max-width: 35%; overflow-wrap: anywhere; color: var(--dim); font: 400 var(--fs-micro)/1.3 var(--font-mono); }
+.nk-picker-menu .nk-menu-item-check { margin-inline-start: 0; }

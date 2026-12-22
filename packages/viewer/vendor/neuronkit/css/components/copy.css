@@ -1,0 +1,33 @@
+/* Copy — a key that copies: the icon is a check for 1.5 s, or goes crit and the
+   tooltip says it couldn't. The field is a value in an inset with the key at its
+   end, for an API URL or a path; a long value scrolls under the key.
+
+   <button class="nk-copy nk-icon-button" aria-label="Copy id" data-copy-text="run-8812"></button>
+   <button class="nk-copy nk-icon-button" aria-label="Copy" data-copy-from="#token"></button>
+   <div class="nk-copy-field"><code class="nk-copy-value">https://rig-01:8188/v1/runs</code><button class="nk-copy nk-icon-button is-ghost" aria-label="Copy URL"></button></div> */
+.nk-copy.is-copied, .nk-copy.is-copied:hover:not(:disabled) { color: var(--text); }
+.nk-copy.is-failed, .nk-copy.is-failed:hover:not(:disabled) { color: var(--err); }
+.nk-copy-field {
+  display: flex;
+  align-items: center;
+  gap: .25rem;
+  min-width: 0;
+  max-width: 100%;
+  height: 2.375rem;
+  padding-inline: .75rem .25rem;
+  border: 1px solid transparent;
+  border-radius: var(--r); corner-shape: var(--corner, round);
+  background: var(--inset);
+}
+.nk-copy-value, .nk-copy-field code.nk-copy-value {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 0;
+  background: none;
+  color: var(--text);
+  font: 400 var(--fs-small)/1.5 var(--font-mono);
+  white-space: nowrap;
+  scrollbar-width: none;
+}
+.nk-copy-value::-webkit-scrollbar { display: none; }

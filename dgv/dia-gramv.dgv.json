@@ -16,7 +16,7 @@
       "package-lock.json",
       ".gitignore"
     ],
-    "updated": "2026-10-04"
+    "updated": "2026-12-22"
   },
   "frames": [
     {
@@ -24,12 +24,12 @@
       "id": "agent",
       "label": "Agent side · Claude Code",
       "position": {
-        "x": 396,
+        "x": 0,
         "y": 0
       },
       "size": {
         "width": 356,
-        "height": 360
+        "height": 426
       }
     },
     {
@@ -37,12 +37,12 @@
       "id": "dgv",
       "label": "dgv · one Node process",
       "position": {
-        "x": 884,
+        "x": 536,
         "y": 0
       },
       "size": {
-        "width": 992,
-        "height": 428
+        "width": 732,
+        "height": 662
       }
     },
     {
@@ -50,12 +50,12 @@
       "id": "browser",
       "label": "Browser",
       "position": {
-        "x": 2008,
+        "x": 1452,
         "y": 0
       },
       "size": {
         "width": 356,
-        "height": 336
+        "height": 442
       }
     }
   ],
@@ -70,8 +70,8 @@
       "frame": "agent",
       "status": "done",
       "position": {
-        "x": 444,
-        "y": 60
+        "x": 48,
+        "y": 84
       }
     },
     {
@@ -86,8 +86,8 @@
       "path": "hooks",
       "status": "done",
       "position": {
-        "x": 444,
-        "y": 218
+        "x": 48,
+        "y": 300
       }
     },
     {
@@ -104,7 +104,7 @@
       "kind": "service",
       "label": "MCP server",
       "sublabel": "dgv_catalog … dgv_flag · dgv_resolve · dgv_history · dgv_drift",
-      "tech": "@modelcontextprotocol/sdk · zod",
+      "tech": "MCP SDK · zod",
       "frame": "dgv",
       "path": [
         "packages/mcp/src/server.js",
@@ -112,7 +112,7 @@
       ],
       "status": "done",
       "position": {
-        "x": 1394,
+        "x": 960,
         "y": 60
       }
     },
@@ -128,8 +128,8 @@
       "path": "packages/mcp/bin",
       "status": "done",
       "position": {
-        "x": 942,
-        "y": 73
+        "x": 584,
+        "y": 60
       }
     },
     {
@@ -156,8 +156,8 @@
       "path": "packages/mcp/src/http.js",
       "status": "done",
       "position": {
-        "x": 1568,
-        "y": 244
+        "x": 960,
+        "y": 300
       }
     },
     {
@@ -171,8 +171,8 @@
       "path": "packages/mcp/src/walk.js",
       "status": "done",
       "position": {
-        "x": 1260,
-        "y": 265
+        "x": 584,
+        "y": 300
       }
     },
     {
@@ -181,7 +181,7 @@
       "id": "core",
       "kind": "module",
       "label": "core",
-      "sublabel": "catalog · lint · drift · layout · router · exports · history (diff on every save)",
+      "sublabel": "catalog · lint · drift · layout · cards · wires · exports · history",
       "tech": "plain ESM, no DOM",
       "frame": "dgv",
       "path": [
@@ -191,8 +191,8 @@
       ],
       "status": "done",
       "position": {
-        "x": 932,
-        "y": 265
+        "x": 584,
+        "y": 520
       }
     },
     {
@@ -210,8 +210,8 @@
       "sublabel": "the diagrams, in the project's repo",
       "status": "done",
       "position": {
-        "x": 0,
-        "y": 0
+        "x": 48,
+        "y": 560
       }
     },
     {
@@ -236,7 +236,7 @@
       "status": "done",
       "ack": "core is bundled into the viewer by Vite at build time; the import does not cross a process at runtime",
       "position": {
-        "x": 2056,
+        "x": 1500,
         "y": 60
       }
     },
@@ -248,12 +248,12 @@
       "label": "NeuronKit",
       "sublabel": "tokens · components · icons · fonts, vendored with its Apache-2.0 licence",
       "frame": "browser",
-      "tech": "plain CSS + one ES module · Svelte wrappers",
+      "tech": "CSS + one ES module",
       "status": "done",
       "path": "packages/viewer/vendor/neuronkit",
       "position": {
-        "x": 2056,
-        "y": 194
+        "x": 1500,
+        "y": 300
       }
     }
   ],

@@ -3,18 +3,30 @@
    file is only what the viewer adds: the page, the canvas, and the few
    colours that an SVG silhouette cannot take from a CSS gradient. */
 
-/* The kit's --face, split into stops. Silhouettes are SVG paths, and a path
-   fills with an SVG gradient, not with the CSS one the kit's panels use. These
-   are that gradient's colours, per theme — if the kit moves them, move them. */
+/* Two things here the kit has no token for. Its --face, split into stops: a
+   card's outline is an SVG path, and a path fills with an SVG gradient, not a
+   CSS one. And the ink of each kind's role: the kit's data-type colours, which
+   are mixed for a dark canvas — on the light one they are too pale to read as
+   10px print, so they are set darker there.
+   The export writes the same values out (PALETTE in core/src/svg.js); a test
+   holds the two together, and both to the kit. */
 :root {
   --card-a: #262626; --card-b: #212121;
   --card-edge-a: #333333; --card-edge-b: #292929;
   --shape-shadow: rgb(0 0 0 / .32);
+  --tile: var(--inset);
+  --ink-client: var(--port-image); --ink-compute: var(--port-model); --ink-iface: var(--port-video);
+  --ink-code: var(--port-audio); --ink-adapter: var(--port-control); --ink-store: var(--port-text);
+  --ink-broker: var(--port-json); --ink-external: var(--muted); --ink-infra: var(--muted);
 }
 [data-theme="light"] {
   --card-a: #FFFFFF; --card-b: #F4F4F4;
   --card-edge-a: #E4E4E4; --card-edge-b: #CDCDCD;
   --shape-shadow: rgb(0 0 0 / .1);
+  --port-any: #6E6E76;
+  --ink-client: #3A62B0; --ink-compute: #8F5426; --ink-iface: #1B6F6B;
+  --ink-code: #7B459A; --ink-adapter: #A3325F; --ink-store: #7A5F12;
+  --ink-broker: #A83E38;
 }
 
 html, body, #app { height: 100%; }
@@ -34,11 +46,24 @@ body { overflow: hidden; }
 .svelte-flow__nodesselection-rect { border-radius: var(--r); corner-shape: var(--corner, round); }
 .svelte-flow__resize-control.line { border-color: transparent !important; }
 .svelte-flow__resize-control.handle { width: 8px !important; height: 8px !important; border: 0 !important; border-radius: 2px !important; background: var(--accent) !important; }
-.svelte-flow__edge-path { transition: stroke .12s; }
+.svelte-flow__edge-path { transition: stroke .12s; stroke-linejoin: round; }
 .svelte-flow__edge:focus { outline: none; }
 .svelte-flow__edge:focus-visible .svelte-flow__edge-path { stroke: var(--accent) !important; stroke-width: 2.4 !important; }
+/* Wire labels stand over the cards: Svelte Flow puts them under, where the text of one hides behind the other. */
+.svelte-flow__edge-labels { z-index: 1100; pointer-events: none; }
+.svelte-flow__edge-label.wire-label { z-index: 1 !important; padding: 0; font: inherit; }
+.svelte-flow__edge-label.wire-label.is-near { z-index: 2 !important; }
+.svelte-flow__edge-label.wire-label.is-open { z-index: 3 !important; }
+/* From afar a hairline fades out and a label is a grey dash: wires get heavier, and only the ones being looked at keep their words. */
+[data-lod="far"] { --far: 1.7; }
+[data-lod="tiny"] { --far: 2.8; }
+:is([data-lod="far"], [data-lod="tiny"]) .wire-label:not(.is-near, .is-open) { display: none; }
+[data-lod="far"] .wire-label.is-near { scale: 1.7; }
+[data-lod="tiny"] .wire-label.is-near { scale: 2.8; }
 .svelte-flow__panel { margin: 12px; }
 .svelte-flow__controls { box-shadow: var(--float-sm); }
+/* the kit lets svgs on a canvas grow; a button's icon keeps its own size */
+.svelte-flow__controls-button svg { width: 12px; max-width: 12px; height: 12px; max-height: 12px; }
 .svelte-flow__minimap { box-shadow: var(--float-sm); }
 .svelte-flow__minimap-mask { fill-rule: evenodd; }
 .svelte-flow__background { opacity: .9; }

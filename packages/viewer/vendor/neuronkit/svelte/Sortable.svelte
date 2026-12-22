@@ -15,7 +15,7 @@
   }
 </script>
 {#key items}
-  <ul bind:this={list} class="nk-sortable" aria-label={label} use:nk={{ onchange: reorder }}>
+  <ul bind:this={list} class="nk-sortable" aria-label={label} use:nk={{ own: true, onchange: reorder }}>
     {#each items as item (item.id)}
       <li class="nk-sortable-item" data-value={item.id}><button class="nk-sortable-grip" aria-label="Move {item.name ?? item.id}"></button>{@render row?.(item)}</li>
     {/each}

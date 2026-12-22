@@ -18,10 +18,21 @@
    --corner: round; --corner-k: 1 on :root. ---- */
 :root { --corner: round; --corner-k: 1; }
 @supports (corner-shape: squircle) { :root { --corner: squircle; --corner-k: 2.1; } }
+/* Shared nine-slice squircle. Only its straight edges stretch. */
+@supports (not (corner-shape: squircle)) and (-webkit-mask-box-image: none) {
+  :root {
+    --nk-squircle-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cpath fill='white' d='M16 0H48C61.6 0 64 2.4 64 16V48C64 61.6 61.6 64 48 64H16C2.4 64 0 61.6 0 48V16C0 2.4 2.4 0 16 0Z'/%3E%3C/svg%3E") 16 fill;
+  }
+}
 
 :root {
-  --font-sans: "Manrope Variable", system-ui, -apple-system, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-sans: "Neuron Forma", "Manrope Variable", system-ui, -apple-system, sans-serif;
+  --font-serif: "Neuron Arc", Georgia, serif;
+  --font-code: "Neuron Syntax", "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  /* Compatibility with existing components. Syntax is proportional; use
+     --font-terminal wherever equal character columns are required. */
+  --font-mono: var(--font-code);
+  --font-terminal: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 :root, [data-theme="dark"] {
@@ -57,23 +68,35 @@
   --dim:   #71717A;   /* tertiary / labels active */
   --faint: #52525B;   /* label rest / disabled ink */
 
-  /* ---- one signal accent — interactive/semantic ONLY.
-     Cherry, lifted one step off its base tone (hsl(348 70% 51%) = #D92B4E)
-     so it keeps text-contrast against the near-black background. ---- */
-  --accent:      #E54866;
+  /* ---- Product colours. Only --accent is used for interaction. ---- */
+  --palette-cherry:  #E54866;
+  --palette-mint:    #79D7B5;
+  --palette-lapis:   #5B9CF6;
+  --palette-quince:  #F4D449;
+  --palette-iris:    #AF92FF;
+  --palette-apricot: #FF9A62;
+  --palette-lagoon:  #53D2E0;
+  --palette-pear:    #B2D95B;
+  --accent:      var(--palette-cherry);
   --accent-ink:  #FFFFFF;
   /* Text ON a filled accent surface. Dark, not white: measured against
      #E54866 it is 5.10:1 versus white's 3.85:1. Several buttons had this
      value hardcoded as #0B0B0D. */
   --on-accent:   #0B0B0D;
-  --accent-soft: rgba(229,72,102,.12);
-  --accent-line: rgba(229,72,102,.42);
+  --accent-soft-strength: 12%;
+  --accent-line-strength: 42%;
 
   /* ---- semantic status — used as dots/labels, not fills ---- */
   --ok:   #4bb894;
   --err:  #e6533f;
   --warn: #cf9f2e;
   --info: #5aa0d6;
+  /* the one lit detail in a drawn emoji (js/emoji.js): cherry stays cherry
+     whatever accent the product picks, the others are the signal tones */
+  --emoji-accent: #E54866;
+  --emoji-amber:  var(--warn);
+  --emoji-lapis:  var(--info);
+  --emoji-mint:   var(--ok);
   /* memory kinds — moved off pink so they never read as the accent */
   --semantic: #b48ad6;  /* memory: semantic (violet) */
   --episodic: #5bb7c9;  /* memory: episodic (cyan) */
@@ -98,12 +121,18 @@
   --code-title:   #7FB3D9;
   --code-type:    #6BB7C9;
 
-  /* ---- geometry: tight data cells, rounded frames, pill controls ---- */
+  /* ---- geometry: tight data cells, rounded frames, compact action controls ---- */
   --r-sm: 2px;                              /* lamps and tiny insets: too small to shape */
-  --r:    calc(3px * var(--corner-k, 1));
-  --r-lg: calc(4px * var(--corner-k, 1));
-  --r-panel: calc(14px * var(--corner-k, 1));
-  --r-control: 999px;
+  --r:    calc(.1875rem * var(--corner-k, 1));
+  --r-lg: calc(.25rem * var(--corner-k, 1));
+  --r-panel: calc(.875rem * var(--corner-k, 1));
+  --r-card: calc(1.5rem * var(--corner-k, 1)); /* tall, multi-line controls */
+  --r-control: var(--r-lg);                  /* action buttons: compact continuous corners */
+  --r-pill: 999px;                          /* filters, tags and non-action capsules */
+  /* Document-tab profile. The flat edge sits on the frame and both
+     shoulders return tangent to it. Rotate the mask for other edges. */
+  --edge-notch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 3' preserveAspectRatio='none'%3E%3Cpath d='M0 0H28C25 0 25 3 21 3H7C3 3 3 0 0 0Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  --notch-depth: .1875rem;
   --floating-surface: var(--s2);
   --floating-blur: none;
 
@@ -113,35 +142,54 @@
      11 and 13, which is not a scale but an accumulation. Four-based, with 2px
      kept for hairline gaps inside controls. */
   --sp-1:  2px;
-  --sp-2:  4px;
-  --sp-3:  6px;
-  --sp-4:  8px;
-  --sp-5:  12px;
-  --sp-6:  16px;
-  --sp-7:  20px;
-  --sp-8:  24px;
-  --sp-9:  32px;
+  --sp-2:  .25rem;
+  --sp-3:  .375rem;
+  --sp-4:  .5rem;
+  --sp-5:  .75rem;
+  --sp-6:  1rem;
+  --sp-7:  1.25rem;
+  --sp-8:  1.5rem;
+  --sp-9:  2rem;
 
-  /* TYPE SCALE — 17 distinct sizes were in use (8 → 34px). Five roles instead.
-     MICRO is for text nobody reads unless something went wrong. */
-  --fs-micro:   9.5px;
-  --fs-small:   11.5px;
-  --fs-body:    13px;
-  --fs-title:   15px;
-  --fs-display: 21px;
+  /* TYPE SCALE — 17 distinct sizes were in use (8 → 34px). Six roles instead,
+     in rem so they follow the reader's font setting; touch type is explicit
+     (base.css); at a 16px root they print 9.5 · 11.5 · 13 · 15 · 17 · 21.
+     MICRO is for text nobody reads unless something went wrong: meta, tags,
+     ticks. HEADING fills the step between a panel title and the page title
+     that prose and voice kept inventing (17, 19, 20px); a heading in prose
+     is never smaller than the text under it. */
+  --fs-micro:   .59375rem;
+  --fs-small:   .71875rem;
+  --fs-body:    .8125rem;
+  --fs-title:   .9375rem;
+  --fs-heading: 1.0625rem;
+  --fs-display: 1.3125rem;
 
-  --gap:   8px;
-  --pad:   14px;
-  --rail-w: 280px;
-  --bar-h:  46px;   /* header height — popovers pin below it */
+  /* Proximity roles for composing forms, lists and panel sections. */
+  --space-label: var(--sp-2);
+  --space-group: var(--sp-5);
+  --space-section: var(--sp-6);
+  --scroll-gap: var(--sp-6);
+  --gap: var(--sp-4);
+  --pad:   .875rem;
+  --rail-w: 17.5rem;
+  --bar-h:  2.875rem;   /* header height — popovers pin below it */
 
   /* ---- shared control geometry — components must reference these, never
      retype the numbers (the plan strip once hardcoded a 66px inset to mirror
      a 54px knob it couldn't see) ---- */
-  --knob:        54px;                      /* round mode/attach controls */
-  --dock-gap:    12px;
+  --control-h: 2rem;                         /* standard button, icon and field */
+  --control-h-sm: 1.75rem;                   /* compact / inline actions */
+  --control-h-compact: 2rem;                 /* compact action face, including touch */
+  --touch-target-h: 2.75rem;                 /* interactive area, independent of face */
+  --control-px: var(--sp-5);
+  --control-px-sm: var(--sp-4);
+  --control-gap: var(--sp-3);
+  --panel-head-h: 2.75rem;
+  --knob:        3.375rem;                      /* round mode/attach controls */
+  --dock-gap:    .75rem;
   --dock-inset:  calc(var(--knob) + var(--dock-gap));  /* knob + gap */
-  --composer-w:  760px;                     /* chat column max width */
+  --composer-w:  47.5rem;                     /* chat column max width */
 
   /* ---- drop shadows — things that sit above the surface. Faces and wells
      use the edge tokens; only what floats or is picked up casts a shadow. ---- */
@@ -154,7 +202,6 @@
   /* ---- interaction states — one focus ring and one disabled look, so every
      control agrees. Dials and knobs draw their ring in --text (a cherry ring
      reads as a crit ring at that size). ---- */
-  --focus:        var(--accent);
   --focus-w:      2px;
   --focus-offset: 2px;
   --disabled:     .42;                      /* opacity of anything :disabled */
@@ -174,8 +221,17 @@
   --ease-out:  cubic-bezier(.16, 1, .3, 1);
   --ease-mech: cubic-bezier(.4, 0, .2, 1);
 
-  /* ---- breakpoints (for reference in @media, which cannot read vars):
-     narrow < 640px · compact < 900px · full ≥ 900px ---- */
+  /* ---- UNITS — one rule per kind of length:
+       rem   every size: type, spacing, controls, radii. The kit scales as
+             one piece with the root (the reader's setting, the touch step).
+       px    1–2px hairlines, borders, rings, shadows, keyframe motion: edges
+             stay crisp whatever the size. tools/px-to-rem.py --check holds it.
+       em    letter-spacing, and things sized to the text beside them.
+       %/fr  layout; ch for a line of prose; dvh (not vh) for full-height
+             sheets, so a phone's address bar never covers them.
+     Breakpoints: a component reacts to the room it is given (@container),
+     the app shell to the screen (@media): narrow < 640px · compact < 900px
+     · full ≥ 900px. Size follows the finger, layout follows the space. ---- */
 }
 
 @supports (backdrop-filter: blur(24px)) {
@@ -253,12 +309,12 @@
    ============================================================================ */
 :root, [data-theme="dark"] {
   /* dial geometry at normal density; compact and large override in base.css */
-  --dial: 40px;            /* outer diameter */
-  --rim: 4px;              /* machined rim; recess = dial - 2 * rim */
-  --led: 6px;              /* square channel lamp */
-  --mark: 18px;            /* mark box, 45 % of the dial */
-  --slot-gap: 8px;         /* between one dial slot and the next */
-  --readout-h: 12px;       /* readout line under a dial */
+  --dial: 2.5rem;            /* outer diameter */
+  --rim: .25rem;              /* machined rim; recess = dial - 2 * rim */
+  --led: .375rem;              /* square channel lamp */
+  --mark: 1.125rem;            /* mark box, 45 % of the dial */
+  --slot-gap: .5rem;         /* between one dial slot and the next */
+  --readout-h: .75rem;       /* readout line under a dial */
 
   /* the quiet healthy lamp: --ok at 70 % */
   --ok-led: color-mix(in srgb, var(--ok) 70%, transparent);
@@ -303,25 +359,11 @@
     0 -1px 0 0 var(--shade) inset;
 
   /* panel rhythm */
-  --body-inset: 16px;      /* body inset: header, sections and rows align to it */
-  --row-h: 32px;           /* single-line row; a row with a sub line is 40px */
-  --panel-w: 360px;        /* default panel width */
-  --r-toast: calc(10px * var(--corner-k, 1));
-}
-
-/* ============================================================================
-   ACCENTS — one per product, interaction only: Cherry (the default), Mint
-   and Lapis. Set data-accent="mint" or "lapis" on <html> to pick one.
-   ============================================================================ */
-[data-accent="mint"] {   /* Mint */
-  --accent: #79D7B5;
-  --accent-soft: rgba(121,215,181,.12);
-  --accent-line: rgba(121,215,181,.42);
-}
-[data-accent="lapis"], [data-accent="blue"] {   /* Lapis ("blue" is its old name, kept for existing pages) */
-  --accent: #5B9CF6;
-  --accent-soft: rgba(91,156,246,.12);
-  --accent-line: rgba(91,156,246,.42);
+  --body-inset: 1rem;      /* base inset for panel content */
+  --panel-corner-clearance: clamp(var(--sp-2), 1.25cqi, var(--sp-4)); /* title inset follows its panel width */
+  --row-h: 2rem;           /* single-line row; a row with a sub line is 40px */
+  --panel-w: 22.5rem;        /* default panel width */
+  --r-toast: calc(.625rem * var(--corner-k, 1));
 }
 
 /* ============================================================================
@@ -339,9 +381,19 @@
   --text: #161616;  --muted: #4B4B52;  --dim: #6E6E76;  --faint: #A6A6AD;
   --text-soft: #26262a;
 
-  --accent: #D02F57;  --accent-ink: #FFFFFF;  --on-accent: #FFFFFF;
-  --accent-soft: rgba(208,47,87,.10);  --accent-line: rgba(208,47,87,.38);
+  --palette-cherry:  #D02F57;
+  --palette-mint:    #1F9A72;
+  --palette-lapis:   #2F73D6;
+  --palette-quince:  #795C00;
+  --palette-iris:    #6942C0;
+  --palette-apricot: #A5410B;
+  --palette-lagoon:  #006A78;
+  --palette-pear:    #496A09;
+  --accent: var(--palette-cherry);  --accent-ink: #FFFFFF;  --on-accent: #FFFFFF;
+  --accent-soft-strength: 10%;
+  --accent-line-strength: 38%;
   --ok: #23946e;  --err: #d13f2b;  --warn: #b0800e;  --info: #2f7fc2;
+  --emoji-accent: #D02F57;
   --semantic: #8a5cbd;  --episodic: #25909f;
   --voice: #3b86d6;  --rec: #c24a3a;
 
@@ -382,5 +434,21 @@
   --drop: 0 1px 2px rgba(0,0,0,.2);  --drop-cap: 0 2px 4px rgba(0,0,0,.18);
   --float-sm: 0 8px 24px rgba(0,0,0,.1);  --float: 0 12px 32px rgba(0,0,0,.14);  --float-lg: 0 24px 64px rgba(0,0,0,.18);
 }
-[data-theme="light"][data-accent="mint"] { --accent: #1f9a72; --accent-soft: rgba(31,154,114,.10); --accent-line: rgba(31,154,114,.38); }
-[data-theme="light"][data-accent="lapis"], [data-theme="light"][data-accent="blue"] { --accent: #2f73d6; --accent-soft: rgba(47,115,214,.10); --accent-line: rgba(47,115,214,.38); }
+
+/* One accent per product. Set data-accent on the theme root. */
+[data-accent="cherry"]  { --accent: var(--palette-cherry); }
+[data-accent="mint"]    { --accent: var(--palette-mint); }
+[data-accent="lapis"],
+[data-accent="blue"]    { --accent: var(--palette-lapis); } /* Former name */
+[data-accent="quince"]  { --accent: var(--palette-quince); }
+[data-accent="iris"]    { --accent: var(--palette-iris); }
+[data-accent="apricot"] { --accent: var(--palette-apricot); }
+[data-accent="lagoon"]  { --accent: var(--palette-lagoon); }
+[data-accent="pear"]    { --accent: var(--palette-pear); }
+
+/* Recompute locally so nested product previews use their own focus and tint. */
+:root, [data-theme], [data-accent] {
+  --focus: var(--accent);
+  --accent-soft: color-mix(in srgb, var(--accent) var(--accent-soft-strength), transparent);
+  --accent-line: color-mix(in srgb, var(--accent) var(--accent-line-strength), transparent);
+}

@@ -10,9 +10,9 @@
 .nk-banner {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 40px;
-  padding: 6px 12px 6px 16px;
+  gap: .75rem;
+  min-height: 2.5rem;
+  padding: .375rem .75rem .375rem 1rem;
   border-bottom: 1px solid var(--line);
   background: color-mix(in srgb, var(--tone, var(--faint)) 8%, var(--s1));
   color: var(--text);
@@ -23,6 +23,6 @@
 .nk-banner p { flex: 1; min-width: 0; }
 .nk-banner a { color: var(--text); text-decoration: underline; text-decoration-color: var(--line2); text-underline-offset: 3px; white-space: nowrap; }
 .nk-banner a:hover { text-decoration-color: var(--text); }
-.nk-banner-close { flex: none; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: var(--r); corner-shape: var(--corner, round); background: transparent; color: var(--dim); cursor: pointer; }
-.nk-banner-close::before { content: ''; width: 10px; height: 10px; background: currentColor; clip-path: polygon(15% 0, 50% 35%, 85% 0, 100% 15%, 65% 50%, 100% 85%, 85% 100%, 50% 65%, 15% 100%, 0 85%, 35% 50%, 0 15%); }
+.nk-banner-close { flex: none; display: grid; place-items: center; width: 1.625rem; height: 1.625rem; padding: 0; border: 0; border-radius: var(--r); corner-shape: var(--corner, round); background: transparent; color: var(--dim); cursor: pointer; }
+.nk-banner-close::before { content: ''; width: .625rem; height: .625rem; background: currentColor; clip-path: polygon(15% 0, 50% 35%, 85% 0, 100% 15%, 65% 50%, 100% 85%, 85% 100%, 50% 65%, 15% 100%, 0 85%, 35% 50%, 0 15%); }
 .nk-banner-close:hover { background: var(--s3); color: var(--text); }

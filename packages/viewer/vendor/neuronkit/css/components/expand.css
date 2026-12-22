@@ -1,0 +1,17 @@
+/* Expand — long text kept to --lines (3) with a quiet Show more that appears only
+   when something is really hidden. It changes in one step, so nothing jumps under
+   the reader. Works on a paragraph or a <pre>.
+
+   <p class="nk-expand" style="--lines:2">…</p>
+   <pre class="nk-expand">…</pre> */
+.nk-expand:not(.is-open) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--lines, 3);
+  line-clamp: var(--lines, 3);
+  overflow: hidden;
+}
+pre.nk-expand:not(.is-open) { display: block; max-height: calc(var(--lines, 3) * 1lh + .001px); }
+pre.nk-expand.is-open { overflow-x: auto; }
+.nk-expand-toggle { margin-block-start: .25rem; margin-inline-start: -.25rem; }
+.nk-expand-toggle[hidden] { display: none; }

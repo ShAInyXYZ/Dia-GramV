@@ -1,27 +1,31 @@
 .nk-alert {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  column-gap: 10px;
+  column-gap: .625rem;
   align-items: center;
-  margin: 0 -8px 4px;
-  padding: 8px;
+  margin: 0 -.5rem .25rem;
+  padding: .5rem;
   border-radius: var(--r); corner-shape: var(--corner, round);
   background: color-mix(in srgb, var(--tone) 6%, var(--s1));
 }
-.nk-alert > .nk-led { grid-row: 1; }
+/* The lamp and the actions stand on the first line, however many the text takes. */
+.nk-alert > .nk-led { grid-row: 1; align-self: start; margin-top: calc((1.5rem - var(--led)) / 2); }
+/* Title and meta share a line while they fit; out of room (a phone, a
+   narrow panel) the meta goes under the title instead of cutting it. */
 .nk-alert-line {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 8px;
+  gap: 0 .5rem;
   min-width: 0;
-  height: 24px;
-  line-height: 24px;
+  min-height: 1.5rem;
+  line-height: 1.5rem;
   overflow: hidden;
 }
 .nk-alert-title {
   flex: 0 1 auto;
   min-width: 0;
-  font: 600 var(--fs-body)/24px var(--font-sans);
+  font: 600 var(--fs-body)/1.5rem var(--font-sans);
   color: var(--text);
   white-space: nowrap;
   overflow: hidden;
@@ -29,16 +33,16 @@
 }
 .nk-alert-meta {
   flex: none; /* at most 24 characters (A12): it always fits */
-  font: 400 var(--fs-small)/24px var(--font-mono);
+  font: 400 var(--fs-small)/1rem var(--font-mono);   /* a short line box: on the title's baseline it never makes the line taller */
   color: var(--tone);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.nk-alert-actions { grid-column: 3; grid-row: 1; display: flex; gap: 4px; }
+.nk-alert-actions { grid-column: 3; grid-row: 1; align-self: start; display: flex; gap: .25rem; }
 .nk-alert-body {
   grid-column: 2 / 4;
-  font: 400 var(--fs-small)/16px var(--font-sans);
+  font: 400 var(--fs-small)/1rem var(--font-sans);
   color: var(--muted);
   /* A second line (what else is known) shows when the first leaves room. */
   white-space: pre-line;

@@ -5,13 +5,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  width: 280px;
+  gap: .1875rem;
+  width: 17.5rem;
   max-width: 100%;
-  height: 48px;
-  padding: 6px 0;
+  max-width: 100%;
+  height: 3rem;
+  padding: .375rem 0;
   border: 1px solid transparent;
-  border-radius: calc(24px * var(--corner-k, 1)); corner-shape: var(--corner, round);
+  border-radius: calc(1.5rem * var(--corner-k, 1)); corner-shape: var(--corner, round);
   background: var(--face);
   overflow: hidden;
 }
@@ -25,11 +26,11 @@
   transform-origin: center;
   transition: transform 80ms linear;
 }
-.nk-level i:first-child { margin-left: 10px; }
-.nk-level i:last-child { margin-right: 10px; }
+.nk-level i:first-child { margin-left: .625rem; }
+.nk-level i:last-child { margin-right: .625rem; }
 
-.nk-dots { display: inline-flex; gap: 7px; }
-.nk-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--tone, var(--warn)); animation: nk-dot 1.1s ease-in-out infinite; }
+.nk-dots { display: inline-flex; gap: .4375rem; }
+.nk-dots i { width: .4375rem; height: .4375rem; border-radius: 50%; background: var(--tone, var(--warn)); animation: nk-dot 1.1s ease-in-out infinite; }
 .nk-dots i:nth-child(2) { animation-delay: .16s; }
 .nk-dots i:nth-child(3) { animation-delay: .32s; }
 @keyframes nk-dot { 0%, 100% { opacity: .25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-3px); } }

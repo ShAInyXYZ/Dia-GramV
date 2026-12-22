@@ -32,12 +32,12 @@
   const statusOptions = [{ value: '', label: 'None' }, ...Object.entries(STATUSES).map(([k, v]) => ({ value: k, label: v.label }))];
   const toneOptions = FRAME_TONES.map((t) => ({ value: t, label: t[0].toUpperCase() + t.slice(1) }));
   const dirOptions = [{ value: 'in', label: 'In' }, { value: 'out', label: 'Out' }, { value: 'both', label: 'Both' }];
-  const frameOptions = (none: string) => [{ value: '', label: none }, ...frames.map((f) => ({ value: f.id, label: (f.data as FrameData).label }))];
+  const frameOptions = $derived([{ value: '', label: 'No frame' }, ...frames.map((f) => ({ value: f.id, label: (f.data as FrameData).label }))]);
 </script>
 
-{#snippet head(kind: string, ink: string | undefined, id: string)}
+{#snippet head(kind: string, id: string, lamp?: string)}
   <div class="head">
-    <span class="kind" style:color={ink}>{kind}</span>
+    <span class="kind">{#if lamp}<i style:background={lamp}></i>{/if}{kind}</span>
     <span class="id">{id}</span>
     <button class="nk-pill-button del" data-danger data-confirm="Sure?" use:nk={{ onconfirm: () => dg.remove([id]) }}>Delete</button>
   </div>
@@ -45,7 +45,7 @@
 
 <div class="pane">
   {#if nd && node}
-    {@render head(NODE_KINDS[nd.kind]?.label ?? nd.kind, 'var(--muted)', node.id)}
+    {@render head(NODE_KINDS[nd.kind]?.label ?? nd.kind, node.id)}
 
     <div class="nk-section"><span class="nk-section-title">Identity</span></div>
     <div class="grid">
@@ -61,7 +61,7 @@
       <Select label="Status" value={nd.status ?? ''} options={statusOptions} onchange={(v: string) => up({ status: v || undefined })} />
     </div>
     <div class="nk-field"><label class="nk-field-label" for="i-path">Path<span class="nk-field-hint">the code this is</span></label><label class="nk-input is-small"><input id="i-path" class="nk-mono" value={Array.isArray(nd.path) ? nd.path.join(', ') : nd.path ?? ''} placeholder="internal/api — or a glob, or a comma list" onchange={(e) => { const v = val(e).split(',').map((s) => s.trim()).filter(Boolean); up({ path: v.length > 1 ? v : v[0] }); }} /></label></div>
-    <Select label="Frame" value={node.parentId ?? ''} options={frameOptions('No frame')} onchange={(v: string) => dg.setParent(node.id, v || null)} />
+    <Select label="Frame" value={node.parentId ?? ''} options={frameOptions} onchange={(v: string) => dg.setParent(node.id, v || null)} />
 
     <div class="nk-section"><span class="nk-section-title">Ports</span><button class="nk-button is-sm is-ghost" onclick={addPort}><Icon name="plus" size={13} />Port</button></div>
     {#each nd.ports ?? [] as p, i (i)}
@@ -85,14 +85,11 @@
     <FlagList on={node.id} />
 
   {:else if fd && node}
-    {@render head('Frame', frameInk(fd.tone), node.id)}
+    {@render head('Frame', node.id, frameInk(fd.tone))}
     <div class="nk-section"><span class="nk-section-title">Identity</span></div>
     <div class="nk-field"><label class="nk-field-label" for="f-id">Id</label><label class="nk-input is-small"><input id="f-id" class="nk-mono" bind:value={idDraft} onchange={() => { if (!dg.renameId(node.id, idDraft)) idDraft = node.id; }} /></label></div>
     <div class="nk-field"><label class="nk-field-label" for="f-label">Label</label><label class="nk-input is-small"><input id="f-label" value={fd.label} oninput={(e) => up({ label: val(e) })} /></label></div>
-    <div class="grid">
-      <Select label="Tone" value={fd.tone ?? 'neutral'} options={toneOptions} onchange={(v: string) => up({ tone: v })} />
-      <Select label="Inside" value={node.parentId ?? ''} options={frameOptions('Top level')} onchange={(v: string) => dg.setParent(node.id, v || null)} />
-    </div>
+    <Select label="Tone" value={fd.tone ?? 'neutral'} options={toneOptions} onchange={(v: string) => up({ tone: v })} />
     <div class="nk-field"><label class="nk-field-label" for="f-note">Note</label><textarea id="f-note" value={fd.note ?? ''} oninput={(e) => up({ note: val(e) })}></textarea></div>
     {#if hasWarn(node.id) || fd.ack}
       <div class="nk-field"><label class="nk-field-label" for="f-ack">Accepted warning<span class="nk-field-hint">why</span></label><label class="nk-input is-small"><input id="f-ack" value={fd.ack ?? ''} placeholder="Leave empty to keep the warning" onchange={(e) => up({ ack: val(e) || undefined })} /></label></div>
@@ -111,7 +108,7 @@
     {/if}
 
   {:else if edge}
-    {@render head('Edge', undefined, edge.id)}
+    {@render head('Wire', edge.id)}
     <div class="ends"><span>{edge.source}</span><i>→</i><span>{edge.target}</span></div>
     <div class="nk-section"><span class="nk-section-title">Contract</span></div>
     <EdgeKindPicker value={ed.kind ?? 'sync'} onchange={(k) => upE({ kind: k })} />
@@ -144,11 +141,13 @@
 
 <style>
   .pane { display: grid; gap: 10px; align-content: start; padding: 4px var(--body-inset) 28px; }
+  .pane :global(.nk-note) { color: var(--muted); }
   .pane > :global(.nk-section) { margin-top: 6px; }
   .pane > :global(.nk-section:first-child), .pane > .head + :global(.nk-section) { margin-top: 0; }
   .head { display: flex; align-items: center; gap: 10px; min-height: 40px; }
-  .kind { font: 500 var(--fs-micro)/1 var(--font-mono); letter-spacing: .18em; text-transform: uppercase; }
-  .id { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 var(--fs-small)/1 var(--font-mono); color: var(--dim); }
+  .kind { font: 500 var(--fs-micro)/1 var(--font-mono); letter-spacing: .18em; text-transform: uppercase; color: var(--muted); display: inline-flex; align-items: center; gap: 7px; }
+  .kind i { width: 6px; height: 6px; border-radius: var(--r-sm); }
+  .id { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 var(--fs-small)/1 var(--font-mono); color: var(--muted); }
   .del { flex: none; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .ends { display: flex; align-items: center; gap: 8px; min-width: 0; font: 500 var(--fs-small)/1 var(--font-mono); color: var(--text); }
@@ -157,11 +156,11 @@
   .port { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 82px auto; gap: 6px; align-items: center; padding: 8px; border-radius: calc(8px * var(--corner-k, 1)); corner-shape: var(--corner, round); background: var(--tint-dark); box-shadow: inset 0 0 0 1px var(--ring); }
   .port .wide { grid-column: 1 / -1; }
   .mflag { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: calc(6px * var(--corner-k, 1)); corner-shape: var(--corner, round); background: var(--tint-dark); box-shadow: inset 0 0 0 1px var(--ring); }
-  .mid { font: 400 var(--fs-micro)/1 var(--font-mono); color: var(--dim); }
+  .mid { font: 400 var(--fs-micro)/1 var(--font-mono); color: var(--muted); }
   .mt { flex: 1; min-width: 0; font: 500 var(--fs-small)/1.3 var(--font-sans); }
   .blank { padding-top: 6px; }
   .tips { display: grid; gap: 12px; margin-top: 8px; }
-  .tips li { display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: center; gap: 12px; color: var(--dim); font: 400 var(--fs-small)/1.4 var(--font-sans); }
+  .tips li { display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: center; gap: 12px; color: var(--muted); font: 400 var(--fs-small)/1.4 var(--font-sans); }
   .tips .nk-kbd { justify-self: start; }
 
   /* denser than the kit's 38px: a form that is the whole panel */

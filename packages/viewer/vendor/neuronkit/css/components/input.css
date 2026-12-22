@@ -1,26 +1,28 @@
 /* Input group — one recessed field with things set into it: a prefix (an
    icon or a unit like "https://"), a suffix ("ms", "°", a kbd), and for a
    search a clear button that appears only once there is text. The field
-   is the group, so the focus ring wraps all of it.
+   is the group, so the focus ring wraps all of it. A trailing .nk-button
+   or .nk-icon-button sets the height and has equal space on three sides.
 
    <label class="nk-input"><svg class="nk-icon">…</svg><input type="search" placeholder="Search"><button class="nk-input-clear" aria-label="Clear"></button></label>
+   <div class="nk-input"><input type="search" aria-label="Find a project"><button class="nk-button" type="submit">Search</button></div>
    <label class="nk-input"><input inputmode="decimal" value="250"><span class="nk-input-affix">ms</span></label>
-   .is-small is 32px, for toolbars and dense settings. */
+   .is-small is 28px, for toolbars and dense settings. */
 .nk-input {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: .5rem;
   min-width: 0;
-  height: 38px;
-  padding: 0 12px;
+  height: var(--control-h);
+  padding: 0 var(--control-px);
   border: 1px solid transparent;
   border-radius: var(--r); corner-shape: var(--corner, round);
   background: var(--inset);
   color: var(--text);
-  font: 500 var(--fs-body)/1 var(--font-sans);
+  font: 400 var(--fs-body)/1 var(--font-sans);
   cursor: text;
 }
-.nk-input.is-small { height: 32px; padding: 0 10px; gap: 6px; font-size: var(--fs-small); }
+.nk-input.is-small { height: var(--control-h-sm); padding: 0 var(--control-px-sm); gap: var(--control-gap); font-size: var(--fs-small); }
 .nk-input:hover { background: var(--inset-hover); }
 .nk-input:focus-within { outline: var(--focus-w) solid var(--focus); outline-offset: var(--focus-offset); }
 .nk-input:has(input:disabled) { opacity: var(--disabled); cursor: default; }
@@ -42,20 +44,23 @@
   outline: none;
 }
 .nk-input input:focus-visible, .nk-field .nk-input input:focus-visible { outline: none; }
-.nk-input input::placeholder, .nk-field .nk-input input::placeholder { color: var(--faint); }
-.nk-input input::-webkit-search-cancel-button, .nk-input input::-webkit-search-decoration { -webkit-appearance: none; }
+.nk-input input::placeholder, .nk-field .nk-input input::placeholder { color: var(--muted); opacity: 1; }
+.nk-input input::-webkit-search-decoration { -webkit-appearance: none; }
+/* WebKit still draws its own clear icon with appearance: none. */
+.nk-input:has(> .nk-input-clear) input::-webkit-search-cancel-button { display: none; }
 .nk-input input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 .nk-input input::-webkit-inner-spin-button, .nk-input input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-.nk-input > svg { flex: none; width: 15px; height: 15px; fill: none; stroke: var(--dim); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.nk-input > svg { flex: none; width: .9375rem; height: .9375rem; fill: none; stroke: var(--dim); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .nk-input-affix { flex: none; color: var(--dim); font: 400 var(--fs-small)/1 var(--font-mono); white-space: nowrap; }
 .nk-input.has-error { box-shadow: 0 0 0 1px color-mix(in srgb, var(--err) 70%, transparent); }
 /* the clear button: an × that exists only while there is something to clear */
 .nk-input-clear {
+  --action-size: 1.25rem;
   flex: none;
   display: grid;
   place-items: center;
-  width: 20px; height: 20px;
-  margin-inline-end: -4px;
+  width: var(--action-size); height: var(--action-size);
+  margin-inline-end: -.25rem;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -63,9 +68,32 @@
   color: var(--dim);
   cursor: pointer;
 }
-.nk-input-clear::before { content: ''; width: 10px; height: 10px; background: currentColor; clip-path: polygon(15% 0, 50% 35%, 85% 0, 100% 15%, 65% 50%, 100% 85%, 85% 100%, 50% 65%, 15% 100%, 0 85%, 35% 50%, 0 15%); }
+.nk-input-clear::before { content: ''; width: .625rem; height: .625rem; background: currentColor; clip-path: polygon(15% 0, 50% 35%, 85% 0, 100% 15%, 65% 50%, 100% 85%, 85% 100%, 50% 65%, 15% 100%, 0 85%, 35% 50%, 0 15%); }
 .nk-input-clear:hover { background: var(--s3); color: var(--text); }
-.nk-input:has(input:placeholder-shown) .nk-input-clear { visibility: hidden; }
+.nk-input:has(input:is(:placeholder-shown, :disabled, [readonly])) .nk-input-clear,
+.nk-input:has(input:disabled) .nk-input-reveal { visibility: hidden; }
+/* Without scripts, leave clearing to the browser and skip inert buttons. */
+@media (scripting: none) {
+  .nk-input > :is(.nk-input-clear, .nk-input-reveal) { display: none; }
+  .nk-input:has(> .nk-input-clear) input::-webkit-search-cancel-button { display: revert; }
+}
+
+/* Keep enough space to type. At a narrow width or large text scale,
+   let the trailing action move below the input. */
+.nk-input:has(> :is(.nk-button, .nk-icon-button):last-child) {
+  flex-wrap: wrap;
+  height: auto;
+  padding-block: var(--sp-3);
+  padding-inline-end: var(--sp-3);
+}
+.nk-input:has(> :is(.nk-button, .nk-icon-button):last-child) > input {
+  flex-basis: 5ch;
+  min-height: var(--control-h-sm);
+  height: auto;
+  align-self: stretch;
+}
+.nk-input > :is(.nk-button, .nk-icon-button):last-child { margin-inline-start: auto; }
+.nk-input:where(:has(> :is(.nk-button, .nk-icon-button):last-child)) > .nk-input-clear { margin-inline-end: 0; }
 
 /* Scrub field — a number you set by dragging its label, as in a 3D app:
    press the label and drag sideways (Shift fine, Ctrl coarse), or click
@@ -79,7 +107,7 @@
   position: relative;
   display: flex;
   align-items: center;
-  height: 30px;
+  height: var(--control-h-sm);
   min-width: 0;
   border: 1px solid transparent;
   border-radius: var(--r); corner-shape: var(--corner, round);
@@ -98,7 +126,7 @@
   display: flex;
   align-items: center;
   min-width: 0;
-  padding: 0 10px;
+  padding: 0 .625rem;
   overflow: hidden;
   color: var(--muted);
   white-space: nowrap;
@@ -111,7 +139,7 @@
 .nk-scrub input {
   width: 7ch;
   height: 100%;
-  padding: 0 10px 0 0;
+  padding: 0 .625rem 0 0;
   border: 0;
   background: transparent;
   color: var(--text);
@@ -126,8 +154,26 @@ body.nk-scrubbing, body.nk-scrubbing * { cursor: ew-resize !important; user-sele
 
 /* Password reveal: an eye that shows the password while pressed, struck
    through again when it hides it. */
-.nk-input-reveal { flex: none; display: grid; place-items: center; width: 24px; height: 24px; margin-inline-end: -6px; padding: 0; border: 0; border-radius: var(--r); corner-shape: var(--corner, round); background: transparent; color: var(--dim); cursor: pointer; }
+.nk-input-reveal { --action-size: 1.5rem; flex: none; display: grid; place-items: center; width: var(--action-size); height: var(--action-size); margin-inline-end: -.375rem; padding: 0; border: 0; border-radius: var(--r); corner-shape: var(--corner, round); background: transparent; color: var(--dim); cursor: pointer; }
 .nk-input-reveal:hover { background: var(--s3); color: var(--text); }
-.nk-input-reveal svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.nk-input-reveal svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .nk-input-reveal[aria-pressed="true"] .nk-reveal-slash { display: none; }
 .nk-input-reveal[aria-pressed="true"] { color: var(--text); }
+
+/* Preserve the icon face. Reserve the full touch area between the text
+   and any adjacent action, including a trailing Search button. */
+@media (pointer: coarse) {
+  .nk-input > :is(.nk-input-clear, .nk-input-reveal) {
+    --reach: calc((var(--touch-target-h) - var(--action-size)) / 2);
+    position: relative;
+    margin-inline: var(--reach);
+  }
+  .nk-input > :is(.nk-input-clear, .nk-input-reveal):last-child {
+    margin-inline-end: calc(var(--reach) - var(--control-px-sm));
+  }
+  .nk-input > :is(.nk-input-clear, .nk-input-reveal)::after {
+    content: '';
+    position: absolute;
+    inset: calc(-1 * var(--reach));
+  }
+}

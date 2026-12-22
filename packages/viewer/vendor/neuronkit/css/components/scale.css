@@ -10,17 +10,17 @@
    <div class="nk-knob-frame" data-ticks="11" data-from="0" data-to="10"><button class="nk-knob" data-min="0" data-max="10" …></button></div> */
 .nk-scale {
   position: relative;
-  height: 20px;
+  height: 1.25rem;
   /* the thumb is 16px: the first and last tick sit under its centre */
-  margin: 2px 8px 0;
+  margin: 2px .5rem 0;
   color: var(--dim);
   font: 400 var(--fs-micro)/1 var(--font-mono);
 }
-.nk-scale-tick { position: absolute; top: 0; left: var(--x); width: 1px; height: 4px; margin-left: -.5px; background: var(--faint); }
-.nk-scale-tick.is-major { height: 7px; background: var(--dim); }
+.nk-scale-tick { position: absolute; top: 0; left: var(--x); width: 1px; height: .25rem; margin-left: -.5px; background: var(--faint); }
+.nk-scale-tick.is-major { height: .4375rem; background: var(--dim); }
 .nk-scale-tick.is-on { background: color-mix(in srgb, var(--accent) 75%, transparent); }
-.nk-slider-row > .nk-scale { grid-column: 2; margin-top: -6px; }   /* under the track, in the slider's own column */
-.nk-scale-label { position: absolute; top: 10px; left: var(--x); transform: translateX(-50%); white-space: nowrap; }
+.nk-slider-row > .nk-scale { grid-column: 2; margin-top: -.375rem; }   /* under the track, in the slider's own column */
+.nk-scale-label { position: absolute; top: .625rem; left: var(--x); transform: translateX(-50%); white-space: nowrap; }
 .nk-scale-label.is-on { color: var(--text); }
 
 /* Knob frame: notches outside the knob's bezel, drawn by neuronkit.js
@@ -29,19 +29,19 @@
   position: relative;
   display: inline-grid;
   place-items: center;
-  width: calc(var(--knob-size, 54px) + 22px);
-  height: calc(var(--knob-size, 54px) + 22px);
+  width: calc(var(--knob-size, 3.375rem) + 1.375rem);
+  height: calc(var(--knob-size, 3.375rem) + 1.375rem);
   flex: none;
 }
 .nk-knob-notch {
   position: absolute;
   left: 50%; top: 50%;
-  width: 1px; height: 4px;
+  width: 1px; height: .25rem;
   margin: -2px 0 0 -.5px;
   background: var(--faint);
-  transform: rotate(var(--a)) translateY(calc((var(--knob-size, 54px) + 14px) * -.5));
+  transform: rotate(var(--a)) translateY(calc((var(--knob-size, 3.375rem) + .875rem) * -.5));
 }
-.nk-knob-notch.is-major { height: 6px; margin-top: -3px; background: var(--dim); }
+.nk-knob-notch.is-major { height: .375rem; margin-top: -.1875rem; background: var(--dim); }
 .nk-knob-notch.is-on { background: var(--muted); }
 .nk-knob-end {
   position: absolute;
@@ -49,5 +49,5 @@
   color: var(--dim);
   font: 400 var(--fs-micro)/1 var(--font-mono);
 }
-.nk-knob-end.is-from { left: 6px; }
-.nk-knob-end.is-to { right: 6px; }
+.nk-knob-end.is-from { left: .375rem; }
+.nk-knob-end.is-to { right: .375rem; }

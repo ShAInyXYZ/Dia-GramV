@@ -1,32 +1,45 @@
-/* Source cards — an assistant's answer sources: a 108px thumbnail (a page image,
-   or the site's initial when there is none), the domain, a two-line title
-   and a two-line excerpt. A carousel rail snaps card by card. */
+/* Carousel — a native rail for any cards. The current card snaps to the
+   leading edge. In compact strips the last card stops at the trailing edge
+   and the controls appear only when the cards overflow. */
 .nk-carousel { min-width: 0; }
-.nk-carousel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; color: var(--muted); font: 500 12px/1 var(--font-sans); }
-.nk-carousel-head small { margin-left: 8px; color: var(--dim); font: 400 var(--fs-small)/1 var(--font-mono); }
-.nk-carousel-nav { display: flex; gap: 4px; }
-.nk-carousel-nav button { min-height: 30px; padding: 6px 10px; border: 0; border-radius: calc(20px * var(--corner-k, 1)); corner-shape: var(--corner, round); background: none; color: var(--muted); cursor: pointer; }
-.nk-carousel-nav button:hover { background: var(--tint); color: var(--text); }
-.nk-carousel-rail { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 8px; scroll-snap-type: x mandatory; scrollbar-width: thin; }
-.nk-carousel-rail::after { content: ''; flex: 0 0 max(0px, calc(100% - 220px)); }
+.nk-carousel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--gap); margin-bottom: var(--gap); color: var(--muted); font: 600 var(--fs-body)/1.4 var(--font-sans); }
+.nk-carousel-head small { margin-inline-start: var(--gap); color: var(--dim); font: 400 var(--fs-small)/1 var(--font-mono); direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nk-carousel-nav { display: flex; gap: var(--sp-2); }
+.nk-carousel-nav:dir(ltr) [data-prev] svg,
+.nk-carousel-nav:dir(rtl) [data-next] svg { transform: scaleX(-1); }
+.nk-carousel-nav button:where(:not(.nk-icon-button, .nk-button)) { min-height: var(--control-h-sm); padding: var(--sp-3) var(--control-px-sm); border: 0; border-radius: var(--r-control); corner-shape: var(--corner, round); background: none; color: var(--muted); cursor: pointer; }
+.nk-carousel-nav button:where(:not(.nk-icon-button, .nk-button)):enabled:not([aria-disabled="true"]):hover { background: var(--tint); color: var(--text); }
+.nk-carousel-nav button:is(:disabled, [aria-disabled="true"]) { opacity: var(--disabled); cursor: default; }
+@media (pointer: coarse) {
+  .nk-carousel-nav button { min-width: var(--touch-target-h); min-height: var(--touch-target-h); }
+}
+.nk-carousel-rail { display: flex; gap: var(--sp-5); overflow-x: auto; padding-bottom: var(--gap); scroll-snap-type: x mandatory; }
+.nk-carousel-rail.is-panning { scroll-snap-type: none; }
+.nk-carousel-rail > * { flex-shrink: 0; max-width: 100%; scroll-snap-align: start; }
+.nk-carousel-rail > [hidden] { display: none; }
+.nk-carousel-rail > :focus-visible { outline-offset: calc(-1 * var(--focus-w)); }
+.nk-carousel:not(.is-compact) > .nk-carousel-rail.is-looping::after { content: ""; flex: 0 0 var(--nk-carousel-tail); }
+.nk-carousel.is-compact:not(.is-overflowing) > .nk-carousel-head { display: none; }
+.nk-carousel.is-compact:not(.is-overflowing) > .nk-carousel-rail { padding-bottom: 0; }
 
-.nk-source-card { flex: 0 0 220px; min-width: 0; scroll-snap-align: start; color: var(--text); text-decoration: none; }
+/* Source cards — a thumbnail, domain, two-line title and two-line excerpt. */
+.nk-source-card { flex: 0 0 min(100%, 13.75rem); min-width: 0; color: var(--text); text-decoration: none; }
 .nk-source-visual {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  height: 108px;
+  gap: .375rem;
+  height: 6.75rem;
   overflow: hidden;
   border: 1px solid transparent;
-  border-radius: calc(14px * var(--corner-k, 1)); corner-shape: var(--corner, round);
+  border-radius: calc(.875rem * var(--corner-k, 1)); corner-shape: var(--corner, round);
   background: var(--face);
 }
 .nk-source-visual img { width: 100%; height: 100%; object-fit: cover; }
-.nk-source-visual > span { color: var(--accent); font: 600 30px/1 var(--font-sans); }
-.nk-source-visual > small { color: var(--muted); font: 400 10px/1 var(--font-mono); }
-.nk-source-domain { display: flex; justify-content: space-between; margin: 9px 0 4px; color: var(--dim); font: 400 10px/1.2 var(--font-mono); }
-.nk-source-card strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; font: 600 12px/1.5 var(--font-sans); }
-.nk-source-card p { display: -webkit-box; overflow: hidden; margin-top: 5px; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; color: var(--muted); font: 400 var(--fs-small)/1.5 var(--font-sans); }
+.nk-source-visual > span { color: var(--accent); font: 600 1.875rem/1 var(--font-sans); }
+.nk-source-visual > small { color: var(--muted); font: 400 var(--fs-micro)/1 var(--font-mono); }
+.nk-source-domain { display: flex; justify-content: space-between; margin: .5625rem 0 .25rem; color: var(--dim); font: 400 var(--fs-micro)/1.2 var(--font-mono); }
+.nk-source-card strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; font: 600 var(--fs-body)/1.45 var(--font-sans); }
+.nk-source-card p { display: -webkit-box; overflow: hidden; margin-top: .3125rem; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; color: var(--muted); font: 400 var(--fs-small)/1.5 var(--font-sans); }
 .nk-source-card:hover strong { color: var(--accent); }

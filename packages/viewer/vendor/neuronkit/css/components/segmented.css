@@ -1,25 +1,21 @@
 .nk-segmented {
   display: inline-flex;
+  width: fit-content;
   max-width: 100%;
   gap: 2px;
-  padding: 2px;
-  border: 1px solid transparent;
-  --bank-r: calc(5px * var(--corner-k, 1));   /* the tray; segments are concentric inside it */
-  border-radius: var(--bank-r); corner-shape: var(--corner, round);
-  background: var(--inset);
 }
 .nk-segmented-btn {
-  --led: 5px;
+  --led: .3125rem;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 22px;
-  padding: 0 10px;
+  gap: .375rem;
+  min-height: var(--control-h-sm);
+  padding: 0 .625rem;
   border: 0;
-  border-radius: max(var(--r-sm), calc(var(--bank-r) - 3px)); corner-shape: var(--corner, round);   /* tray radius minus the 2px gap and 1px edge */
+  border-radius: var(--bank-key-r); corner-shape: var(--corner, round);
   background: transparent;
   color: var(--dim);
-  font: 500 var(--fs-micro)/1 var(--font-mono);
+  font: 500 var(--fs-small)/1 var(--font-mono);
   letter-spacing: .1em;
   text-transform: uppercase;
   cursor: default;
@@ -27,8 +23,13 @@
   min-width: 0;
   transition: color .1s, background .1s;
 }
-.nk-segmented-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 14px; }
-.nk-segmented-btn:hover { color: var(--text); }
+.nk-segmented-btn[hidden] { display: none; }
+.nk-segmented-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 1.35; }
+.nk-segmented-btn:is(:disabled, [aria-disabled="true"]) { opacity: var(--disabled); }
+@media (hover: hover) {
+  .nk-segmented-btn:hover:not(:disabled, [aria-disabled="true"]) { color: var(--text); }
+}
+.nk-segmented-btn:focus-visible { position: relative; z-index: 1; }
 .nk-segmented-btn[aria-selected="true"] {
   color: var(--text);
   background: var(--shell);

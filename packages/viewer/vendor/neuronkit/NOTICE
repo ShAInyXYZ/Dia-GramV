@@ -10,7 +10,10 @@ say your product is "built with NeuronKit", but not name or brand it as
 NeuronKit or as one of those products.
 
 Bundled fonts, each under the SIL Open Font License 1.1:
-  - Manrope (fonts/Manrope-LICENSE.txt)
+  - Neuron Forma, derived from Poppins (fonts/NeuronForma-OFL.txt)
+  - Neuron Arc, derived from Newsreader (fonts/NeuronArc-OFL.txt)
+  - Neuron Syntax, derived from IBM Plex Mono (fonts/NeuronSyntax-OFL.txt)
+  - Manrope fallback (fonts/Manrope-LICENSE.txt)
   - IBM Plex Mono (fonts/IBMPlexMono-LICENSE.txt)
 
 Some glyphs in the catalogue (site/) are Material Symbols by Google,

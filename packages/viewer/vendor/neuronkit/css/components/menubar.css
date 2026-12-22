@@ -5,10 +5,10 @@
    <nav class="nk-menubar" aria-label="Application">
      <button class="nk-menubar-item" data-menu="m-file">File</button> …
    </nav> */
-.nk-menubar { display: flex; align-items: center; gap: 2px; height: 36px; padding: 0 4px; }
+.nk-menubar { display: flex; align-items: center; gap: 2px; height: 2.25rem; padding: 0 .25rem; }
 .nk-menubar-item {
-  height: 28px;
-  padding: 0 10px;
+  height: 1.75rem;
+  padding: 0 .625rem;
   border: 0;
   border-radius: var(--r); corner-shape: var(--corner, round);
   background: transparent;

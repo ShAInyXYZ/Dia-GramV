@@ -1,0 +1,112 @@
+/* Media card — one file with its own preview, caption and actions.
+   Use a button.nk-media-preview around an image, a .nk-player (viewers
+   family) for film or sound, or .nk-media-excerpt in the preview for a
+   document. A file icon in the caption works when there is no preview.
+   In .nk-media-caption put .nk-media-info (a .nk-media-name and optional
+   small size), then .nk-media-actions with labelled buttons. Omit actions
+   that do not apply. Stack the cards or put them directly in a
+   .nk-carousel-rail. --media-width sets the width in the rail. */
+.nk-media-card {
+  container: nk-media / inline-size;
+  min-width: 0;
+  overflow: clip;
+  border: 1px solid transparent;
+  border-radius: var(--r-panel);
+  corner-shape: var(--corner, round);
+  background: var(--face);
+  color: var(--text);
+}
+/* In WebKit a round CSS border gets cut off by a squircle mask. Give the
+   rim, face and full-bleed preview the same curve, inset by the border. */
+@supports (not (corner-shape: squircle)) and (-webkit-mask-box-image: none) {
+  .nk-media-card {
+    --media-curve: calc(var(--r-panel) * 2.1);
+    --media-inner: calc(var(--media-curve) - 1px);
+    position: relative;
+    isolation: isolate;
+    border-radius: 0;
+    background: var(--control-ring);
+    -webkit-mask-box-image: var(--nk-squircle-mask) / var(--media-curve);
+  }
+  .nk-media-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--face);
+    -webkit-mask-box-image: var(--nk-squircle-mask) / var(--media-inner);
+  }
+  .nk-media-card > :is(.nk-media-preview, .nk-player:not(:fullscreen)) {
+    -webkit-mask-box-image: var(--nk-squircle-mask) / var(--media-inner) var(--media-inner) 0;
+  }
+}
+.nk-carousel-rail > .nk-media-card {
+  align-self: flex-start;
+  flex: 0 0 min(100%, var(--media-width, 21rem));
+}
+/* Line up the captions even when one file name needs an extra line. */
+.nk-carousel-rail:not(:has(> .nk-media-card > .nk-player)) > .nk-media-card:has(> .nk-media-preview) {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+}
+.nk-media-preview {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  flex: none;
+  min-height: 0;
+  overflow: hidden;
+  contain: size;
+  width: 100%;
+  padding: 0;
+  aspect-ratio: 3 / 2;
+  border: 0;
+  background: var(--bg);
+  color: inherit;
+}
+.nk-media-preview img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.nk-media-excerpt {
+  overflow: hidden;
+  padding: var(--sp-6);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  text-align: start;
+  color: var(--text-soft);
+  font: 400 var(--fs-body)/1.6 var(--font-sans);
+  mask-image: linear-gradient(to bottom, currentColor 80%, transparent);
+}
+.nk-media-excerpt:is(.nk-md, :has(.nk-md)) { white-space: normal; }
+button.nk-media-preview:enabled { cursor: zoom-in; }
+.nk-media-preview:focus-visible, .nk-media-card > .nk-player:focus-visible {
+  outline: var(--focus-w) solid var(--focus);
+  outline-offset: calc(-1 * var(--focus-w));
+}
+.nk-media-card > .nk-player { border-radius: 0; }
+.nk-media-caption {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: center;
+  gap: var(--gap);
+  padding: var(--sp-4) var(--sp-4) var(--sp-4) var(--sp-5);
+}
+.nk-media-caption > .nk-icon { flex: none; color: var(--muted); }
+.nk-media-info { flex: 1; min-width: 0; }
+.nk-media-name {
+  display: block;
+  overflow-wrap: anywhere;
+  font: 500 var(--fs-body)/1.35 var(--font-sans);
+}
+.nk-media-info small {
+  display: block;
+  margin-top: var(--sp-1);
+  color: var(--muted);
+  font: 400 var(--fs-micro)/1.3 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.nk-media-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sp-2); }
+.nk-media-card > .nk-field-error { padding: 0 var(--sp-5) var(--sp-4); overflow-wrap: anywhere; }
+@container nk-media (max-width: 15rem) {
+  .nk-media-caption { flex-wrap: wrap; }
+  .nk-media-actions { flex-basis: 100%; }
+}

@@ -1,0 +1,36 @@
+/* Rating — five square lamps over native radios, so the keyboard works by itself,
+   lit in the accent up to the value, with the reading printed beside them. Read-only
+   shows halves with a half lamp.
+
+   <div class="nk-rating" data-value="3" aria-label="Render quality"></div>
+   <div class="nk-rating" data-readonly data-value="3.5" aria-label="Average"></div> */
+.nk-rating { display: inline-flex; align-items: center; gap: 0; min-width: 0; }
+.nk-rating-lamp { position: relative; display: grid; place-items: center; flex: none; width: 1.25rem; height: 1.5rem; }
+.nk-rating[role="radiogroup"] .nk-rating-lamp { width: 1.5rem; }
+@media (pointer: coarse) {
+  .nk-rating[role="radiogroup"] { max-width: 100%; }
+  .nk-rating[role="radiogroup"] .nk-rating-lamp {
+    flex-shrink: 1;
+    width: var(--touch-target-h);
+    height: var(--touch-target-h);
+  }
+}
+.nk-rating-face { position: relative; width: .75rem; height: .75rem; border-radius: var(--r-sm); background: var(--lamp-off); }
+.nk-rating-lamp.is-on .nk-rating-face { background: var(--accent); }
+.nk-rating-lamp.is-half .nk-rating-face::after { content: ''; position: absolute; inset-block: 0; inset-inline-start: 0; width: 50%; border-start-start-radius: var(--r-sm); border-end-start-radius: var(--r-sm); background: var(--accent); }
+.nk-rating-lamp input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.nk-rating-lamp input:disabled { cursor: default; }
+.nk-rating-lamp:has(input:disabled) { opacity: var(--disabled); }
+.nk-rating-lamp input:focus-visible + .nk-rating-face { outline: var(--focus-w) solid var(--focus); outline-offset: var(--focus-offset); }
+@media (hover: hover) {
+  .nk-rating-lamp:has(input:enabled):hover .nk-rating-face, .nk-rating-lamp:has(input:enabled):has(~ .nk-rating-lamp:hover) .nk-rating-face { background: color-mix(in srgb, var(--accent) 60%, var(--lamp-off)); }
+}
+.nk-rating-reading { margin-inline-start: .375rem; color: var(--muted); font: 400 var(--fs-small)/1 var(--font-mono); white-space: nowrap; }
+@media (forced-colors: active) {
+  .nk-rating-face { outline: 1px solid CanvasText; }
+  .nk-rating-lamp.is-on .nk-rating-face, .nk-rating-lamp.is-half .nk-rating-face::after {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+  .nk-rating-lamp input:focus-visible + .nk-rating-face { outline-color: Highlight; }
+}

@@ -1,18 +1,19 @@
 .nk-table { width: 100%; border-collapse: collapse; }
 .nk-table th {
-  height: 32px;
-  padding: 0 0 0 12px;
+  /* Column heads print at the size of their cells. */
+  height: 2rem;
+  padding: 0 0 0 .75rem;
   text-align: end;
   vertical-align: middle;
-  font: 500 var(--fs-micro)/1 var(--font-mono);
-  letter-spacing: .22em;
+  font: 500 var(--fs-small)/1 var(--font-mono);
+  letter-spacing: .12em;
   text-transform: uppercase;
   color: var(--dim);
   white-space: nowrap;
 }
 .nk-table td {
-  height: 28px;
-  padding: 0 0 0 12px;
+  height: 1.75rem;
+  padding: 0 0 0 .75rem;
   vertical-align: middle;
   text-align: end;
   font: 400 var(--fs-small)/1 var(--font-mono);
@@ -22,7 +23,7 @@
 .nk-table th:first-child, .nk-table td:first-child { padding-left: 0; }
 .nk-table th.id, .nk-table th.name, .nk-table td.id, .nk-table td.name { text-align: start; }
 .nk-table /* One width for identifiers, .nk-table so the tables of one panel line up. */
-th.id, .nk-table td.id { width: 48px; }
+th.id, .nk-table td.id { width: 3rem; }
 .nk-table td.id {
   font: 500 var(--fs-micro)/1 var(--font-mono);
   letter-spacing: .08em;
@@ -41,28 +42,38 @@ td.name {
 .nk-table-sub { color: var(--dim); font-weight: 400; }
 .nk-table td[data-tone="warn"] { color: var(--warn); }
 .nk-table td[data-tone="crit"] { color: var(--err); }
-.nk-table td > .nk-led { margin-right: 8px; vertical-align: middle; }
+.nk-table td > .nk-led { margin-right: .5rem; vertical-align: middle; }
 .nk-table /* A group's strip is a Section inside the table. */
 .nk-table-group td { height: auto; padding: 0; }
 .nk-table-strip {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  height: 32px;
-  margin-top: 8px;
+  gap: .75rem;
+  height: 2rem;
+  margin-top: .5rem;
   border-top: 1px solid var(--line);
 }
 .nk-table-title {
-  font: 500 var(--fs-micro)/1 var(--font-mono);
-  letter-spacing: .22em;
+  font: 500 var(--fs-body)/1.125rem var(--font-mono);
+  letter-spacing: .12em;
   text-transform: uppercase;
-  color: var(--dim);
+  color: var(--muted);
   white-space: nowrap;
 }
 .nk-table-meta {
-  font: 400 var(--fs-micro)/1 var(--font-mono);
-  letter-spacing: .04em;
+  font: 400 var(--fs-small)/1 var(--font-mono);
+  letter-spacing: .02em;
   color: var(--dim);
   white-space: nowrap;
+}
+
+/* In a narrow panel (a phone) the numbers keep their columns and the name
+   wraps between its words instead of shrinking to one letter and an
+   ellipsis; when even that leaves no room, the table scrolls sideways
+   inside itself rather than widen the panel. */
+@container (max-width: 20rem) {
+  .nk-table { display: block; overflow-x: auto; scrollbar-width: none; }
+  .nk-table::-webkit-scrollbar { display: none; }
+  .nk-table td.name { max-width: none; padding-block: .25rem; white-space: normal; overflow-wrap: break-word; line-height: 1.25; }
 }

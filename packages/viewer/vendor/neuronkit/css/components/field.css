@@ -1,40 +1,68 @@
-.nk-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.nk-field-label { font: 500 var(--fs-small)/16px var(--font-sans); color: var(--muted); }
-.nk-field-hint { margin-left: 6px; color: var(--dim); font-weight: 400; }
-.nk-field-error { margin: 0; font: 500 var(--fs-small)/16px var(--font-sans); color: var(--err); }
+.nk-field { display: flex; flex-direction: column; gap: var(--space-label); min-width: 0; }
+.nk-field-label { font: 600 var(--fs-small)/1rem var(--font-sans); color: var(--text); }
+.nk-field-hint { margin-inline-start: var(--control-gap); color: var(--dim); font-weight: 400; }
+.nk-field-error { margin: 0; font: 600 var(--fs-small)/1rem var(--font-sans); color: var(--err); overflow-wrap: anywhere; }
 .nk-field input {
   width: 100%;
-  height: 38px;
-  padding: 0 12px;
+  height: var(--control-h);
+  padding: 0 var(--control-px);
   border: 1px solid transparent;
   border-radius: var(--r); corner-shape: var(--corner, round);
   background: var(--inset);
   color: var(--text);
-  font: 500 var(--fs-body)/1 var(--font-sans);
+  font: 400 var(--fs-body)/1 var(--font-sans);
   caret-color: var(--accent);
   transition: border-color var(--t-fast);
 }
 .nk-field input.mono { font: 400 var(--fs-small)/1 var(--font-mono); }
-.nk-field input::placeholder { color: var(--faint); }
+.nk-field input::placeholder { color: var(--muted); opacity: 1; }
 .nk-field input:hover { background: var(--inset-hover); }
 .nk-field input:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: var(--focus-offset); }
-.nk-field.has-error input { box-shadow: 0 0 0 1px color-mix(in srgb, var(--err) 70%, transparent); }
 /* A text area shares the input's surface and grows with its rows. */
 .nk-field textarea {
   width: 100%;
-  min-height: 76px;
-  padding: 9px 12px;
+  min-height: 4.75rem;
+  padding: var(--sp-4) var(--control-px);
   border: 1px solid transparent;
   border-radius: var(--r); corner-shape: var(--corner, round);
   background: var(--inset);
   color: var(--text);
-  font: 500 var(--fs-body)/1.5 var(--font-sans);
+  font: 400 var(--fs-body)/1.5 var(--font-sans);
   caret-color: var(--accent);
   resize: vertical;
   transition: border-color var(--t-fast);
 }
-.nk-field textarea::placeholder { color: var(--faint); }
+.nk-field textarea::placeholder { color: var(--muted); opacity: 1; }
 .nk-field textarea:hover { background: var(--inset-hover); }
 .nk-field textarea:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: var(--focus-offset); }
-.nk-field.has-error textarea { box-shadow: 0 0 0 1px color-mix(in srgb, var(--err) 70%, transparent); }
+.nk-field.has-error :is(input, textarea),
+.nk-field :is(input, textarea)[aria-invalid="true"] { box-shadow: 0 0 0 1px color-mix(in srgb, var(--err) 70%, transparent); }
+@media (forced-colors: active) {
+  .nk-field :is(input, textarea)[aria-invalid="true"] { border: 1px dashed CanvasText; }
+}
 .nk-field input:disabled, .nk-field textarea:disabled { opacity: var(--disabled); }
+
+.nk-field.is-sm input { height: var(--control-h-sm); padding-inline: var(--control-px-sm); font-size: var(--fs-small); }
+
+/* Side labels share a column when the form itself has space. Keep the
+   label closer to its own control than the control is to the next row. */
+.nk-fields {
+  container: fields / inline-size;
+  display: grid;
+  grid-template-columns: fit-content(35%) minmax(0, 1fr);
+  gap: var(--sp-6) var(--sp-4);
+}
+.nk-fields > .nk-field { grid-column: 1 / -1; }
+.nk-fields .nk-field-label { overflow-wrap: anywhere; }
+@supports (grid-template-columns: subgrid) {
+  @container fields (min-width: 24rem) {
+    .nk-fields > .nk-field {
+      display: grid;
+      grid-template-columns: subgrid;
+      column-gap: inherit;
+      align-items: center;
+    }
+    .nk-fields > .nk-field > .nk-field-label { text-align: end; }
+    .nk-fields > .nk-field > :not(.nk-field-label) { grid-column: 2; min-width: 0; }
+  }
+}

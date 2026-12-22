@@ -1,6 +1,8 @@
-/* NeuronKit type, self-hosted (both OFL, licences in fonts/). Manrope for
-   prose and names; IBM Plex Mono for every number, readout, label and tag.
+/* NeuronKit Type v1, self-hosted. The named families and their licenses live
+   in fonts/. Manrope supplies additional fallback coverage; IBM Plex Mono
+   also supplies the explicit fixed-column terminal role.
    Paths are relative to this file: ship css/ and fonts/ side by side. */
+@import "../fonts/neuronkit-type.css";
 @font-face {
   font-family: "Manrope Variable";
   font-style: normal;

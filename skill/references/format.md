@@ -3,9 +3,9 @@
 ```jsonc
 {
   "dgv": 1,
-  "meta": { "title": "…", "description": "…", "updated": "2026-08-26", "colorBy": "kind" | "status", "edgeStyle": "floating" | "routed" | "straight",
+  "meta": { "title": "…", "description": "…", "updated": "2026-08-26", "colorBy": "kind" | "status", "edgeStyle": "routed" (default) | "floating" | "straight",
             "driftIgnore"?: [ "docs", "scripts/**" ] },
-  "frames": [ { "id", "label", "parent"?, "tone"?: neutral|amber|cyan|violet|green|rose, "note"?, "ack"?, "position"?: {x,y}, "size"?: {width,height} } ],
+  "frames": [ { "id", "label", "tone"?: neutral|amber|cyan|violet|green|rose, "note"?, "ack"?, "position"?: {x,y}, "size"?: {width,height} } ],
   "nodes":  [ { "id", "kind", "label", "sublabel"?, "note"?, "frame"?, "tech"?, "status"?: todo|wip|done|blocked|failed|update,
                 "path"?: "internal/api" | [ "panel/src/**/*.svelte", "panel/package.json" ],
                 "tags"?: [], "ports"?: [ { "id", "protocol"?, "dir"?: in|out|both, "shape"? } ], "position"?: {x,y}, "ack"? } ],
@@ -23,28 +23,28 @@ Any frame, node or edge may carry `flags`: `[ { "id": "f1", "kind"?: issue|idea|
 
 `path` ties a node to the code that implements it: a file, a directory (which claims everything under it), a glob (`**` crosses directories, `*` does not), or a list. `dgv_drift` checks every path exists and that every directory of code belongs to some node; `meta.driftIgnore` lists what is deliberately outside the diagram.
 
-Positions are absolute canvas pixels; nodes are 260 px wide, height is measured. Membership is explicit (`node.frame`) — never inferred from geometry. Frames do not nest.
+Positions are absolute canvas pixels; nodes are 260 px wide and as tall as their text and ports need. A file with no positions at all is laid out when it is opened; an element without one is placed next to its frame's others. Membership is explicit (`node.frame`) — never inferred from geometry. Frames do not nest.
 
 ## Node kinds
 
-| kind | shape | meaning |
+| kind | drawn as | meaning |
 |---|---|---|
-| ui | window | user-facing surface: web panel, desktop window, mobile screen, TUI |
-| service | rect | a running process that owns logic: backend, core, daemon |
-| api | pill | a named interface surface: REST/gRPC/WS endpoint set, gateway, SDK facade |
-| module | tab | internal package / library inside a program; linked by `import` |
-| program | chevron | an executable: CLI, script, job runner, standalone binary |
-| worker | rect | background processor: queue consumer, cron, scheduler |
-| db | cylinder | relational / document / graph database with a schema |
-| cache | cylinder | ephemeral key-value store |
+| ui | window with a title bar | user-facing surface: web panel, desktop window, mobile screen, TUI |
+| service | plain card | a running process that owns logic: backend, core, daemon |
+| api | capsule | a named interface surface: REST/gRPC/WS endpoint set, gateway, SDK facade |
+| module | brick with studs | internal package / library inside a program; linked by import, not network |
+| program | card with a cut corner | an executable: CLI, script, job runner, standalone binary |
+| worker | toothed edge | background processor: queue consumer, cron, scheduler |
+| db | drum | relational / document / graph database with a schema |
+| cache | memory stick | ephemeral key-value store: redis, in-memory LRU |
 | storage | folder | files, blobs, object storage, model weights on disk |
-| queue | skew | message bus, topic, event stream, job queue |
+| queue | pipe | message bus, topic, event stream, job queue |
 | bridge | hexagon | translator between two worlds: IPC shim, FFI, webview bridge, protocol adapter |
-| sidecar | dashed | optional helper process, usually another language/runtime |
-| model | chamfered | ML model or serving engine |
-| external | dashed | third-party service or SaaS you do not control |
-| device | phone | remote hardware: phone, sensor, another machine |
-| infra | thin | proxy, load balancer, container host, tunnel |
+| sidecar | card with a rider | optional helper process, usually another language/runtime |
+| model | chip with pins | ML model or serving engine consumed by the system |
+| external | dashed outline | third-party service or SaaS you do not control |
+| device | phone | remote hardware: phone, sensor, another machine on the tailnet |
+| infra | rack unit | proxy, load balancer, container host, tunnel |
 
 ## Edge kinds
 

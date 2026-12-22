@@ -2,8 +2,8 @@
   "dgv": 1,
   "meta": {
     "title": "Shop platform",
-    "description": "A storefront with a mobile app, three services, a queue, a payment bridge and two providers you do not control \u2014 mid-build, so status is on.",
-    "updated": "2026-08-27",
+    "description": "A storefront with a mobile app, three services, a queue, a payment bridge and two providers you do not control — mid-build, so status is on.",
+    "updated": "2026-12-22",
     "colorBy": "status",
     "edgeStyle": "routed"
   },
@@ -26,8 +26,8 @@
       "id": "edge",
       "label": "Edge",
       "position": {
-        "x": 488,
-        "y": 0
+        "x": 36,
+        "y": 560
       },
       "size": {
         "width": 348,
@@ -37,9 +37,9 @@
     {
       "tone": "amber",
       "id": "services",
-      "label": "Services \u00b7 k8s namespace shop",
+      "label": "Services · k8s namespace shop",
       "position": {
-        "x": 976,
+        "x": 470,
         "y": 0
       },
       "size": {
@@ -52,7 +52,7 @@
       "id": "data",
       "label": "Data",
       "position": {
-        "x": 2234,
+        "x": 1710,
         "y": 0
       },
       "size": {
@@ -65,7 +65,7 @@
       "id": "providers",
       "label": "Providers",
       "position": {
-        "x": 976,
+        "x": 470,
         "y": 756
       },
       "size": {
@@ -96,7 +96,7 @@
       "id": "app",
       "kind": "device",
       "label": "Mobile app",
-      "sublabel": "React Native \u00b7 WebView checkout",
+      "sublabel": "React Native · WebView checkout",
       "tech": "RN",
       "frame": "clients",
       "status": "wip",
@@ -133,13 +133,13 @@
       "id": "gateway",
       "kind": "infra",
       "label": "API gateway",
-      "sublabel": "TLS \u00b7 rate limit \u00b7 auth",
+      "sublabel": "TLS · rate limit · auth",
       "tech": "Envoy",
       "frame": "edge",
       "status": "done",
       "position": {
-        "x": 532,
-        "y": 60
+        "x": 80,
+        "y": 620
       }
     },
     {
@@ -161,12 +161,12 @@
       "id": "api",
       "kind": "api",
       "label": "Shop API",
-      "sublabel": "/v1 \u00b7 REST + SSE",
+      "sublabel": "/v1 · REST + SSE",
       "tech": "Go",
       "frame": "services",
       "status": "done",
       "position": {
-        "x": 1174,
+        "x": 668,
         "y": 60
       }
     },
@@ -188,7 +188,7 @@
       "frame": "services",
       "status": "done",
       "position": {
-        "x": 1636,
+        "x": 1130,
         "y": 260
       }
     },
@@ -205,12 +205,12 @@
       "id": "orders",
       "kind": "service",
       "label": "Orders",
-      "sublabel": "cart \u2192 order \u2192 fulfilment",
+      "sublabel": "cart → order → fulfilment",
       "tech": "Go",
       "frame": "services",
       "status": "wip",
       "position": {
-        "x": 1328,
+        "x": 822,
         "y": 260
       }
     },
@@ -220,7 +220,7 @@
           "id": "charge",
           "protocol": "grpc",
           "dir": "in",
-          "shape": "Charge(order) \u2192 receipt"
+          "shape": "Charge(order) → receipt"
         },
         {
           "id": "webhook",
@@ -233,13 +233,13 @@
       "id": "payments",
       "kind": "bridge",
       "label": "Payments adapter",
-      "sublabel": "our model \u2194 Stripe's",
+      "sublabel": "our model ↔ Stripe's",
       "tech": "Go",
       "frame": "services",
       "status": "blocked",
       "note": "Blocked on webhook signing key from finance.",
       "position": {
-        "x": 1328,
+        "x": 822,
         "y": 444
       }
     },
@@ -254,7 +254,7 @@
       "frame": "services",
       "status": "todo",
       "position": {
-        "x": 1482,
+        "x": 976,
         "y": 81
       }
     },
@@ -264,19 +264,19 @@
           "id": "predict",
           "protocol": "http",
           "dir": "in",
-          "shape": "user_id \u2192 product_id[]"
+          "shape": "user_id → product_id[]"
         }
       ],
       "tags": [],
       "id": "recs",
       "kind": "model",
       "label": "Recommender",
-      "sublabel": "nightly-trained \u00b7 served over HTTP",
+      "sublabel": "nightly-trained · served over HTTP",
       "tech": "Python",
       "frame": "services",
       "status": "todo",
       "position": {
-        "x": 1020,
+        "x": 514,
         "y": 260
       }
     },
@@ -291,7 +291,7 @@
       "frame": "services",
       "status": "done",
       "position": {
-        "x": 1790,
+        "x": 1284,
         "y": 81
       }
     },
@@ -312,7 +312,7 @@
       "frame": "data",
       "status": "done",
       "position": {
-        "x": 2278,
+        "x": 1754,
         "y": 60
       }
     },
@@ -332,7 +332,7 @@
       "frame": "data",
       "status": "done",
       "position": {
-        "x": 2278,
+        "x": 1754,
         "y": 228
       }
     },
@@ -342,19 +342,19 @@
           "id": "topic",
           "protocol": "kafka",
           "dir": "both",
-          "shape": "OrderCreated \u00b7 OrderPaid \u00b7 OrderShipped"
+          "shape": "OrderCreated · OrderPaid · OrderShipped"
         }
       ],
       "tags": [],
       "id": "events",
       "kind": "queue",
       "label": "Order events",
-      "sublabel": "orders.v1 \u00b7 7-day retention",
+      "sublabel": "orders.v1 · 7-day retention",
       "tech": "Kafka",
       "frame": "data",
       "status": "wip",
       "position": {
-        "x": 2278,
+        "x": 1754,
         "y": 396
       }
     },
@@ -375,7 +375,7 @@
       "frame": "data",
       "status": "done",
       "position": {
-        "x": 2278,
+        "x": 1754,
         "y": 564
       }
     },
@@ -385,10 +385,10 @@
       "id": "stripe",
       "kind": "external",
       "label": "Stripe",
-      "sublabel": "cards \u00b7 webhooks",
+      "sublabel": "cards · webhooks",
       "frame": "providers",
       "position": {
-        "x": 1020,
+        "x": 514,
         "y": 816
       }
     },
@@ -401,7 +401,7 @@
       "sublabel": "transactional mail",
       "frame": "providers",
       "position": {
-        "x": 1320,
+        "x": 814,
         "y": 816
       }
     }

@@ -1,7 +1,7 @@
 .nk-meter-group, .nk-limit-group {
   display: grid;
   align-items: center;
-  column-gap: 12px;
+  column-gap: .75rem;
 }
 /* The panel sets the page's shared columns (--meter-cols, --limit-cols);
    until it has measured, each group sizes itself. A long label never
@@ -14,8 +14,9 @@
   /* The first column carries the names; the second,
      its readings and charts, needs less. */
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  column-gap: 24px;
-  margin-top: 4px;
+  column-gap: 1.5rem;
+  margin-top: .25rem;
+  container-type: inline-size;
 }
 .nk-split-col { min-width: 0; }
 /* The one structural divider in a split. */
@@ -23,9 +24,16 @@
 .nk-split-col + .nk-split-col::before {
   content: '';
   position: absolute;
-  left: -12px;
-  top: 8px;
+  left: -.75rem;
+  top: .5rem;
   bottom: 0;
   width: 1px;
   background: var(--line);
+}
+/* Under 32rem each column would squeeze its names: the columns stack, and
+   the second one's strip gets back the rule a first strip leaves off. */
+@container (max-width: 32rem) {
+  .nk-split-col { grid-column: 1 / -1; }
+  .nk-split-col + .nk-split-col::before { display: none; }
+  .nk-split-col + .nk-split-col > .nk-section:first-child { margin-top: .5rem; border-top: 1px solid var(--line); }
 }

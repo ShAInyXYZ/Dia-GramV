@@ -78,22 +78,22 @@
   .nk-wordmark { flex: none; align-items: center; }
   .nk-rule { align-self: center; height: 20px; flex: none; }
   /* The title is the diagram's name and the way to another one. */
-  .title { display: inline-flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 7ch; max-width: 30ch; height: 32px; padding: 0 8px 0 10px; border: 1px solid transparent; border-radius: var(--r); corner-shape: var(--corner, round); background: transparent; color: var(--text); font: 600 var(--fs-title)/1 var(--font-sans); letter-spacing: -.005em; cursor: pointer; }
+  .title { display: inline-flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 7ch; max-width: 30ch; height: 32px; padding: 0 8px 0 10px; border: 1px solid transparent; border-radius: var(--r); corner-shape: var(--corner, round); background: transparent; color: var(--text); font: 600 var(--fs-title)/1.4 var(--font-sans); letter-spacing: -.005em; cursor: pointer; }
   .title:hover { background: var(--s2); }
   .title .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .title :global(.nk-icon) { color: var(--dim); }
   /* Saved is a lamp and a word; unsaved is the same, and a button. */
-  .save { display: inline-flex; align-items: center; gap: 7px; flex: none; height: 24px; padding: 0 9px; border: 1px solid transparent; border-radius: var(--r-control); background: transparent; color: var(--dim); font: 500 var(--fs-small)/1 var(--font-mono); }
+  .save { display: inline-flex; align-items: center; gap: 7px; flex: none; height: 24px; padding: 0 9px; border: 1px solid transparent; border-radius: var(--r-control); background: transparent; color: var(--muted); font: 600 var(--fs-small)/1 var(--font-mono); }
   .save:not(:disabled) { background: var(--shell); color: var(--muted); cursor: pointer; }
   .save:not(:disabled):hover { background: var(--shell-hover); color: var(--text); }
   .save:disabled { cursor: default; opacity: 1; }
-  .desc { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim); font: 400 var(--fs-small)/1 var(--font-sans); }
+  .desc { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font: 400 var(--fs-small)/1.4 var(--font-sans); }
   .nk-appbar-end { flex: none; gap: 6px; }
   .chip { height: 22px; padding: 0 8px 0 7px; border: 0; background: transparent; cursor: default; }
   button.chip { cursor: pointer; }
   button.chip:hover { background: color-mix(in srgb, var(--tone) 10%, transparent); }
   .chip :global(.nk-led) { --led: 6px; }
-  .cmd { width: 232px; height: 32px; gap: 8px; color: var(--dim); font: 500 var(--fs-small)/1 var(--font-sans); text-align: left; cursor: pointer; }
+  .cmd { width: 232px; height: 32px; gap: 8px; color: var(--muted); font: 400 var(--fs-small)/1.4 var(--font-sans); text-align: left; cursor: pointer; }
   .cmd span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cmd .nk-kbd { height: 18px; min-width: 0; padding: 0 5px; }
   .pip { position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
@@ -107,5 +107,5 @@
     .lbl { display: none; } .nk-appbar-end > .nk-button { padding: 0 8px; }
   }
   /* Where the kit puts the rail away for good, its toggle goes too. */
-  @media (max-width: 900px) { .railtoggle { display: none; } .nk-appbar { padding-inline: 12px; gap: 8px; } }
+  @media (max-width: 900px) { .nk-appbar :global(.railtoggle) { display: none; } .nk-appbar { padding-inline: 12px; gap: 8px; } }
 </style>

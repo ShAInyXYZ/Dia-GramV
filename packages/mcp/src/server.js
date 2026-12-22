@@ -14,7 +14,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import {
-  catalogSummary, emptyDiagram, applyPatch, placeUnpositioned, lint, layout,
+  catalogSummary, emptyDiagram, applyPatch, arrange, lint, layout,
   summarizeDiagnostics as diagSummary, outline as textSummary, toMarkdown, toMermaid, toStructurizr, toSVG, drift, preparePatch, NODE_KIND_IDS, EDGE_KIND_IDS, STATUS_IDS, FRAME_TONES,
   FLAG_KINDS, raiseFlag, resolveFlag, describeChange, countFlags,
 } from '@dgv/core';
@@ -84,7 +84,7 @@ const fail = (msg) => ({ content: [{ type: 'text', text: msg }], isError: true }
 
 export function createServer({ dir } = {}) {
   dir = store.resolveDir(dir);
-  const server = new McpServer({ name: 'dgv', version: '0.3.0' }, {
+  const server = new McpServer({ name: 'dgv', version: '0.4.0' }, {
     instructions: `Dia-GramV: plan a system's architecture as a typed, linted diagram BEFORE writing code. Diagrams are files in ${dir} (<name>.dgv.json). Flow: dgv_catalog → dgv_create → dgv_apply (nodes/frames/edges, ports on nodes, protocols on edges) → dgv_lint → fix → dgv_layout → dgv_open → dgv_drift as code lands. Read dgv_catalog once per session for the allowed kinds. When the graph lints clean but the design is wrong (a dead end, a duplicated load, a missing death-pact), dgv_flag it on the element — the viewer shows the note as a bubble — and dgv_resolve once fixed. dgv_history says who changed what.`,
   });
 
@@ -122,7 +122,7 @@ export function createServer({ dir } = {}) {
     title: 'Apply changes', description: 'Upsert frames/nodes/edges by id and/or remove by id. Partial objects merge into existing elements — to change one field on an existing node or edge, send just id and that field. New nodes need kind; new edges need source and target. New nodes are auto-placed. Returns the lint report — fix errors before moving on.',
     inputSchema: closedObject({
       name: z.string(),
-      meta: closedObject({ title: z.string().optional(), description: z.string().optional(), colorBy: z.enum(['kind', 'status']).optional(), edgeStyle: z.enum(['floating', 'routed', 'straight']).optional().describe('link drawing: floating bezier | routed orthogonally around nodes | straight'), driftIgnore: z.array(z.string()).optional().describe('paths/globs that are deliberately not in the diagram (docs, scripts, fixtures) — dgv_drift skips them') }).optional(),
+      meta: closedObject({ title: z.string().optional(), description: z.string().optional(), colorBy: z.enum(['kind', 'status']).optional(), edgeStyle: z.enum(['floating', 'routed', 'straight']).optional().describe('how wires are drawn: routed around the cards (default) | floating curves | straight'), driftIgnore: z.array(z.string()).optional().describe('paths/globs that are deliberately not in the diagram (docs, scripts, fixtures) — dgv_drift skips them') }).optional(),
       frames: z.array(Frame).optional(), nodes: z.array(Node).optional(), edges: z.array(Edge).optional(),
       remove: closedObject({ frames: z.array(z.string()).optional(), nodes: z.array(z.string()).optional(), edges: z.array(z.string()).optional() }).optional(),
     }),
@@ -130,7 +130,7 @@ export function createServer({ dir } = {}) {
     try {
       const cur = store.read(dir, name);
       const { doc, changed } = applyPatch(cur, preparePatch(cur, patch));
-      const placed = placeUnpositioned(doc).doc;
+      const placed = arrange(doc);
       const report = lintReport(placed);
       const { entries } = store.commit(dir, name, placed, { by: 'agent' });
       return text({ ok: report.summary.ok, changed, recorded: entries.map((e) => `${e.id}: ${describeChange(e)}`), lint: report.summary, diagnostics: report.diagnostics.filter((d) => d.severity !== 'info'), info: report.diagnostics.filter((d) => d.severity === 'info').length });

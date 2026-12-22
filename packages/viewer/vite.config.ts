@@ -18,5 +18,6 @@ export default defineConfig({
     ],
   },
   server: { port: 5190, proxy: { '/api': { target: 'http://127.0.0.1:7710', changeOrigin: false } } },
-  build: { outDir: 'dist', emptyOutDir: true },
+  // one page, served from the same machine: one file is the right number of files
+  build: { outDir: 'dist', emptyOutDir: true, chunkSizeWarningLimit: 900 },
 });

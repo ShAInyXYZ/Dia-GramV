@@ -1,42 +1,90 @@
-/* Chat — a quiet composer and the conversation above it. The
-   composer is a one-row pill ("Message the assistant…") that becomes a 16px
-   card when the text grows, with a 42px round send in the accent; Enter
-   sends, Shift+Enter breaks the line. Your messages sit right in a raised
-   bubble; answers are plain prose on the page, never boxed. */
-.nk-chat { display: flex; flex-direction: column; gap: 18px; }
-.nk-msg-user { align-self: flex-end; max-width: 80%; padding: 9px 14px; border: 1px solid transparent; border-radius: calc(16px * var(--corner-k, 1)) calc(16px * var(--corner-k, 1)) calc(4px * var(--corner-k, 1)) calc(16px * var(--corner-k, 1)); corner-shape: var(--corner, round); background: var(--shell); color: var(--text); font: 400 var(--fs-body)/1.55 var(--font-sans); }
-.nk-msg-answer { color: var(--text-soft); font: 400 13.5px/1.7 var(--font-sans); }
-.nk-msg-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; color: var(--dim); font: 400 var(--fs-micro)/1 var(--font-mono); letter-spacing: .04em; }
+/* Chat — a one-row pill that expands with the draft, or .nk-composer.is-card
+   for persistent controls. In the card put a textarea (rows sets its minimum)
+   above .nk-composer-row containing .nk-composer-controls and .nk-composer-actions.
+   The controls wrap. The actions stay at the end. Use .nk-send for Send,
+   an ordinary button for Stop. Enter sends, Shift+Enter breaks the line.
+   Cancel nk:confirm to keep the draft. Call nkRefresh() after setting the value
+   from code. Your messages sit right in a bubble, answers are plain prose.
+   For a conversation with a fixed composer, give .nk-chat-pane a height.
+   Put .nk-chat inside .nk-chat-scroll, then place .nk-chat-dock containing
+   the composer alongside the scroller. Only the messages scroll. */
+.nk-chat-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  container-type: inline-size;
+}
+/* Keep the scrollbar at the pane edge, clear of the divider's drag target.
+   Positioning the scroller contains absolute labels in long answers. */
+.nk-chat-scroll {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable both-edges;
+  margin-inline: var(--sp-3);
+}
+/* Size both columns from the same pane, even with overlay scrollbars. */
+.nk-chat-pane .nk-chat-scroll > .nk-chat, .nk-chat-pane > .nk-chat-dock {
+  --chat-inset: max(calc(var(--sp-3) + var(--scroll-gap)), 4cqi);
+  width: min(100%, 47.5rem, 100cqi - 2 * var(--chat-inset));
+  margin-inline: auto;
+}
+.nk-chat-dock { flex: none; }
+
+.nk-chat { display: flex; flex-direction: column; gap: 1.125rem; }
+.nk-msg-user { align-self: flex-end; max-width: 80%; padding: .5625rem .875rem; border: 1px solid transparent; border-radius: calc(1rem * var(--corner-k, 1)) calc(1rem * var(--corner-k, 1)) calc(.25rem * var(--corner-k, 1)) calc(1rem * var(--corner-k, 1)); corner-shape: var(--corner, round); background: var(--shell); color: var(--text); font: 400 var(--fs-body)/1.55 var(--font-sans); }
+.nk-msg-answer { color: var(--text-soft); font: 400 var(--fs-body)/1.7 var(--font-sans); }
+.nk-msg-meta { display: flex; align-items: center; gap: .5rem; margin-bottom: .375rem; color: var(--dim); font: 400 var(--fs-micro)/1 var(--font-mono); letter-spacing: .04em; }
 
 .nk-composer {
-  display: flex; align-items: center; gap: 8px;
-  padding: 6px 6px 6px 18px;
+  display: flex; align-items: center; gap: .5rem; min-width: 0;
+  padding: .375rem .375rem .375rem 1.125rem;
   border: 1px solid transparent; border-radius: 999px;
   background: var(--face);
   transition: box-shadow var(--t-fast);
 }
-.nk-composer:focus-within { box-shadow: 0 0 0 1px var(--accent-line); }
-.nk-composer.is-multiline { flex-direction: column; align-items: stretch; padding: 12px; border-radius: calc(16px * var(--corner-k, 1)); corner-shape: var(--corner, round); }
-.nk-composer textarea {
-  flex: 1; min-width: 0; max-height: 160px; padding: 8px 0;
-  border: 0; outline: none; resize: none; background: transparent;
-  color: var(--text); font: 400 14px/1.5 var(--font-sans);
+/* The text area borrows the frame. Toolbar keys have their own rings. */
+:where(:root:not([data-nk-quiet-focus])) .nk-composer:has(:where(textarea):focus-visible) {
+  --nk-composer-ring: var(--accent-line);
+  box-shadow: 0 0 0 1px var(--nk-composer-ring);
 }
-.nk-composer.is-multiline textarea { padding: 0 2px; }
-.nk-composer textarea::placeholder { color: var(--muted); }
-.nk-composer-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+@media (forced-colors: active) {
+  .nk-composer:has(textarea:focus-visible) { outline: var(--focus-w) solid Highlight; }
+}
+.nk-composer:is(.is-multiline, .is-card) { flex-direction: column; align-items: stretch; padding: .75rem; border-radius: calc(1rem * var(--corner-k, 1)); corner-shape: var(--corner, round); }
+.nk-composer textarea {
+  /* a % width lets a field shrink below its default 20 columns, so the
+     composer gives way beside its knobs instead of widening the row */
+  flex: 1; width: 100%; min-width: 0; max-height: 10rem; padding: .5rem 0;
+  border: 0; outline: none; resize: none; background: transparent;
+  color: var(--text); font: 400 var(--fs-body)/1.5 var(--font-sans);
+}
+.nk-composer:is(.is-multiline, .is-card) textarea { flex: none; padding: 0 2px; }
+.nk-composer textarea::placeholder { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nk-composer-actions { display: flex; align-items: center; gap: .375rem; flex: none; }
 .nk-composer.is-multiline .nk-composer-actions { align-self: flex-end; }
+.nk-composer.is-card { gap: var(--sp-5); }
+.nk-composer.is-card .nk-send { width: var(--control-h); height: var(--control-h); }
+.nk-composer.is-card .nk-send svg { width: 1rem; height: 1rem; }
+.nk-composer-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap); min-width: 0; }
+.nk-composer-controls { display: flex; flex: 1 1 8rem; flex-wrap: wrap; align-items: center; gap: var(--sp-3); min-width: 0; }
+.nk-composer-row > .nk-composer-actions { margin-inline-start: auto; }
 .nk-send {
   display: grid; place-items: center; flex: none;
-  width: 42px; height: 42px; padding: 0;
+  width: 2.625rem; height: 2.625rem; padding: 0;
   border: 1px solid var(--accent); border-radius: 50%;
   background: var(--accent); color: var(--on-accent); cursor: pointer;
   transition: filter var(--t-fast), transform 50ms;
 }
-.nk-send svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.nk-send svg { width: 1.125rem; height: 1.125rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .nk-send:hover:not(:disabled) { filter: brightness(1.08); }
 .nk-send:active:not(:disabled) { transform: scale(.94); }
 .nk-send:disabled { border-color: transparent; background: var(--shell); color: var(--dim); opacity: .6; cursor: default; }
 .nk-send.is-stop { border-color: transparent; background: var(--shell); color: var(--text); }
 .nk-send.is-stop:hover { color: var(--err); }
 .nk-send:focus-visible { outline-color: var(--text); }
+@media (pointer: coarse) {
+  .nk-composer.is-card .nk-send { width: var(--touch-target-h); height: var(--touch-target-h); }
+}

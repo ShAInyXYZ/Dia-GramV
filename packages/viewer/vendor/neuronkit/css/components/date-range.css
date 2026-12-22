@@ -1,0 +1,5 @@
+/* Date range — .nk-datepicker[data-range]: the date picker holding the range
+   calendar. The days between are a recess in the calendar's face, in both themes.
+
+   <label class="nk-input nk-datepicker" data-range><input value="2026-11-01 → 2026-11-07" aria-label="Billing period"></label> */
+.nk-cal-day.is-in, .nk-cal-day.is-in:hover { background: var(--inset); color: var(--text); }

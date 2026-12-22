@@ -1,25 +1,34 @@
 /* Checkbox — native input semantics in the machined language: a small
    recessed well; checked lights a check in the accent inside it, like the
    switch's lamp. Forced-colors falls back to the native box. */
-.nk-checkbox { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font: 500 var(--fs-body)/18px var(--font-sans); cursor: pointer; }
+.nk-checkbox {
+  --check-radius: calc(.3125rem * var(--corner-k, 1));
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  color: var(--muted);
+  font: 500 var(--fs-body)/1.125rem var(--font-sans);
+  cursor: pointer;
+}
 .nk-checkbox input {
   appearance: none;
   display: grid;
   place-content: center;
   flex: none;
-  width: 18px;
-  height: 18px;
+  width: 1.125rem;
+  height: 1.125rem;
   margin: 0;
-  border: 1px solid transparent;
-  border-radius: calc(5px * var(--corner-k, 1)); corner-shape: var(--corner, round);
+  border: 1px solid var(--dim);
+  border-color: color-mix(in srgb, var(--dim) 88%, var(--text));
+  border-radius: var(--check-radius); corner-shape: var(--corner, round);
   background:
     var(--box-well);
   cursor: pointer;
 }
 .nk-checkbox input::after {
   content: '';
-  width: 8px;
-  height: 4.5px;
+  width: .5rem;
+  height: .28125rem;
   border: 2px solid var(--accent);
   border-top: 0;
   border-right: 0;
@@ -27,8 +36,166 @@
   transition: transform var(--t-fast) var(--ease-out);
 }
 .nk-checkbox input:checked::after { transform: translateY(-1px) rotate(-45deg) scale(1); }
-.nk-checkbox input:indeterminate::after { width: 8px; height: 0; border: 0; border-top: 2px solid var(--accent); transform: none; }
-.nk-checkbox:hover input { background: var(--box-well-hover); }
+.nk-checkbox input:indeterminate::after { width: .5rem; height: 0; border: 0; border-top: 2px solid var(--accent); transform: none; }
+.nk-checkbox:hover input:not(:disabled) { background: var(--box-well-hover); }
 .nk-checkbox:has(input:checked) { color: var(--text); }
 .nk-checkbox input:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: var(--focus-offset); }
-@media (forced-colors: active) { .nk-checkbox input { appearance: auto; } }
+@media (pointer: coarse) { .nk-checkbox { min-height: var(--touch-target-h); } }
+@media (forced-colors: active) {
+  .nk-checkbox input { appearance: auto; }
+  .nk-checkbox input::after { content: none; }
+  /* The span already draws the option outline, including the cutout. */
+  .nk-checkbox.is-notched { border: 0; }
+}
+
+/* A native fieldset keeps the summary, count and independent options together. */
+.nk-checkbox-group {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow-wrap: anywhere;
+}
+.nk-checkbox-group > legend {
+  max-inline-size: 100%;
+  padding: 0;
+  margin-block-end: var(--sp-4);
+  font-weight: 600;
+}
+.nk-checkbox-group .nk-checkbox { max-inline-size: 100%; }
+.nk-checkbox-group .nk-checkbox:has([data-check-all]) { font-weight: 600; }
+.nk-checkbox-group [data-check-count] {
+  margin-inline-start: auto;
+  color: var(--muted);
+  font: 500 var(--fs-small)/1.4 var(--font-mono);
+}
+
+/* A selectable option with its own explanation. The input is a sibling
+   of the shaped surface, so its focus outline never gets clipped. */
+.nk-checkbox.is-notched {
+  /* Whole pixels at the default desktop and touch type sizes. */
+  --check-size: max(1.125rem, 1.375em);
+  --check-gap: var(--sp-2);
+  --option-rim: 1px;
+  max-width: 100%;
+  min-height: var(--touch-target-h);
+}
+.nk-checkbox.is-notched > input { width: var(--check-size); height: var(--check-size); }
+.nk-checkbox.is-notched > span {
+  min-width: 0;
+  flex: 1;
+  padding: var(--sp-4) var(--sp-5);
+  overflow-wrap: anywhere;
+  border: var(--option-rim) solid var(--line2);
+  border-radius: var(--r-lg); corner-shape: var(--corner, round);
+  background: var(--s1);
+  font-weight: 600;
+}
+.nk-checkbox:is(.is-notched, .is-option) small { display: block; color: var(--dim); font: 400 var(--fs-small)/1.4 var(--font-sans); }
+.nk-checkbox.is-option {
+  min-height: var(--touch-target-h);
+  max-width: 100%;
+  padding: var(--sp-4) var(--sp-5);
+  border: 1px solid var(--line2);
+  border-radius: var(--r-lg); corner-shape: var(--corner, round);
+  background: var(--s1);
+  overflow-wrap: anywhere;
+}
+.nk-checkbox.is-option:has(small) { align-items: flex-start; }
+.nk-checkbox:has(input:disabled), .nk-checkbox input:disabled { cursor: default; }
+.nk-checkbox:has(input:disabled) { opacity: var(--disabled); }
+@supports (border-shape: polygon(round 1em, 0 0, 100% 0, 100% 100%, 0 100%)) {
+  .nk-checkbox.is-notched {
+    /* The overhang plus the outer turn reaches the checkbox centerline. */
+    --shoulder: calc(var(--check-size) / 4);
+    --cut: calc(var(--check-size) - var(--shoulder) + var(--check-gap));
+    position: relative;
+    padding-block-start: var(--shoulder);
+    padding-inline-start: var(--shoulder);
+  }
+  .nk-checkbox.is-notched > input { position: absolute; inset-block-start: 0; inset-inline-start: 0; }
+  .nk-checkbox.is-notched > span {
+    padding-inline-start: calc(var(--cut) + var(--sp-3));
+    border-shape: polygon(round var(--r-lg), 0 var(--cut), var(--cut) var(--cut), var(--cut) 0, 100% 0, 100% 100%, 0 100%);
+  }
+  .nk-checkbox.is-notched:where(:dir(rtl)) > span {
+    --end: calc(100% - var(--cut));
+    border-shape: polygon(round var(--r-lg), 0 0, var(--end) 0, var(--end) var(--cut), 100% var(--cut), 100% 100%, 0 100%);
+  }
+
+  @supports (border-shape: shape(from 0 0, curve to 1em 1em with 1em 0 / 1em 0, close)) and (corner-shape: squircle) {
+    .nk-checkbox.is-notched > span {
+      /* Fill two contours separately. A snapped 1px stroke can be only
+         2/3 CSS px at 1.5x and move the diagonal towards the check. */
+      --depth: 0px;
+      position: relative;
+      isolation: isolate;
+      padding-block: calc(var(--sp-4) + var(--option-rim));
+      padding-inline: calc(var(--cut) + var(--sp-3) + var(--option-rim)) calc(var(--sp-5) + var(--option-rim));
+      border-width: 0;
+      background: var(--line2);
+      min-block-size: calc(var(--cut) + var(--shoulder) + var(--r-lg));
+    }
+    .nk-checkbox.is-notched > span::before {
+      content: "";
+      --depth: var(--option-rim);
+      position: absolute;
+      inset: var(--depth);
+      z-index: -1;
+      background: var(--s1);
+      pointer-events: none;
+    }
+    @media (forced-colors: active) {
+      .nk-checkbox.is-notched > span { background: CanvasText; forced-color-adjust: none; color: CanvasText; }
+      .nk-checkbox.is-notched > span::before { background: Canvas; }
+      .nk-checkbox.is-notched small { color: CanvasText; }
+    }
+    .nk-checkbox.is-notched > span, .nk-checkbox.is-notched > span::before {
+      /* Offset the fourth-power squircle along its unit normal. At 45°
+         the radius projects by 2^(-1/4) and the clearance by 2^(-1/2).
+         The handles fit the intervening normals (see tests/details.js). */
+      --clearance: calc(var(--check-gap) + var(--depth));
+      --bend: min(calc(var(--check-size) / 2), var(--check-radius));
+      --start: calc(var(--cut) - var(--bend) - var(--clearance));
+      --diagonal: calc(var(--start) + var(--bend) * pow(.5, .25) + var(--clearance) * sqrt(.5));
+      --handle: calc(var(--start) + .39685 * var(--bend) + .03158 * var(--clearance));
+      --arm: calc(.16845 * var(--bend) + .3154 * var(--clearance));
+      --near: calc(var(--diagonal) - var(--arm));
+      --away: calc(var(--diagonal) + var(--arm));
+      --turn: calc(var(--shoulder) - var(--depth));
+      --outer-inset: calc(var(--turn) * (7 - 8 * pow(.5, 1 / 3)) / 3);
+      --outer-handle: calc(var(--cut) + var(--outer-inset));
+      --reach: calc(var(--cut) + var(--turn));
+      --radius: calc(var(--r-lg) - var(--depth));
+      --far: calc(100% - var(--radius));
+      --top-left: vline to var(--reach),
+        curve to var(--turn) var(--cut) with 0 var(--outer-handle) / var(--outer-inset) var(--cut),
+        hline to var(--start),
+        curve to var(--diagonal) var(--diagonal)
+          with var(--handle) var(--cut) / var(--near) var(--away),
+        curve to var(--cut) var(--start)
+          with var(--away) var(--near) / var(--cut) var(--handle),
+        vline to var(--turn),
+        curve to var(--reach) 0 with var(--cut) var(--outer-inset) / var(--outer-handle) 0;
+      --top-right: hline to var(--far), arc to 100% var(--radius) of var(--radius) cw;
+      border-shape: shape(from 0 var(--far), var(--top-left), var(--top-right),
+        vline to var(--far), arc to var(--far) 100% of var(--radius) cw,
+        hline to var(--radius), arc to 0 var(--far) of var(--radius) cw, close);
+    }
+    .nk-checkbox.is-notched:dir(rtl) > span, .nk-checkbox.is-notched:dir(rtl) > span::before {
+      --top-left: vline to var(--radius), arc to var(--radius) 0 of var(--radius) cw;
+      --top-right: hline to calc(100% - var(--reach)),
+        curve to var(--end) var(--turn)
+          with calc(100% - var(--outer-handle)) 0 / var(--end) var(--outer-inset),
+        vline to var(--start),
+        curve to calc(100% - var(--diagonal)) var(--diagonal)
+          with var(--end) var(--handle) / calc(100% - var(--away)) var(--near),
+        curve to calc(100% - var(--start)) var(--cut)
+          with calc(100% - var(--near)) var(--away) / calc(100% - var(--handle)) var(--cut),
+        hline to calc(100% - var(--turn)),
+        curve to 100% var(--reach)
+          with calc(100% - var(--outer-inset)) var(--cut) / 100% var(--outer-handle);
+    }
+  }
+}

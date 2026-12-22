@@ -5,10 +5,17 @@
   import { nk } from "./nk.js";
   let { open = $bindable(false), title, description, side, tone, children, actions, onclose } = $props();
   let el;
-  $effect(() => { if (!el) return; if (open && !el.open) el.showModal(); else if (!open && el.open) el.close(); });
+  $effect(() => {
+    if (!el) return;
+    if (open && !el.open) {
+      el.returnValue = "";
+      el.showModal();
+    } else if (!open && el.open) el.close("");
+  });
 </script>
 <dialog bind:this={el} class={side ? "nk-drawer" : "nk-dialog"} data-side={side} aria-label={title} use:nk onclose={() => { open = false; onclose?.(el.returnValue); }}>
   {#if side}
+    <button class="nk-drawer-grip" type="button" aria-label="Close" use:nk></button>
     <div class="nk-drawer-head"><span class="nk-drawer-title">{title}</span><button class="nk-icon-button" type="button" data-dialog-close aria-label="Close">✕</button></div>
     {@render children?.()}
   {:else}

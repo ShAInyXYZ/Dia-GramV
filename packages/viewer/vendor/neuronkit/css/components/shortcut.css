@@ -1,0 +1,28 @@
+/* Shortcut recorder — a key showing its combination as keycaps. A click arms it
+   (accent rim, "Press keys"); the next combination is recorded. Escape cancels,
+   Backspace clears; a combination already taken says who has it and isn't kept.
+
+   <button class="nk-shortcut" aria-label="Open palette" data-value="Ctrl+K" data-taken='{"Ctrl+S":"Save"}'></button> */
+.nk-shortcut {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem;
+  min-width: 6.5rem;
+  min-height: 2rem;
+  max-width: 100%;
+  padding: .25rem .5rem;
+  border: 1px solid transparent;
+  border-radius: var(--r); corner-shape: var(--corner, round);
+  background: var(--inset);
+  color: var(--text);
+  text-align: start;
+  cursor: pointer;
+  transition: background var(--t-fast);
+}
+.nk-shortcut:hover { background: var(--inset-hover); }
+.nk-shortcut.is-armed { box-shadow: inset 0 0 0 1px var(--accent-line); }
+.nk-shortcut.has-clash { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warn) 55%, transparent); }
+.nk-shortcut-hint { color: var(--dim); font: 400 var(--fs-small)/1 var(--font-mono); }
+.nk-shortcut.is-armed .nk-shortcut-hint { color: var(--accent); }
+.nk-shortcut-note { margin-inline-start: .25rem; color: var(--warn); font: 400 var(--fs-small)/1.3 var(--font-sans); }

@@ -7,7 +7,8 @@ import { lint, layout, collapseView, toSVG, NODE_KINDS, applyPatch, emptyDiagram
 import { toast } from 'neuronkit';
 import { api, type DiagramInfo } from '../api';
 import { toFlow, fromFlow, absPos, nodeW, nodeH, isFrame, isMaster, type FNode, type FEdge, type NodeData, type FrameData, type EdgeData, type Flag } from '../model/flow';
-import { hl, EDGE_STYLES } from './hl.svelte';
+import { hl, EDGE_STYLES, DEFAULT_EDGE_STYLE } from './hl.svelte';
+import { ui } from './ui.svelte';
 
 export type Sel = { type: 'node' | 'frame' | 'edge'; id: string } | null;
 type Snap = { nodes: FNode[]; edges: FEdge[]; meta: any };
@@ -15,6 +16,8 @@ export type Diag = { code: string; severity: 'error' | 'warning' | 'info'; messa
 export type HistEntry = { at: string; by: string; type: string; id: string; op: string; kind?: string; label?: string; to?: string; fields?: { field: string; from?: string; to?: string }[]; flag?: { id: string; kind?: string; title: string } };
 
 const PAD = 40, TOP = 52;
+/** what is wrong with one element: the worst of it, and what was said */
+export type Trouble = { severity: 'error' | 'warning'; said: string[] };
 
 class DiagramStore {
   list = $state<DiagramInfo[]>([]);
@@ -64,30 +67,41 @@ class DiagramStore {
   doc = $derived.by(() => fromFlow(this.nodes, this.edges, $state.snapshot(this.meta)));
   diagnostics = $derived.by<Diag[]>(() => {
     if (!this.name) return [];
-    const measured: Record<string, { w: number; h: number }> = {};
-    for (const n of this.nodes) if (n.measured?.height) measured[n.id] = { w: n.measured.width!, h: n.measured.height };
-    try { return lint(this.doc, { measured }) as Diag[]; } catch (e) { return [{ code: 'internal', severity: 'error', message: String(e), subject: {}, fixes: [] }]; }
+    try { return lint(this.doc) as Diag[]; } catch (e) { return [{ code: 'internal', severity: 'error', message: String(e), subject: {}, fixes: [] }]; }
   });
-  problemIds = $derived.by(() => {
-    const m = new Map<string, 'error' | 'warning'>();
-    for (const d of this.diagnostics) if (d.severity !== 'info' && d.subject?.id) { const cur = m.get(d.subject.id); if (cur !== 'error') m.set(d.subject.id, d.severity); }
+  private troubles = $derived.by(() => {
+    const m = new Map<string, Trouble>();
+    for (const d of this.diagnostics) if (d.severity !== 'info' && d.subject?.id) {
+      const t = m.get(d.subject.id) ?? m.set(d.subject.id, { severity: d.severity, said: [] }).get(d.subject.id)!;
+      if (d.severity === 'error') t.severity = 'error';
+      t.said.push(d.message);
+    }
     return m;
   });
+  /** What is wrong with an element. A folded frame answers for its members too: folding must not hide a problem. */
+  trouble(id: string, members: string[] = []): Trouble | undefined {
+    const all = [id, ...members].flatMap((k) => this.troubles.get(k) ?? []);
+    if (all.length < 2) return all[0];
+    return { severity: all.some((t) => t.severity === 'error') ? 'error' : 'warning', said: all.flatMap((t) => t.said) };
+  }
 
   // ---- loading -------------------------------------------------------
   loaded = $state(false);
+  /** goes up when there is something else to look at: another diagram, or the first cards of this one */
+  shown = $state(0);
   async refreshList() { this.list = await api.list(); this.loaded = true; }
 
   async open(name: string) {
     try {
       const doc = await api.read(name);
-      const f = toFlow(doc);
+      const f = toFlow(doc), another = name !== this.name || !this.nodes.length;
       this.name = name; this.meta = doc.meta; this.nodes = f.nodes; this.edges = f.edges;
       this.dirty = false; this.saveState = 'saved'; this.externalChange = false; this.selected = null; this.error = null;
       this.past = []; this.future = []; this.committed = this.snap(); this.canUndo = this.canRedo = false;
       hl.activeId = null; hl.neighbors = null; hl.colorBy = doc.meta.colorBy ?? 'kind';
-      hl.edgeStyle = EDGE_STYLES.includes(doc.meta.edgeStyle) ? doc.meta.edgeStyle : 'floating';
+      hl.edgeStyle = EDGE_STYLES.includes(doc.meta.edgeStyle) ? doc.meta.edgeStyle : DEFAULT_EDGE_STYLE;
       this.restoreFolds();
+      if (another) this.shown++;
       this.history = doc.history ?? [];
       this.restoreSeen();
       location.hash = '#/' + name;
@@ -133,8 +147,11 @@ class DiagramStore {
   undo() { const sn = this.past.pop(); if (!sn) return; this.future.push(this.snap()); this.restore(sn); }
   redo() { const sn = this.future.pop(); if (!sn) return; this.past.push(this.snap()); this.restore(sn); }
 
+  /** cards are being dragged: their wires follow, the rest stay until they are put down */
+  moving = $state(false);
   /** while dragging: which frame would adopt the node (frame highlights) */
   onDrag(dragged: FNode[]) {
+    this.moving = true;
     if (this.simple) { hl.dropFrame = null; return; }
     const d = dragged[0]; const n = d && this.nodes.find((k) => k.id === d.id); if (!n) { hl.dropFrame = null; return; }
     const a = absPos(this.nodes, { ...n, position: d.position, parentId: n.parentId });
@@ -255,7 +272,7 @@ class DiagramStore {
 
   /** after a drag: re-nest by geometry, then grow frames around their members */
   afterDrag(dragged: FNode[]) {
-    hl.dropFrame = null;
+    hl.dropFrame = null; this.moving = false;
     if (this.simple) { this.keepViewPositions(); return; }   // view-only: no re-nesting, no file
     for (const d of dragged) {
       const n = this.nodes.find((k) => k.id === d.id); if (!n) continue;
@@ -298,20 +315,27 @@ class DiagramStore {
     this.touch();
   }
 
-  connect(source: string, target: string, sourceHandle?: string | null, targetHandle?: string | null): FEdge | null {
-    if (source === target) return null;
+  /**
+   * Wire two cards together. The store adds the wire itself, not the canvas,
+   * which would refuse a second one between the same two: a request one way and
+   * its events are two wires. The very same wire again is just selected.
+   */
+  connect(source: string, target: string, sourceHandle?: string | null, targetHandle?: string | null) {
+    if (source === target) return;
     const s = this.nodes.find((n) => n.id === source), t = this.nodes.find((n) => n.id === target);
-    if (!s || !t || isFrame(s) || isFrame(t)) return null;
-    const id = this.uid(`${source}-${target}`).replace(/-1$/, '');
-    // a handle named after a declared port binds the edge to it; 'in'/'out' are the generic handles
-    const portOf = (n: FNode, h?: string | null) => (h && (n.data as NodeData).ports?.some((p) => p.id === h) ? h : undefined);
-    const sp = portOf(s, sourceHandle), tp = portOf(t, targetHandle);
-    const tport = tp ? (t.data as NodeData).ports!.find((p) => p.id === tp) : undefined;
-    const edge: FEdge = { id: this.edges.some((e) => e.id === id) ? this.uid(id) : id, source, target, type: 'dgv', zIndex: 0,
-      data: { kind: tport?.protocol && ['sql', 'redis', 's3', 'fs'].includes(tport.protocol) ? 'data' : 'sync', protocol: tport?.protocol, sourcePort: sp, targetPort: tp } };
+    if (!s || !t || isFrame(s) || isFrame(t)) return;
+    // a socket named after a declared port binds the edge to it ("port", or "port left" for the
+    // far end of one that has two); "@in" and "@out" are the card itself
+    const portOf = (n: FNode, h?: string | null) => (n.data as NodeData).ports?.find((p) => p.id === h || p.id === h?.replace(/ (left|right)$/, ''));
+    const sp = portOf(s, sourceHandle)?.id, tport = portOf(t, targetHandle), tp = tport?.id;
+    const twin = this.edges.find((e) => e.source === source && e.target === target && e.data?.sourcePort === sp && e.data?.targetPort === tp);
+    if (twin) { this.select({ type: 'edge', id: twin.id }); return; }
+    const plain = `${source}-${target}`;
+    const id = this.edges.some((e) => e.id === plain) || this.nodes.some((n) => n.id === plain) ? this.uid(plain) : plain;
+    this.edges = [...this.edges, { id, source, target, type: 'dgv', zIndex: 0,
+      data: { kind: tport?.protocol && ['sql', 'redis', 's3', 'fs'].includes(tport.protocol) ? 'data' : 'sync', protocol: tport?.protocol, sourcePort: sp, targetPort: tp } }];
     this.touch();
-    queueMicrotask(() => this.select({ type: 'edge', id: edge.id }));
-    return edge;
+    this.select({ type: 'edge', id });
   }
 
   relayout(direction: 'TB' | 'LR' = 'TB') {
@@ -320,9 +344,7 @@ class DiagramStore {
     // out the document would move 35 cards you cannot see and leave the file
     // dirty — an edit made blind, which is exactly what folding rules out.
     if (this.simple) { this.rebuildView(); return; }
-    const measured: Record<string, { w: number; h: number }> = {};
-    for (const n of this.nodes) if (!isFrame(n) && n.measured?.height) measured[n.id] = { w: n.measured.width!, h: n.measured.height };
-    const f = toFlow(layout(this.doc, measured, { direction }));
+    const f = toFlow(layout(this.doc, {}, { direction }));
     this.nodes = f.nodes; this.edges = f.edges; this.touch();
   }
 
@@ -365,10 +387,7 @@ class DiagramStore {
     const fresh = !!this.viewDir || !f0.nodes.every((n) => this.viewPos[n.id]);
     let f = f0;
     if (fresh) {
-      const measured: Record<string, { w: number; h: number }> = {};
-      for (const n of this.nodes) if (!isFrame(n) && n.measured?.height) measured[n.id] = { w: n.measured.width!, h: n.measured.height };
-      for (const n of base.nodes as any[]) if (n.master) measured[n.id] = { w: n.size.width, h: n.size.height };
-      f = toFlow(layout(base, measured, { direction: this.viewDir ?? 'TB' }));
+      f = toFlow(layout(base, {}, { direction: this.viewDir ?? 'TB' }));
       this.viewPos = Object.fromEntries(f.nodes.map((n) => [n.id, { ...n.position }]));
       this.viewDir = null;
       this.persistFolds();
@@ -430,16 +449,11 @@ class DiagramStore {
     }));
     const nodes = ns.filter((n) => !isFrame(n)).map((n) => {
       const d = n.data as NodeData;
-      return { id: n.id, kind: d.kind, label: d.label, sublabel: d.sublabel, tech: d.tech, status: d.status,
-        ports: d.ports, frame: n.parentId, master: d.master, position: abs(n),
-        ...(d.master ? { size: { width: nodeW(n), height: nodeH(n) } } : {}) };
+      return { id: n.id, kind: d.kind, label: d.label, sublabel: d.sublabel, note: d.note, tech: d.tech, status: d.status,
+        ports: d.ports, frame: n.parentId, master: d.master, position: abs(n) };
     });
     const edges = es.map((e) => ({ id: e.id, source: e.source, target: e.target, ...(e.data ?? {}) }));
-    // measured sizes keep the picture honest: a card that grew to fit its note
-    // is drawn at the size it actually is, not at an estimate of it
-    const measured: Record<string, { w: number; h: number }> = {};
-    for (const n of ns) if (!isFrame(n) && n.measured?.height) measured[n.id] = { w: n.measured.width!, h: n.measured.height };
-    return toSVG({ dgv: 1, meta: $state.snapshot(this.meta), frames, nodes, edges }, { measured, edgeStyle: hl.edgeStyle, colorBy: hl.colorBy });
+    return toSVG({ dgv: 1, meta: $state.snapshot(this.meta), frames, nodes, edges }, { edgeStyle: hl.edgeStyle, colorBy: hl.colorBy, theme: ui.theme });
   }
 
   // ---- history & flags -----------------------------------------------
@@ -512,12 +526,10 @@ class DiagramStore {
   }
   setActive(id: string | null) {
     hl.activeId = id;
-    if (!id) { hl.neighbors = null; hl.color = null; return; }
+    if (!id) { hl.neighbors = null; return; }
     const set = new Set([id]);
     for (const e of this.edges) { if (e.source === id) set.add(e.target); if (e.target === id) set.add(e.source); }
     hl.neighbors = set;
-    // the wires of the open card brighten to ink, the way the kit lights an active path
-    hl.color = 'var(--text)';
   }
 
   frames() { return this.nodes.filter(isFrame); }

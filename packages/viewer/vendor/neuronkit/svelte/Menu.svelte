@@ -3,11 +3,13 @@
   //   {#snippet trigger()}⋯{/snippet}
   // </Menu>
   // context makes it a right-click menu on the children instead of a button.
+  // Only this menu's own items select: a kit control among the children may
+  // confirm things of its own.
   import { nk, nkId } from "./nk.js";
   let { items = [], label = "Menu", heading, context = false, trigger, children, onselect } = $props();
   const id = nkId("menu");
 </script>
-<div style="display:contents" use:nk={{ onconfirm: (a) => onselect?.(a) }}>
+<div style="display:contents" use:nk={{ onconfirm: (a, e) => { if (e.target.closest?.(".nk-menu")?.id === id) onselect?.(a); } }}>
   {#if context}
     <div data-context-menu={id}>{@render children?.()}</div>
   {:else}

@@ -1,34 +1,57 @@
-/* Button — the pill control, sentence-case label, mechanical press.
-   Variants: default · primary (accent fill) · ghost · quiet · danger.
-   Sizes: md (34px) · sm (30px). For inline row actions use nk-pill-button. */
+/* Button — a compact rectangular control, sentence-case label, mechanical press.
+   Variants: default · primary (accent fill) · secondary · ghost · quiet · danger.
+   Sizes: md (32px) · sm (28px); both 44px on touch. is-compact keeps a 32px
+   face inside a 44px touch area; place it in a 44px slot with visible overflow. */
 .nk-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-height: 34px;
-  padding: 0 14px;
+  gap: var(--control-gap);
+  width: fit-content;
+  max-width: 100%;
+  min-height: var(--control-h);
+  padding: var(--sp-2) var(--control-px);
   border: 1px solid transparent;
   border-radius: var(--r-control);
+  corner-shape: var(--corner, round);
   background: var(--shell);
   color: var(--muted);
-  font: 500 var(--fs-small)/1 var(--font-sans);
-  white-space: nowrap;
+  font: 600 var(--fs-body)/1.25 var(--font-sans);
+  white-space: normal;
+  overflow-wrap: anywhere;
   text-decoration: none;
   cursor: pointer;
   user-select: none;
   transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast), transform .04s;
 }
-.nk-button.is-sm { min-height: 30px; padding: 0 11px; }
+.nk-button.is-block { width: 100%; }
+.nk-button.is-sm { min-height: var(--control-h-sm); padding: var(--sp-1) var(--control-px-sm); font-size: var(--fs-small); }
+/* Compact actions keep content-sized width and body-size labels. On touch,
+   the transparent extension belongs to the same native button: no wrapper,
+   duplicate label or second focus stop. Reserve its space in the parent. */
+.nk-button.is-compact {
+  position: relative;
+  min-height: var(--control-h-compact);
+  padding: var(--sp-2) var(--control-px-sm);
+}
+@media (pointer: coarse) {
+  .nk-button { min-width: min(100%, var(--touch-target-h)); }
+  .nk-button.is-compact::before {
+    content: '';
+    position: absolute;
+    inset-inline: -1px;
+    inset-block: calc((var(--control-h-compact) - var(--touch-target-h)) / 2 - 1px);
+  }
+}
 .nk-button:hover:not(:disabled) { color: var(--text); background: var(--shell-hover); }
 .nk-button:active:not(:disabled) { transform: translateY(1px); }
 .nk-button:disabled { opacity: var(--disabled); cursor: default; }
 /* Pressed (pinned, on): sunk into the panel like the icon button — inset face,
-   faint accent tint, accent rim, lit label. */
+   faint accent tint, lit label. */
 .nk-button[aria-pressed="true"], .nk-button[aria-pressed="true"]:hover:not(:disabled) {
   color: var(--accent);
   background: linear-gradient(color-mix(in srgb, var(--accent) 12%, transparent), color-mix(in srgb, var(--accent) 6%, transparent)) padding-box, var(--inset);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 42%, transparent), inset 0 2px 3px rgba(0, 0, 0, .25);
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, .25);
 }
 
 .nk-button.is-primary { background: var(--accent); color: var(--on-accent); }
@@ -36,10 +59,13 @@
 /* On a filled accent, the focus ring must not be the accent itself. */
 .nk-button.is-primary:focus-visible { outline-color: var(--text); }
 
+/* Secondary actions remain explicit without competing with the page's primary. */
+.nk-button.is-secondary { color: var(--text); border-color: var(--line2); }
+
 .nk-button.is-ghost { background: transparent; }
 .nk-button.is-ghost:hover:not(:disabled) { background: var(--shell); }
 
-.nk-button.is-quiet { background: transparent; padding: 0 4px; }
+.nk-button.is-quiet { background: transparent; padding: 0 .25rem; }
 .nk-button.is-quiet:hover:not(:disabled) { background: transparent; }
 
 /* ---- Dynamic buttons: a button can say what it will do before you press
@@ -68,8 +94,8 @@
 .nk-button-icon {
   flex: none;
   width: 0;
-  height: 15px;
-  margin-inline-end: -6px;          /* cancels the gap while the icon is folded away */
+  height: .9375rem;
+  margin-inline-end: calc(-1 * var(--control-gap));          /* cancels the gap while the icon is folded away */
   opacity: 0;
   fill: none;
   stroke: currentColor;
@@ -79,14 +105,36 @@
   overflow: visible;
   transition: width var(--t-med) var(--ease-out), margin var(--t-med) var(--ease-out), opacity var(--t-fast);
 }
-.nk-button.is-sm .nk-button-icon { height: 13px; }
+.nk-button.is-sm .nk-button-icon { height: .8125rem; }
+.nk-button[data-icon-side="end"] .nk-button-icon { margin-inline: calc(-1 * var(--control-gap)) 0; }
+.nk-button[data-icon-side="end"]:is(:hover:not(:disabled), :focus-visible, [data-icon-show="always"]) .nk-button-icon { margin-inline-start: 0; }
 .nk-button:hover:not(:disabled) .nk-button-icon, .nk-button:focus-visible .nk-button-icon, .nk-button[data-icon-show="always"] .nk-button-icon {
-  width: 15px;
+  width: .9375rem;
   margin-inline-end: 0;
   opacity: 1;
 }
-.nk-button.is-sm:hover:not(:disabled) .nk-button-icon, .nk-button.is-sm:focus-visible .nk-button-icon, .nk-button.is-sm[data-icon-show="always"] .nk-button-icon { width: 13px; }
+.nk-button.is-sm:hover:not(:disabled) .nk-button-icon, .nk-button.is-sm:focus-visible .nk-button-icon, .nk-button.is-sm[data-icon-show="always"] .nk-button-icon { width: .8125rem; }
 .nk-button:hover:not(:disabled) .nk-button-icon, .nk-button:focus-visible .nk-button-icon { animation: var(--nk-motion, none) 460ms var(--ease-out) 110ms; }
+/* Type-led spacing for stand-alone actions. Count the invisible leading
+   above the capitals once. A square icon already occupies the full line. */
+@supports (padding: calc(1lh - 1cap)) {
+  .nk-button.is-optical:not(.is-compact, .is-quiet) {
+    --key-h: var(--control-h);
+    --key-py: max(.25em, (var(--key-h) - 1lh) / 2 - 1px);
+    --key-leading: max(0px, (1lh - 1cap) / 2);
+    padding: var(--key-py) calc(var(--key-py) + var(--key-leading));
+  }
+  .nk-button.is-optical.is-sm { --key-h: var(--control-h-sm); }
+  .nk-button.is-optical[data-icon-show="always"] > .nk-button-icon { transition: none; }
+  .nk-button.is-optical:not(.is-compact, .is-quiet) > .nk-button-icon { height: 1lh; }
+  .nk-button.is-optical:not(.is-compact, .is-quiet):is(:hover:not(:disabled), :focus-visible, [data-icon-show="always"]) > .nk-button-icon {
+    width: 1lh;
+    margin-inline-start: calc(-1 * var(--key-leading));
+  }
+  .nk-button.is-optical[data-icon-side="end"]:not(.is-compact, .is-quiet):is(:hover:not(:disabled), :focus-visible, [data-icon-show="always"]) > .nk-button-icon {
+    margin-inline: 0 calc(-1 * var(--key-leading));
+  }
+}
 .nk-button[data-motion="shake"] { --nk-motion: nk-motion-shake; }
 .nk-button[data-motion="spin"]  { --nk-motion: nk-motion-spin; }
 .nk-button[data-motion="nudge"] { --nk-motion: nk-motion-nudge; }
@@ -99,7 +147,7 @@
 @keyframes nk-motion-pop   { 0% { transform: scale(.6); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
 @keyframes nk-motion-drop  { 0% { transform: translateY(-4px); } 60% { transform: translateY(2px); } 100% { transform: translateY(0); } }
 @keyframes nk-motion-lift  { 0% { transform: translateY(4px); } 60% { transform: translateY(-2px); } 100% { transform: translateY(0); } }
-[dir="rtl"] .nk-button[data-motion="nudge"] .nk-button-icon { scale: -1 1; }
+.nk-button:dir(rtl)[data-motion="nudge"] .nk-button-icon { scale: -1 1; }
 @media (prefers-reduced-motion: reduce) { .nk-button-icon { transition: none; animation: none !important; } }
 
-.nk-button svg:not(.nk-button-icon) { width: 14px; height: 14px; flex: none; }   /* the dynamic icon sizes itself */
+.nk-button svg:not(.nk-button-icon) { width: .875rem; height: .875rem; flex: none; }   /* the dynamic icon sizes itself */

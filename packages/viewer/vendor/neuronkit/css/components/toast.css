@@ -1,18 +1,21 @@
 .nk-toast {
+  --toast-line: 1.125rem;
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: .625rem;
   width: max-content;
-  max-width: 280px;
-  padding: 9px 14px 9px 12px;
+  max-width: min(100%, 17.5rem);
+  padding-block: .5625rem;
+  padding-inline: .75rem .875rem;
   border: 1px solid transparent;
   background: var(--face);
   border-radius: var(--r-toast); corner-shape: var(--corner, round);
-  font: 500 var(--fs-body)/18px var(--font-sans);
+  font: 500 var(--fs-body)/var(--toast-line) var(--font-sans);
   color: var(--text);
 }
-.nk-toast > .nk-led { margin-top: 6px; }
+.nk-toast > .nk-led { margin-block-start: calc((var(--toast-line) - var(--led)) / 2); }
 .nk-toast-text {
+  overflow-wrap: anywhere;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   line-clamp: 2;
@@ -23,14 +26,14 @@
    Desktop shells place toasts beside the element that raised them instead. */
 .nk-toast-stack {
   position: fixed;
-  right: 16px;
-  bottom: 16px;
+  right: 1rem;
+  bottom: 1rem;
   z-index: var(--z-toast);
   display: flex;
   flex-direction: column-reverse;
-  gap: 6px;
+  gap: .375rem;
   align-items: flex-end;
-  width: min(360px, calc(100vw - 32px));
+  width: min(22.5rem, calc(100vw - 2rem));
   pointer-events: none;
 }
 .nk-toast { animation: nk-toast-in var(--t-fast) var(--ease-out); }

@@ -1,0 +1,57 @@
+/* NeuronKit Type v1.0.0. SIL OFL 1.1; see the adjacent licenses. */
+
+@font-face {
+  font-family: "Neuron Forma";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./NeuronForma-Regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Neuron Forma";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("./NeuronForma-SemiBold.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Neuron Forma";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("./NeuronForma-ExtraBold.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Neuron Arc";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./NeuronArc-Regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Neuron Arc";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("./NeuronArc-SemiBold.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Neuron Syntax";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./NeuronSyntax-Regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Neuron Syntax";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("./NeuronSyntax-SemiBold.woff2") format("woff2");
+}

@@ -1,0 +1,27 @@
+/* Hold to confirm — a button you have to mean. While it is held, by pointer or
+   Space/Enter, a fill sweeps across the face in its tone (the accent by default);
+   let go early and it recedes; at the end nk:confirm fires. The label stays put.
+   The fill says how long is left, so neuronkit.js paints it and it also runs
+   under reduced motion.
+
+   <button class="nk-button nk-hold" data-hold="1200" data-tone="crit" data-action="purge-cache">Hold to purge</button> */
+.nk-button.nk-hold {
+  --nk-hold-ink: var(--accent);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  touch-action: pan-y;
+  -webkit-touch-callout: none;
+}
+.nk-button.nk-hold[data-tone], .nk-button.nk-hold.is-danger { --nk-hold-ink: var(--tone); }
+.nk-button.nk-hold.is-primary { --nk-hold-ink: var(--on-accent); }
+.nk-button.nk-hold:active:not(:disabled) { transform: none; }
+.nk-hold-fill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  z-index: -1;
+  width: 0;
+  background: color-mix(in srgb, var(--nk-hold-ink) 34%, transparent);
+  pointer-events: none;
+}

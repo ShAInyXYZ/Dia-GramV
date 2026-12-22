@@ -10,8 +10,8 @@
   position: absolute;
   display: grid;
   place-items: center;
-  width: 12px;
-  height: 12px;
+  width: .75rem;
+  height: .75rem;
   min-width: 0;
   min-height: 0;
   padding: 0;
@@ -23,13 +23,13 @@
 }
 .nk-socket::before {           /* the core */
   content: '';
-  width: 6px;
-  height: 6px;
+  width: .375rem;
+  height: .375rem;
   border-radius: 50%;
   background: transparent;
   box-shadow: inset 0 0 0 1.5px var(--port);
 }
-.nk-socket::after { content: ''; position: absolute; inset: -7px; border-radius: 50%; }   /* easier to hit */
+.nk-socket::after { content: ''; position: absolute; inset: -.4375rem; border-radius: 50%; }   /* easier to hit */
 .nk-socket.is-connected::before { background: var(--port); box-shadow: none; }
 
 /* types: colour … */
@@ -43,12 +43,12 @@
 .nk-socket.is-control { --port: var(--port-control); }
 /* … and shape */
 .nk-socket:is(.is-image, .is-video, .is-audio, .is-file, .is-model)::before { border-radius: 1.5px; }
-.nk-socket.is-json::before { width: 5.5px; height: 5.5px; border-radius: 1px; transform: rotate(45deg); }
-.nk-socket.is-control { border-radius: calc(3px * var(--corner-k, 1)); corner-shape: var(--corner, round); }
+.nk-socket.is-json::before { width: .34375rem; height: .34375rem; border-radius: 1px; transform: rotate(45deg); }
+.nk-socket.is-control { border-radius: calc(.1875rem * var(--corner-k, 1)); corner-shape: var(--corner, round); }
 .nk-socket.is-control::before { width: 0; height: 0; border-radius: 0; background: none; box-shadow: none; border-left: 3.5px solid transparent; border-right: 3.5px solid transparent; border-top: 5px solid var(--port); opacity: .45; }
 .nk-socket.is-control.is-connected::before { opacity: 1; }
-.nk-socket.is-list { width: 18px; border-radius: calc(6px * var(--corner-k, 1)); corner-shape: var(--corner, round); }
-.nk-socket.is-list::before { width: 10px; border-radius: calc(3px * var(--corner-k, 1)); corner-shape: var(--corner, round); }
+.nk-socket.is-list { width: 1.125rem; border-radius: calc(.375rem * var(--corner-k, 1)); corner-shape: var(--corner, round); }
+.nk-socket.is-list::before { width: .625rem; border-radius: calc(.1875rem * var(--corner-k, 1)); corner-shape: var(--corner, round); }
 
 /* states */
 .nk-socket:hover, .nk-socket.is-hover { scale: 1.25; }
@@ -59,26 +59,26 @@
 
 /* placement on a node's edge: left for inputs, right for outputs, top and
    bottom for control flow */
-.nk-socket.is-in, .svelte-flow .svelte-flow__handle.nk-socket.svelte-flow__handle-left { left: -19px; top: 50%; transform: translate(0, -50%); right: auto; }
-.nk-socket.is-out, .svelte-flow .svelte-flow__handle.nk-socket.svelte-flow__handle-right { right: -19px; top: 50%; transform: translate(0, -50%); left: auto; }
-.nk-socket.is-top, .svelte-flow .svelte-flow__handle.nk-socket.svelte-flow__handle-top { top: -7px; left: 50%; transform: translate(-50%, 0); }
-.nk-socket.is-bottom, .svelte-flow .svelte-flow__handle.nk-socket.svelte-flow__handle-bottom { top: auto; bottom: -7px; left: 50%; transform: translate(-50%, 0); }
-.nk-socket.is-list.is-in, .svelte-flow .svelte-flow__handle.nk-socket.is-list.svelte-flow__handle-left { left: -22px; }
+.nk-socket.is-in, .svelte-flow .svelte-flow__handle.nk-socket.svelte-flow__handle-left { left: -1.1875rem; top: 50%; transform: translate(0, -50%); right: auto; }
+.nk-socket.is-out, .svelte-flow .svelte-flow__handle.nk-socket.svelte-flow__handle-right { right: -1.1875rem; top: 50%; transform: translate(0, -50%); left: auto; }
+.nk-socket.is-top, .svelte-flow .svelte-flow__handle.nk-socket.svelte-flow__handle-top { top: -.4375rem; left: 50%; transform: translate(-50%, 0); }
+.nk-socket.is-bottom, .svelte-flow .svelte-flow__handle.nk-socket.svelte-flow__handle-bottom { top: auto; bottom: -.4375rem; left: 50%; transform: translate(-50%, 0); }
+.nk-socket.is-list.is-in, .svelte-flow .svelte-flow__handle.nk-socket.is-list.svelte-flow__handle-left { left: -1.375rem; }
 
 /* ---- port rows: inputs first (socket on the left edge), then outputs
    (socket on the right edge). An input that is a parameter shows its value
    until a wire connects, then says where the value comes from. ---- */
 .nk-ports { display: grid; gap: 2px; }
-.nk-port-row { position: relative; display: flex; align-items: center; gap: 8px; min-height: 26px; }
+.nk-port-row { position: relative; display: flex; align-items: center; gap: .5rem; min-height: 1.625rem; }
 .nk-port-row.is-out { justify-content: flex-end; text-align: end; }
 .nk-port-label { color: var(--muted); font: 500 var(--fs-small)/1.2 var(--font-sans); white-space: nowrap; }
 .nk-port-row.is-connected .nk-port-label { color: var(--text); }
 .nk-port-type { color: var(--dim); font: 400 var(--fs-micro)/1 var(--font-mono); }
-.nk-port-row .nk-port-value { margin-inline-start: auto; max-width: 96px; overflow: hidden; color: var(--muted); font: 400 var(--fs-micro)/1 var(--font-mono); text-overflow: ellipsis; white-space: nowrap; }
+.nk-port-row .nk-port-value { margin-inline-start: auto; max-width: 6rem; overflow: hidden; color: var(--muted); font: 400 var(--fs-micro)/1 var(--font-mono); text-overflow: ellipsis; white-space: nowrap; }
 .nk-port-row .nk-port-from { margin-inline-start: auto; color: var(--dim); font: 400 var(--fs-micro)/1 var(--font-mono); }
 .nk-port-row.is-optional .nk-port-label::after { content: ' · optional'; color: var(--dim); font-size: var(--fs-micro); }
 .nk-port-row.is-required:not(.is-connected) .nk-port-label { color: var(--warn); }
-.nk-ports-sep { height: 1px; margin: 4px 0; background: var(--line); }
+.nk-ports-sep { height: 1px; margin: .25rem 0; background: var(--line); }
 /* A single in or out sits on the card edge at the header line. */
-.nk-socket.is-head.is-in, .svelte-flow .svelte-flow__handle.nk-socket.is-head.svelte-flow__handle-left { left: -7px; top: 22px; }
-.nk-socket.is-head.is-out, .svelte-flow .svelte-flow__handle.nk-socket.is-head.svelte-flow__handle-right { right: -7px; top: 22px; }
+.nk-socket.is-head.is-in, .svelte-flow .svelte-flow__handle.nk-socket.is-head.svelte-flow__handle-left { left: -.4375rem; top: 1.375rem; }
+.nk-socket.is-head.is-out, .svelte-flow .svelte-flow__handle.nk-socket.is-head.svelte-flow__handle-right { right: -.4375rem; top: 1.375rem; }

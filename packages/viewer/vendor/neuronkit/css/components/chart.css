@@ -13,7 +13,7 @@
    data-min / data-max fix the scale (0–100 for percentages); --chart-h sets
    the plot height (default 180px). A series with "tone" takes that state
    colour instead of ink. el.nkPush(v, …) adds one reading per series. */
-.nk-chart { position: relative; margin: 0; color: var(--muted); --chart-h: 180px; }
+.nk-chart { position: relative; margin: 0; color: var(--muted); --chart-h: 11.25rem; }
 .nk-chart > svg { display: block; width: 100%; height: var(--chart-h); overflow: visible; }
 .nk-chart:focus-visible { outline: var(--focus-w) solid var(--focus); outline-offset: var(--focus-offset); border-radius: var(--r); corner-shape: var(--corner, round); }
 
@@ -34,22 +34,24 @@
 
 .nk-chart-readout {
   position: absolute; top: 0; left: 0; z-index: var(--z-raised);
-  display: grid; gap: 5px; min-width: 132px; padding: 8px 10px;
+  display: grid; gap: .3125rem; min-width: min(8.25rem, 100%); max-width: 100%; padding: .5rem .625rem;
   transform: translate(var(--rx, 0), var(--ry, 0)); pointer-events: none;
-  border: 1px solid transparent; border-radius: calc(8px * var(--corner-k, 1)); corner-shape: var(--corner, round);
+  border: 1px solid transparent; border-radius: calc(.5rem * var(--corner-k, 1)); corner-shape: var(--corner, round);
   background: var(--face); box-shadow: var(--float);
   font: 400 var(--fs-small)/1.2 var(--font-sans);
 }
 .nk-chart-readout[hidden] { display: none; }
 .nk-chart-readout time { color: var(--dim); font: 500 var(--fs-micro)/1 var(--font-mono); letter-spacing: .08em; }
-.nk-chart-readout div { display: flex; align-items: center; gap: 8px; }
-.nk-chart-readout i, .nk-chart-legend i { flex: none; width: 12px; height: 2px; border-radius: 1px; background: var(--series, currentColor); }
-.nk-chart-readout span { flex: 1; color: var(--muted); white-space: nowrap; }
+.nk-chart-readout div { display: flex; align-items: center; gap: .5rem; }
+.nk-chart-readout i, .nk-chart-legend i { flex: none; width: .75rem; height: 2px; border-radius: 1px; background: var(--series, currentColor); }
+.nk-chart-readout span { flex: 1; color: var(--muted); overflow-wrap: anywhere; }
+.nk-chart-legend > span > span { overflow-wrap: anywhere; }
+.nk-chart-readout b, .nk-chart-legend b { white-space: nowrap; }
 .nk-chart-readout b { color: var(--text); font: 500 var(--fs-small)/1 var(--font-mono); font-variant-numeric: tabular-nums; }
 .nk-chart-readout b[data-tone="crit"] { color: var(--err); }
 
-.nk-chart-legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 10px; color: var(--muted); font: 400 var(--fs-small)/1.2 var(--font-sans); }
-.nk-chart-legend > span { display: inline-flex; align-items: center; gap: 8px; }
+.nk-chart-legend { display: flex; flex-wrap: wrap; gap: .375rem 1.25rem; margin-top: .625rem; color: var(--muted); font: 400 var(--fs-small)/1.2 var(--font-sans); }
+.nk-chart-legend > span { display: inline-flex; align-items: center; gap: .5rem; }
 .nk-chart-legend b { color: var(--text); font: 500 var(--fs-small)/1 var(--font-mono); font-variant-numeric: tabular-nums; }
 
 .nk-chart-empty { display: grid; place-items: center; height: var(--chart-h); margin: 0; color: var(--dim); font: 400 var(--fs-small)/1 var(--font-sans); }
